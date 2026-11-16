@@ -18,18 +18,23 @@ research_hub/
   db.py         research domain storage (separate SQLite file)
   documents.py  document library domain layer + version history (Phase 2)
   storage.py    validated file storage outside web root (Phase 2)
+  sources/      verified data-source adapters (Phase 3): base.py (SourceError,
+                DOI cleaning, honest identification), crossref.py, openalex.py,
+                doaj.py — independent modules, one contract
   static/
     index.html  SPA shell (sidebar, topbar, hash router, auth screen)
-    style.css   original design system (light/dark, responsive)
-    app.js      views, forms, kanban, timeline, toasts (no frameworks)
+    style.css   original design system (light/dark, responsive, print rules)
+    app.js      views, forms, kanban, timeline, portfolio, verification, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
-                       document_versions (isolation from hub tables)
+                       document_versions, paper_sources, paper_references
+                       (isolation from hub tables)
 data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
 ### Data model (research_hub.db)
 - `papers` — title, authors, year, venue, doi, status (16-stage lifecycle), journal_name,
-  manuscript_id, submission/revision/decision/publication dates, notes, `is_demo` flag.
+  manuscript_id, submission/revision/decision/publication dates, notes, abstract,
+  keywords, `is_demo` flag.
 - `paper_events` — append-only history: created / status_change (from→to) / update;
   timestamp + actor on every row (actor = authenticated username since Phase 2).
 - `users` — username, scrypt password hash, profile fields; single admin until Phase 7.
@@ -38,6 +43,11 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
   version, size, sha256, is_demo flag.
 - `document_versions` — immutable per-version records (storage file, size, sha256,
   note, recorded by/at).
+- `paper_sources` — one row per provider result (crossref/openalex/doaj): payload,
+  DOI/ISSN queried, retrieval date; a re-verify replaces the previous row for that
+  source (Phase 3).
+- `paper_references` — indexed reference list per paper (position, title, authors,
+  year, doi, venue, OpenAlex id, source + retrieval date; Phase 3).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
@@ -56,7 +66,8 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
 ## Future-proofing (already in place)
 - Multi-tenant: `is_demo` pattern shows row-level flags; Phase 7 adds tenant/user
   columns + RBAC without schema redesign (papers/events are the core entities).
-- Journal integrations (Phase 3): adapters will live in `research_hub/sources/`
-  with per-source metadata registry (see DATA_SOURCES.md).
+- Journal integrations (Phase 3): live in `research_hub/sources/` as independent
+  adapters with per-source terms in DATA_SOURCES.md (Crossref/OpenAlex/DOAJ
+  active; add/remove freely).
 - Publication/partner tiers: journal records will carry a `verification_level`
   (listed / verified / integrated / partner) — see Section 7 of the master prompt.

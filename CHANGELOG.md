@@ -1,5 +1,53 @@
 # CHANGELOG
 
+## v0.5.0 — 2026-11-16 — Verified sources + Researcher Portfolio (Phase 3, part 1)
+
+### Added
+- **Data-source adapter framework** (`research_hub/sources/`): shared plumbing
+  (`base.py`: honest User-Agent + mailto contact, timeouts, `SourceError`,
+  DOI cleaning) plus independent adapters for **Crossref**, **OpenAlex** and
+  **DOAJ**. Provider terms verified against official pages on 2026-11-16
+  before integration (see DATA_SOURCES.md).
+- **Paper verification** (`POST /api/papers/{id}/verify`): sends only the
+  paper's DOI to Crossref and OpenAlex; stores the normalized official record
+  per source in `paper_sources` with retrieval date; fetches the indexed
+  reference list (OpenAlex `referenced_works`, top 25, batched) into
+  `paper_references`; checks the venue's ISSN against DOAJ. Failures are
+  reported honestly as `unavailable`/`not found` — **no value is ever
+  invented**; unindexed references are labelled, not skipped.
+- **Researcher Portfolio page** (`#/portfolio`): identity header (name,
+  affiliation, email, ORCID link, bio, initials avatar), stat tiles (papers by
+  stage), verified-citations tile that shows **"Data unavailable"** (never 0)
+  when nothing is verified, publications table with DOI links, recent activity,
+  upcoming deadlines, document-library totals, and a Print/PDF button with
+  dedicated print stylesheet (chrome hidden, verification labels preserved).
+- Papers gained `abstract` + `keywords` fields (additive migration; edit
+  modal, detail view chips, portfolio-ready).
+- Document-library totals helper `documents.stats_for_user()`.
+
+### Data provenance rules implemented
+- Every stored verification record carries source name + retrieval date
+  (re-verify replaces the previous record for that source).
+- Citations totals are computed **only** from Crossref-verified counts; any
+  non-numeric or missing value contributes "unavailable", never a fake sum.
+- Only DOI/ISSN identifiers are transmitted; uploaded documents never leave
+  the machine.
+
+### Tests
+- 52 passing (44 → 52): adapters fully mocked (no network in tests) — verify
+  success + provenance storage, re-verify replacement, DOI-less verify → 422,
+  honest failure modes (SourceError → `unavailable`, unknown DOI →
+  `not_found`), no-rows-recorded assertions, abstract/keywords round-trip,
+  portfolio aggregation + citation-sum honesty, `clean_doi` unit test.
+
+### Limitations
+- OpenAlex moved to usage-based freemium in 2026: list calls (used for
+  referenced works) draw from a small keyless daily budget — a free API key
+  is planned before any scaled use (documented decision, DATA_SOURCES.md).
+- Reference lists come from OpenAlex indexing only; papers whose references
+  are not indexed show a labelled "not indexed" placeholder.
+- Journal recommendation engine is Phase 3 part 2 (next).
+
 ## v0.4.0 — 2026-11-16 — Authentication + Document Library (Phase 2)
 
 ### Added

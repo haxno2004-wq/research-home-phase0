@@ -12,6 +12,7 @@ Integrity rules implemented here:
 - All queries are parameterised (no string interpolation of user input).
 """
 import sqlite3
+import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -48,7 +49,7 @@ STATUS_LABELS = {
 PAPER_FIELDS = {
     "title", "authors", "year", "venue", "doi", "status", "journal_name",
     "manuscript_id", "submission_date", "revision_deadline",
-    "decision_date", "publication_date", "notes",
+    "decision_date", "publication_date", "notes", "abstract", "keywords",
 }
 
 BUCKETS = {
@@ -76,6 +77,8 @@ CREATE TABLE IF NOT EXISTS papers (
     decision_date TEXT NOT NULL DEFAULT '',
     publication_date TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
+    abstract TEXT NOT NULL DEFAULT '',
+    keywords TEXT NOT NULL DEFAULT '',
     is_demo INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -146,6 +149,29 @@ CREATE TABLE IF NOT EXISTS document_versions (
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_documents_user ON documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_versions_doc ON document_versions(document_id);
+CREATE TABLE IF NOT EXISTS paper_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,
+    doi TEXT NOT NULL DEFAULT '',
+    payload TEXT NOT NULL,
+    retrieved_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS paper_references (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL DEFAULT 0,
+    title TEXT NOT NULL DEFAULT '',
+    authors TEXT NOT NULL DEFAULT '',
+    year INTEGER,
+    doi TEXT NOT NULL DEFAULT '',
+    venue TEXT NOT NULL DEFAULT '',
+    oa_id TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT '',
+    retrieved_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ps_paper ON paper_sources(paper_id);
+CREATE INDEX IF NOT EXISTS idx_pref_paper ON paper_references(paper_id);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
@@ -189,6 +215,12 @@ def init_db():
     try:
         with con:
             con.executescript(SCHEMA)
+            # additive migration for databases created before a column existed
+            cols = {r["name"] for r in con.execute("PRAGMA table_info(papers)")}
+            for col in ("abstract", "keywords"):
+                if col not in cols:
+                    con.execute(f"ALTER TABLE papers ADD COLUMN {col} "
+                                "TEXT NOT NULL DEFAULT ''")
     finally:
         con.close()
 
@@ -199,12 +231,13 @@ def _insert_paper(con, data, is_demo=0, actor="local_user", note="Paper created"
     con.execute(
         "INSERT INTO papers(id,title,authors,year,venue,doi,status,journal_name,"
         "manuscript_id,submission_date,revision_deadline,decision_date,"
-        "publication_date,notes,is_demo,created_at,updated_at) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "publication_date,notes,abstract,keywords,is_demo,created_at,updated_at) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (pid, data["title"], data["authors"], data["year"], data["venue"],
          data["doi"], data["status"], data["journal_name"], data["manuscript_id"],
          data["submission_date"], data["revision_deadline"], data["decision_date"],
-         data["publication_date"], data["notes"], is_demo, now, now))
+         data["publication_date"], data["notes"], data.get("abstract", ""),
+         data.get("keywords", ""), is_demo, now, now))
     con.execute(
         "INSERT INTO paper_events(paper_id,event_type,from_status,to_status,"
         "note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
@@ -385,4 +418,94 @@ def demo_clear():
         return len(ids)
     finally:
         con.close()
+
+
+# ---------- verified external sources (Phase 3: never fabricated) ----------
+
+def record_source(paper_id: str, source: str, doi: str, payload: dict) -> str:
+    """Store one provider result, replacing any previous row for that source
+    (the UI shows the latest retrieval). Returns the retrieval timestamp."""
+    con = connect()
+    try:
+        con.execute("PRAGMA foreign_keys = ON")
+        retrieved = _now()
+        with con:
+            con.execute("DELETE FROM paper_sources WHERE paper_id = ? AND source = ?",
+                        (paper_id, source))
+            con.execute(
+                "INSERT INTO paper_sources(paper_id,source,doi,payload,retrieved_at) "
+                "VALUES(?,?,?,?,?)",
+                (paper_id, source, doi, json.dumps(payload), retrieved))
+        return retrieved
+    finally:
+        con.close()
+
+
+def get_sources(paper_id: str) -> list:
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT source, doi, payload, retrieved_at FROM paper_sources "
+            "WHERE paper_id = ? ORDER BY retrieved_at", (paper_id,))]
+    finally:
+        con.close()
+    for r in rows:
+        r["data"] = json.loads(r.pop("payload") or "{}")
+    return rows
+
+
+def replace_references(paper_id: str, refs: list, source: str, retrieved_at: str):
+    con = connect()
+    try:
+        con.execute("PRAGMA foreign_keys = ON")
+        with con:
+            con.execute("DELETE FROM paper_references WHERE paper_id = ?", (paper_id,))
+            con.executemany(
+                "INSERT INTO paper_references(paper_id,position,title,authors,year,"
+                "doi,venue,oa_id,source,retrieved_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                [(paper_id, r.get("position", i + 1), r.get("title", ""),
+                  r.get("authors", ""), r.get("year"), r.get("doi", ""),
+                  r.get("venue", ""), r.get("oa_id", ""), source, retrieved_at)
+                 for i, r in enumerate(refs)])
+    finally:
+        con.close()
+
+
+def get_references(paper_id: str) -> list:
+    con = connect()
+    try:
+        return [dict(r) for r in con.execute(
+            "SELECT position, title, authors, year, doi, venue, oa_id, source, "
+            "retrieved_at FROM paper_references WHERE paper_id = ? "
+            "ORDER BY position", (paper_id,))]
+    finally:
+        con.close()
+
+
+def verified_paper_count() -> int:
+    con = connect()
+    try:
+        return con.execute(
+            "SELECT COUNT(DISTINCT paper_id) AS c FROM paper_sources").fetchone()["c"]
+    finally:
+        con.close()
+
+
+def verified_citation_sum():
+    """Sum of citation counts across Crossref-verified papers, or None when
+    nothing is verified (the UI shows 'Data unavailable' instead of 0)."""
+    con = connect()
+    try:
+        rows = con.execute(
+            "SELECT payload FROM paper_sources WHERE source = 'crossref'").fetchall()
+    finally:
+        con.close()
+    total = 0
+    numeric_seen = False
+    for r in rows:
+        c = (json.loads(r["payload"]) or {}).get("citations_crossref")
+        if isinstance(c, int):
+            numeric_seen = True
+            total += c
+    return total if numeric_seen else None
 

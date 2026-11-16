@@ -20,6 +20,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from research_hub import auth, db, documents, storage
+from research_hub.sources import base as source_base
+from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -80,6 +82,8 @@ class PaperIn(BaseModel):
     decision_date: str = ""
     publication_date: str = ""
     notes: str = ""
+    abstract: str = ""
+    keywords: str = ""
 
 
 class PaperUpdate(BaseModel):
@@ -95,6 +99,8 @@ class PaperUpdate(BaseModel):
     decision_date: Optional[str] = None
     publication_date: Optional[str] = None
     notes: Optional[str] = None
+    abstract: Optional[str] = None
+    keywords: Optional[str] = None
 
 
 class StatusIn(BaseModel):
@@ -254,7 +260,9 @@ def _require_paper(paper_id: str):
 
 @api.get("/papers/{paper_id}")
 def get_paper(paper_id: str):
-    return _require_paper(paper_id)
+    paper = _require_paper(paper_id)
+    paper["sources"] = db.get_sources(paper_id)
+    return paper
 
 
 @api.patch("/papers/{paper_id}")
@@ -379,6 +387,103 @@ def download_document(doc_id: str, version: int = 0, user=Depends(current_user))
         raise HTTPException(status_code=404, detail="Stored file is missing from disk")
     return FileResponse(path, media_type=v["mime_type"] or "application/octet-stream",
                         filename=v["filename"])
+
+
+# ---------- verified external sources (Phase 3) ----------
+
+def _run_source(paper_id: str, doi: str, source: str, fetch):
+    """Call one adapter; record the result; never invent data on failure."""
+    try:
+        data = fetch()
+    except source_base.SourceError as exc:
+        return {"status": "unavailable", "error": str(exc)}
+    if not data:
+        return {"status": "not_found"}
+    retrieved = db.record_source(paper_id, source, doi, data)
+    return {"status": "ok", "data": data, "retrieved_at": retrieved}
+
+
+@api.post("/papers/{paper_id}/verify")
+def verify_paper(paper_id: str):
+    """Fetch the official record for the paper's DOI from Crossref and
+    OpenAlex, plus its indexed reference list. Only the DOI is transmitted —
+    uploaded documents never leave this machine. Results are stored with
+    source + retrieval date; failures are reported honestly."""
+    paper = _require_paper(paper_id)
+    doi = source_base.clean_doi(paper["doi"])
+    if not doi:
+        raise HTTPException(status_code=422,
+                            detail="Add a DOI to this paper first — verification "
+                                   "fetches the official record for that DOI")
+    result = {"paper_id": paper_id, "doi": doi, "retrieved_at": None}
+
+    result["crossref"] = _run_source(paper_id, doi, "crossref",
+                                     lambda: crossref.fetch_work_by_doi(doi))
+    result["openalex"] = _run_source(paper_id, doi, "openalex",
+                                     lambda: openalex.fetch_work_by_doi(doi))
+    for key in ("crossref", "openalex"):
+        if result[key]["status"] == "ok":
+            result["retrieved_at"] = result[key]["retrieved_at"]
+            break
+
+    # reference list (OpenAlex-indexed), replaces any previous list
+    refs_meta = {"status": "skipped", "count": 0}
+    if result["openalex"]["status"] == "ok":
+        oa_ids = result["openalex"]["data"].get("referenced_works") or []
+        try:
+            refs = openalex.fetch_referenced_works(oa_ids)
+            db.replace_references(paper_id, refs, "openalex",
+                                  result["openalex"]["retrieved_at"])
+            refs_meta = {"status": "ok", "count": len(refs),
+                         "retrieved_at": result["openalex"]["retrieved_at"]}
+        except source_base.SourceError as exc:
+            refs_meta = {"status": "unavailable", "count": 0, "error": str(exc)}
+    result["references"] = refs_meta
+
+    # DOAJ journal check when we have an ISSN from either source
+    issn = ""
+    if result["crossref"]["status"] == "ok":
+        issn = (result["crossref"]["data"].get("issn") or "").split(",")[0].strip()
+    elif result["openalex"]["status"] == "ok":
+        issn = (result["openalex"]["data"].get("source_issn") or "").strip()
+    if issn:
+        result["doaj"] = _run_source(paper_id, issn, "doaj",
+                                     lambda: doaj.journal_by_issn(issn))
+    return result
+
+
+@api.get("/papers/{paper_id}/references")
+def paper_references(paper_id: str):
+    _require_paper(paper_id)
+    return {"references": db.get_references(paper_id)}
+
+
+# ---------- researcher portfolio ----------
+
+@api.get("/portfolio")
+def portfolio(user=Depends(current_user)):
+    """Aggregates the signed-in researcher's real records for a
+    presentation-ready portfolio. Externally verified numbers are labelled;
+    when nothing is verified, citations are reported as unavailable — never 0."""
+    papers = db.list_papers()
+    s = db.summary()
+    citations = db.verified_citation_sum()
+    return {
+        "user": user,
+        "stats": {"total": s["total_papers"],
+                  "preparing": s["buckets"]["preparing"],
+                  "in_pipeline": s["buckets"]["submitted"] + s["buckets"]["revision"],
+                  "decided": s["buckets"]["decided"],
+                  "published": s["buckets"]["published"]},
+        "verified": {"papers_with_doi":
+                     sum(1 for p in papers if (p["doi"] or "").strip()),
+                     "papers_verified": db.verified_paper_count(),
+                     "citations_total": citations},
+        "papers": papers[:25],
+        "activity": s["recent_activity"],
+        "deadlines": s["upcoming_deadlines"],
+        "documents": documents.stats_for_user(user["id"]),
+    }
 
 
 # ---------- demonstration data (always labelled, never mixed silently) ----------

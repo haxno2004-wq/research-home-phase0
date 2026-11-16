@@ -220,6 +220,9 @@ function paperForm(existing) {
         <label>Submission date<input name="submission_date" type="date" value="${esc(p.submission_date || "")}"></label>
         <label>Revision deadline<input name="revision_deadline" type="date" value="${esc(p.revision_deadline || "")}"></label>
       </div>
+      <label>Keywords<input name="keywords" value="${esc(p.keywords || "")}"
+        placeholder="machine learning, genomics (comma-separated)"></label>
+      <label>Abstract<textarea name="abstract" rows="4">${esc(p.abstract || "")}</textarea></label>
       <label>Notes<textarea name="notes" rows="3">${esc(p.notes || "")}</textarea></label>
       <div class="form-actions">
         <button type="button" class="btn" id="cancelBtn">Cancel</button>
@@ -234,7 +237,7 @@ function paperForm(existing) {
     const body = {};
     for (const k of ["title", "authors", "status", "journal_name", "doi",
                      "manuscript_id", "venue", "submission_date",
-                     "revision_deadline", "notes"]) body[k] = val(k);
+                     "revision_deadline", "abstract", "keywords", "notes"]) body[k] = val(k);
     const y = val("year");
     body.year = y === "" ? null : Number(y);
     if (!body.title) { toast("Title is required", "err"); return; }
@@ -344,6 +347,100 @@ async function renderDashboard() {
     </div>`;
 }
 
+/* ---------- researcher portfolio (presentation view) ---------- */
+
+function initialsOf(name) {
+  return (name || "?").trim().split(/\s+/).map(w => w[0]).join("")
+    .slice(0, 2).toUpperCase() || "?";
+}
+
+async function renderPortfolio() {
+  const p = await api("/api/portfolio");
+  const u = p.user;
+  const name = u.display_name || u.username;
+  const orcid = (u.orcid || "").trim();
+  const cites = p.verified.citations_total;
+  const paperRows = p.papers.map(pp => `
+    <tr class="row-link" data-id="${pp.id}">
+      <td><b>${esc(pp.title)}</b>${demoBadge(pp)}
+        <div class="muted small">${esc(pp.authors || "")}</div></td>
+      <td class="muted">${esc(pp.year ?? "—")}</td>
+      <td>${pp.status ? badge(pp.status) : ""}</td>
+      <td>${pp.doi ? `<a href="https://doi.org/${esc(pp.doi)}" target="_blank"
+        rel="noopener">${esc(pp.doi)}</a>` : `<span class="muted small">no DOI</span>`}</td>
+    </tr>`).join("");
+  $("#view").innerHTML = `
+    <div class="page-head no-print">
+      <div><h2>Researcher portfolio</h2>
+        <p class="muted">A presentation-ready view of your records. Externally
+        verified numbers carry their source and retrieval date; everything else
+        comes from your own entries.</p></div>
+      <div class="head-actions">
+        <button class="btn" id="printPortfolio">🖨 Print / PDF</button>
+      </div>
+    </div>
+    <div class="card portfolio-head">
+      <div class="p-identity">
+        <div class="avatar">${esc(initialsOf(name))}</div>
+        <div>
+          <h2 style="margin:0">${esc(name)}</h2>
+          <p class="muted" style="margin:2px 0 0">${esc(u.affiliation || "Affiliation not set")}
+            ${u.email ? ` · ${esc(u.email)}` : ""}</p>
+          ${orcid ? `<p style="margin:4px 0 0"><a href="https://orcid.org/${esc(orcid)}"
+            target="_blank" rel="noopener">ORCID: ${esc(orcid)}</a></p>` : ""}
+          ${u.bio ? `<p style="margin:8px 0 0">${esc(u.bio)}</p>` : ""}
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><span>Total papers</span><b>${p.stats.total}</b></div>
+        <div class="stat"><span>In preparation</span><b>${p.stats.preparing}</b></div>
+        <div class="stat"><span>Submitted / in review</span><b>${p.stats.in_pipeline}</b></div>
+        <div class="stat"><span>Published</span><b>${p.stats.published}</b></div>
+        <div class="stat"><span>Verified citations</span>
+          ${cites === null
+            ? `<b class="muted" style="font-size:16px">Data unavailable</b>
+               <p class="muted small">Verify a paper's DOI to show real counts</p>`
+            : `<b>${cites}</b>
+               <p class="muted small">Sum over Crossref-verified papers</p>`}</div>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">DOI recorded on
+        ${p.verified.papers_with_doi} paper(s) · ${p.verified.papers_verified}
+        verified against Crossref/OpenAlex · ${p.documents.count} document(s)
+        (${fmtSize(p.documents.size_bytes)}) in your library</p>
+    </div>
+    <div class="card"><h3>Publications</h3>
+      ${p.papers.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>Title</th><th>Year</th><th>Status</th><th>DOI</th></tr></thead>
+        <tbody>${paperRows}</tbody></table></div>`
+        : `<p class="empty">No papers recorded yet — add your first paper to build the list.</p>`}
+    </div>
+    <div class="two-col">
+      <div class="card"><h3>Recent research activity</h3>
+        ${p.activity.length ? `<div class="timeline">${p.activity.map(e => `
+          <div class="tl-item"><div class="tl-dot t-${esc(e.event_type)}"></div>
+            <div><b>${esc(e.title || "(deleted paper)")}</b> —
+              <span class="muted">${esc(e.note || e.event_type)}</span>
+              <div class="muted small">${esc(fmtDate(e.created_at))}</div></div>
+          </div>`).join("")}</div>`
+          : `<p class="empty">No activity recorded.</p>`}
+      </div>
+      <div class="card"><h3>Upcoming deadlines</h3>
+        ${p.deadlines.length ? `<div class="deadline-list">${p.deadlines.map(d => `
+          <a class="deadline" href="#/papers/${d.id}">
+            <div><b>${esc(d.title)}</b></div>
+            <span class="due">${esc(fmtDate(d.revision_deadline))}</span>
+          </a>`).join("")}</div>` : `<p class="empty">No upcoming deadlines.</p>`}
+      </div>
+    </div>
+    <p class="muted small no-print" style="margin-top:10px">Printed/exported
+    portfolios should keep verification labels: externally verified fields are
+    marked with their source and retrieval date; unverified numbers come from
+    your own records.</p>`;
+  $("#printPortfolio").addEventListener("click", () => window.print());
+  $$("#view .row-link").forEach(tr => tr.addEventListener("click",
+    () => { location.hash = "#/papers/" + tr.dataset.id; }));
+}
+
 async function updatePaperTable() {
   const params = new URLSearchParams();
   if (papersState.status) params.set("status", papersState.status);
@@ -394,9 +491,12 @@ async function renderPapers(arg) {
 }
 
 async function renderPaperDetail(id) {
-  let p;
-  try { p = await api("/api/papers/" + id); }
-  catch (e) { $("#view").innerHTML = errBox("Paper not found."); return; }
+  let p, refsData;
+  try {
+    p = await api("/api/papers/" + id);
+    refsData = await api(`/api/papers/${id}/references`);
+  } catch (e) { $("#view").innerHTML = errBox("Paper not found."); return; }
+  const refs = refsData.references || [];
   $("#view").innerHTML = `
     <a class="back" href="#/papers">← All papers</a>
     <div class="card">
@@ -418,7 +518,38 @@ async function renderPaperDetail(id) {
            ["Publication date", fmtDate(p.publication_date)]]
           .map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v ?? "") || "—"}</b></div>`).join("")}
       </div>
+      ${(p.keywords || "").trim() ? `<div class="meta-chips" style="margin-top:10px">
+        ${(p.keywords || "").split(",").filter(k => k.trim()).map(k =>
+          `<span class="tag-chip">${esc(k.trim())}</span>`).join("")}</div>` : ""}
+      ${p.abstract ? `<div class="notes"><span class="muted small">ABSTRACT</span><p>${esc(p.abstract)}</p></div>` : ""}
       ${p.notes ? `<div class="notes"><span class="muted small">NOTES</span><p>${esc(p.notes)}</p></div>` : ""}
+    </div>
+    <div class="card"><h3>Verified record &amp; references</h3>
+      <p class="muted small">Verification sends only this paper's DOI to
+      Crossref and OpenAlex and stores the official record with its retrieval
+      date. Your uploaded documents never leave this machine.</p>
+      <div class="row-set">
+        ${p.doi ? `<button class="btn btn-primary" id="verifyBtn">Verify via Crossref + OpenAlex</button>`
+          : `<span class="muted small">Add a DOI (Edit details) to enable verification.</span>`}
+      </div>
+      ${(p.sources || []).length ? p.sources.map(s => sourceBlock(s)).join("")
+        : `<p class="empty">Not verified yet — the official record and its indexed references will appear here.</p>`}
+      ${refs.length ? `<div class="notes"><span class="muted small">REFERENCES — AS INDEXED BY OPENALEX (retrieved ${esc(fmtDate(refs[0].retrieved_at))})</span>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>#</th><th>Reference</th><th>Year</th><th>Venue</th><th>DOI</th></tr></thead>
+          <tbody>${refs.map(r => `
+            <tr><td class="muted">${r.position}</td>
+              <td><b>${esc(r.title)}</b>${r.title === "Not indexed in OpenAlex"
+                ? ` <span class="badge s-demo" title="This cited work is not in the OpenAlex index">not indexed</span>`
+                : `<div class="muted small">${esc(r.authors || "")}</div>`}</td>
+              <td class="muted">${esc(r.year ?? "—")}</td>
+              <td>${esc(r.venue || "—")}</td>
+              <td>${r.doi ? `<a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">${esc(r.doi)}</a>` : "—"}</td>
+            </tr>`).join("")}</tbody></table></div>
+        <p class="muted small">Not every reference of every paper is indexed by
+        OpenAlex — an absent entry is not evidence of an error. The list is
+        stored with its retrieval date and replaced on re-verification.</p>
+      </div>` : ""}
     </div>
     <div class="card"><h3>Status history</h3>
       ${p.events.length ? `<div class="timeline">${p.events.map(e => `
@@ -433,6 +564,26 @@ async function renderPaperDetail(id) {
     </div>`;
   $("#editBtn").addEventListener("click", () => paperForm(p));
   $("#statusBtn").addEventListener("click", () => statusModal(p));
+  const vb = $("#verifyBtn");
+  if (vb) vb.addEventListener("click", async () => {
+    vb.disabled = true; vb.textContent = "Verifying…";
+    try {
+      const r = await api(`/api/papers/${p.id}/verify`, { method: "POST" });
+      const parts = [];
+      for (const key of ["crossref", "openalex", "doaj"]) {
+        const st = r[key] && r[key].status;
+        if (st === "ok") parts.push({ crossref: "Crossref ✓", openalex: "OpenAlex ✓", doaj: "DOAJ ✓" }[key]);
+        else if (st === "not_found") parts.push(`${key}: not found`);
+        else if (st === "unavailable") parts.push(`${key}: unavailable`);
+      }
+      if (r.references && r.references.status === "ok") parts.push(`${r.references.count} references`);
+      toast("Verification: " + parts.join(" · "));
+      render();
+    } catch (e) {
+      toast(e.message, "err");
+      vb.disabled = false; vb.textContent = "Verify via Crossref + OpenAlex";
+    }
+  });
   $("#delBtn").addEventListener("click", async () => {
     if (!confirm(`Delete "${p.title}" and its full history? This cannot be undone.`)) return;
     try {
@@ -441,6 +592,40 @@ async function renderPaperDetail(id) {
       location.hash = "#/papers";
     } catch (e) { toast(e.message, "err"); }
   });
+}
+
+function sourceBlock(s) {
+  const names = { crossref: "Crossref", openalex: "OpenAlex", doaj: "DOAJ" };
+  const d = s.data || {};
+  const rows = [];
+  const push = (label, v, link) => {
+    if (v === null || v === undefined || v === "") return;
+    rows.push(`<div><span>${esc(label)}</span><b>${link
+      ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`
+      : esc(v)}</b></div>`);
+  };
+  if (s.source === "crossref") {
+    push("Official title", d.title); push("Authors", d.authors);
+    push("Year", d.year); push("Venue", d.venue); push("Publisher", d.publisher);
+    push("Type", d.type); push("ISSN", d.issn);
+    push("Citations counted by Crossref", d.citations_crossref);
+  } else if (s.source === "openalex") {
+    push("Title", d.title); push("Authors", d.authors);
+    push("Year", d.year); push("Venue", d.venue);
+    push("Citations counted by OpenAlex", d.citations_openalex);
+    push("Open access", d.open_access ? "Yes" : "Not marked as open access");
+    push("OA link", d.oa_url, true);
+  } else if (s.source === "doaj") {
+    push("DOAJ journal listing", d.in_doaj ? "Listed in DOAJ" : "Not found in DOAJ search");
+    push("License", d.license);
+    push("APC", d.apc ? "Article processing charge applies" : "");
+  }
+  return `<div class="src-block">
+    <p class="src-label"><span class="badge s-ok">✓ Verified</span>
+      <b>${esc(names[s.source] || s.source)}</b>
+      <span class="muted small">· retrieved ${esc(fmtDate(s.retrieved_at))}</span></p>
+    <div class="meta-grid">${rows.join("")}</div>
+  </div>`;
 }
 
 const KANBAN = [
@@ -847,13 +1032,15 @@ async function renderSettings() {
 /* ---------- router ---------- */
 
 const titles = {
-  dashboard: "Dashboard", papers: "Papers", submissions: "Submissions",
-  documents: "Documents", literature: "Literature Survey",
-  journals: "Journal Finder", similarity: "Similarity Analysis", settings: "Settings",
+  dashboard: "Dashboard", portfolio: "Portfolio", papers: "Papers",
+  submissions: "Submissions", documents: "Documents",
+  literature: "Literature Survey", journals: "Journal Finder",
+  similarity: "Similarity Analysis", settings: "Settings",
 };
 
 const routes = {
   dashboard: renderDashboard,
+  portfolio: renderPortfolio,
   papers: renderPapers,
   submissions: renderSubmissions,
   documents: renderDocuments,

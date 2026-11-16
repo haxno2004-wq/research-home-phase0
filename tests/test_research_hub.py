@@ -4,6 +4,11 @@ Covers the Phase 2 guarantees as well: first-run setup, session auth,
 document upload validation, versioning, and the no-fake-content rules
 (demo data is flagged; status history is always recorded with the
 authenticated actor).
+
+Phase 3 coverage: verified external sources (Crossref / OpenAlex / DOAJ)
+are exercised through monkeypatched adapters — tests never touch the
+network — and every failure mode is honest ("unavailable"/"not found"),
+never a fabricated value.
 """
 import base64
 
@@ -12,6 +17,8 @@ from fastapi.testclient import TestClient
 
 from research_hub import db, storage
 from research_hub.app import app
+from research_hub.sources import base as source_base
+from research_hub.sources import crossref, doaj, openalex
 
 PASSWORD = "correct horse battery"
 
@@ -342,3 +349,172 @@ def test_paper_delete_clears_document_link(authed):
     doc2 = authed.get(f"/api/documents/{doc['id']}").json()
     assert doc2["paper_id"] == ""
     assert not doc2["paper_title"]
+
+
+# ---------------- verified external sources (Phase 3, no network) ----------------
+
+CROSSREF_WORK = {
+    "doi": "10.1000/fake.2026", "title": "A verified work about wing flutter",
+    "authors": "T. Tester, D. Check", "year": 2021, "venue": "Journal of Tests",
+    "type": "journal-article", "publisher": "Honest Publishers",
+    "issn": "1111-2222, 3333-4444", "url": "https://doi.org/10.1000/fake.2026",
+    "citations_crossref": 12, "references_count": 40,
+}
+OPENALEX_WORK = {
+    "oa_id": "https://openalex.org/W9999", "doi": "10.1000/fake.2026",
+    "title": "A verified work about wing flutter", "authors": "T. Tester, D. Check",
+    "year": 2021, "venue": "Journal of Tests", "source_issn": "1111-2222",
+    "source_is_in_doaj": False, "type": "journal-article",
+    "citations_openalex": 14, "open_access": True, "oa_url": "https://example.org/oa",
+    "referenced_works": ["https://openalex.org/W1", "https://openalex.org/W2"],
+}
+REFERENCE_ROWS = [
+    {"position": 1, "title": "A real indexed reference", "authors": "A. Author",
+     "year": 2017, "doi": "10.1000/ref.1", "venue": "Ref Journal",
+     "oa_id": "https://openalex.org/W1"},
+    {"position": 2, "title": "Not indexed in OpenAlex", "authors": "",
+     "year": None, "doi": "", "venue": "", "oa_id": ""},
+]
+DOAJ_JOURNAL = {"in_doaj": True, "title": "Journal of Tests",
+                "publisher": "Honest Publishers", "license": "CC BY",
+                "apc": False, "url": "https://doaj.org/toc/jot"}
+
+
+@pytest.fixture()
+def mock_sources(monkeypatch):
+    """Replace every adapter call with deterministic fixtures (no network)."""
+    monkeypatch.setattr(crossref, "fetch_work_by_doi", lambda doi: dict(CROSSREF_WORK))
+    monkeypatch.setattr(openalex, "fetch_work_by_doi", lambda doi: dict(OPENALEX_WORK))
+    monkeypatch.setattr(openalex, "fetch_referenced_works", lambda ids, limit=25:
+                        [dict(r) for r in REFERENCE_ROWS])
+    monkeypatch.setattr(doaj, "journal_by_issn", lambda issn: dict(DOAJ_JOURNAL))
+
+
+def test_clean_doi_strips_known_prefixes():
+    assert source_base.clean_doi(" https://doi.org/10.1000/abc ") == "10.1000/abc"
+    assert source_base.clean_doi("doi:10.1000/abc") == "10.1000/abc"
+    assert source_base.clean_doi("DOI:10.1000/abc") == "10.1000/abc"
+    assert source_base.clean_doi("10.1000/abc") == "10.1000/abc"
+    assert source_base.clean_doi("") == ""
+
+
+def test_verify_stores_sources_with_retrieval_date(authed, mock_sources):
+    paper = _create(authed, doi="https://doi.org/10.1000/fake.2026")
+    res = authed.post(f"/api/papers/{paper['id']}/verify")
+    assert res.status_code == 200, res.text
+    r = res.json()
+    assert r["doi"] == "10.1000/fake.2026"          # prefix stripped before calling
+    assert r["crossref"]["status"] == "ok"
+    assert r["openalex"]["status"] == "ok"
+    assert r["doaj"]["status"] == "ok"
+    assert r["references"]["status"] == "ok"
+    assert r["references"]["count"] == 2
+    assert r["retrieved_at"]                          # recorded for provenance
+
+    p = authed.get(f"/api/papers/{paper['id']}").json()
+    by_source = {s["source"]: s for s in p["sources"]}
+    assert set(by_source) == {"crossref", "openalex", "doaj"}
+    assert by_source["crossref"]["data"]["citations_crossref"] == 12
+    assert by_source["crossref"]["doi"] == "10.1000/fake.2026"
+    assert by_source["crossref"]["retrieved_at"]
+    assert by_source["doaj"]["data"]["in_doaj"] is True
+
+    refs = authed.get(f"/api/papers/{paper['id']}/references").json()["references"]
+    assert [x["position"] for x in refs] == [1, 2]
+    assert refs[0]["title"] == "A real indexed reference"
+    assert refs[1]["title"] == "Not indexed in OpenAlex"
+    assert refs[1]["doi"] == ""
+    assert all(x["source"] == "openalex" and x["retrieved_at"] for x in refs)
+
+
+def test_verify_without_doi_is_rejected(authed, mock_sources):
+    paper = _create(authed)
+    res = authed.post(f"/api/papers/{paper['id']}/verify")
+    assert res.status_code == 422
+    assert "DOI" in res.json()["detail"]
+
+
+def test_verify_reports_failures_honestly_never_fabricates(authed, monkeypatch):
+    paper = _create(authed, doi="10.1000/fake.2026")
+
+    def boom(doi):
+        raise source_base.SourceError("provider returned HTTP 503")
+
+    monkeypatch.setattr(crossref, "fetch_work_by_doi", boom)
+    monkeypatch.setattr(openalex, "fetch_work_by_doi", lambda doi: None)
+    monkeypatch.setattr(openalex, "fetch_referenced_works",
+                        lambda ids, limit=25: pytest.fail("must not be called"))
+    monkeypatch.setattr(doaj, "journal_by_issn",
+                        lambda issn: pytest.fail("must not be called"))
+    r = authed.post(f"/api/papers/{paper['id']}/verify").json()
+    assert r["crossref"] == {"status": "unavailable",
+                             "error": "provider returned HTTP 503"}
+    assert r["openalex"] == {"status": "not_found"}
+    assert r["references"] == {"status": "skipped", "count": 0}
+    assert "doaj" not in r                              # no ISSN → not called
+    assert r["retrieved_at"] is None
+
+    # nothing fabricated: no source rows exist for the failed lookups
+    p = authed.get(f"/api/papers/{paper['id']}").json()
+    assert p["sources"] == []
+    assert authed.get(f"/api/papers/{paper['id']}/references").json()["references"] == []
+
+
+def test_reverify_replaces_previous_data(authed, mock_sources):
+    paper = _create(authed, doi="10.1000/fake.2026")
+    authed.post(f"/api/papers/{paper['id']}/verify")
+    authed.post(f"/api/papers/{paper['id']}/verify")
+    p = authed.get(f"/api/papers/{paper['id']}").json()
+    assert len([s for s in p["sources"] if s["source"] == "crossref"]) == 1
+    refs = authed.get(f"/api/papers/{paper['id']}/references").json()["references"]
+    assert len(refs) == 2
+
+
+def test_paper_abstract_and_keywords_roundtrip(authed):
+    paper = _create(authed, abstract="Flutter suppression via plasma actuators.",
+                    keywords="aeroelasticity, plasma")
+    assert paper["abstract"].startswith("Flutter suppression")
+    assert paper["keywords"] == "aeroelasticity, plasma"
+    res = authed.patch(f"/api/papers/{paper['id']}",
+                       json={"abstract": "Updated.", "keywords": "one, two, three"})
+    assert res.status_code == 200
+    got = authed.get(f"/api/papers/{paper['id']}").json()
+    assert got["abstract"] == "Updated."
+    assert got["keywords"] == "one, two, three"
+
+
+def test_portfolio_aggregates_verified_data(authed, mock_sources):
+    real = _create(authed, title="The verified flutter paper",
+                   doi="10.1000/fake.2026", status="published")
+    _create(authed, title="Unverified draft paper")
+
+    # before verification the citation total is None — shown as unavailable
+    before = authed.get("/api/portfolio").json()
+    assert before["verified"]["papers_verified"] == 0
+    assert before["verified"]["citations_total"] is None
+
+    assert authed.post(f"/api/papers/{real['id']}/verify").status_code == 200
+
+    pf = authed.get("/api/portfolio").json()
+    assert pf["user"]["username"] == "haxno"
+    assert pf["stats"]["total"] == 2
+    assert pf["stats"]["published"] == 1
+    assert pf["verified"]["papers_with_doi"] == 1
+    assert pf["verified"]["papers_verified"] == 1
+    assert pf["verified"]["citations_total"] == 12      # from Crossref only
+    assert len(pf["papers"]) == 2
+    assert any(x["title"] == "The verified flutter paper" for x in pf["papers"])
+    assert any(x["title"] == "Unverified draft paper" for x in pf["papers"])
+    assert pf["documents"] == {"count": 0, "size_bytes": 0}
+
+
+def test_portfolio_citation_sum_skips_unnumeric_counts(authed):
+    paper = _create(authed, doi="10.1000/fake.2026")
+    db.record_source(paper["id"], "crossref", "10.1000/x",
+                     {"citations_crossref": "not-a-number"})
+    assert db.verified_citation_sum() is None    # non-numeric counts contribute 0
+    db.record_source(paper["id"], "openalex", "10.1000/x", {"citations_openalex": 7})
+    assert db.verified_citation_sum() is None    # openalex rows are not summed
+    # a later numeric crossref row replaces the earlier one for that source
+    db.record_source(paper["id"], "crossref", "10.1000/x", {"citations_crossref": 5})
+    assert db.verified_citation_sum() == 5

@@ -1,19 +1,26 @@
 # DATA_SOURCES — Academic Data Source Registry
 
-**Status: NO external integration is active yet.** Nothing is fetched from any
-provider by the current build. This registry is prepared for Phase 3 so every
-future adapter is added with documented permission.
+**Status (2026-11-16): Crossref, OpenAlex and DOAJ are ACTIVE via
+`research_hub/sources/`.** Every lookup sends only a DOI or ISSN — never an
+uploaded manuscript. Results are cached in the local database with the source
+name and retrieval date. Semantic Scholar / ORCID / ROR remain **planned and
+unintegrated** — their terms must be re-verified before first use.
 
 ## Registry
 
 | Provider | Website | API docs | Auth | Licence/ToS highlights | Commercial use | Attribution | Rate limits | Integration method | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| Crossref | crossref.org | api.crossref.org/workrooms | none (polite pool w/ mailto) | Metadata per publisher CC variants; redistribution rules vary | Generally OK for metadata; check per-record licence | REQUIRED: DOI & "Powered by Crossref" per their policy | polite pool ~50 req/s w/ mailto | REST, JSON | Planned P3 — **to verify before use** |
-| OpenAlex | openalex.org | docs.openalex.org | none (optional key for pool) | CC0 (metadata) | Yes | Requested: cite OpenAlex; snapshot option | 100k/day soft, 10 rps | REST, JSON | Planned P3 — **to verify before use** |
-| Semantic Scholar | semanticscholar.org | api.semanticscholar.org/api-docs/ | free key for higher tiers | Metadata API; no bulk redistribution w/o agreement | Limited — review terms | Cite S2 + data release | 1 rps unauth / higher w/ key | REST, JSON | Planned P3 — **to verify before use** |
-| DOAJ | doaj.org | doaj.org/api | none | ODbL for data | OK w/ attribution | REQUIRED: ODbL attribution | 5 rps advised | REST, JSON | Planned P3 |
-| ORCID | orcid.org | info.orcid.org/api | OAuth (member/public API) | Records under CC0 (public); user privacy rules | Yes for public data | ORCID iD display | 12.5 rps (public) | REST, OAuth | Planned P3+ (user-consented) |
+| Crossref | crossref.org | crossref.org/documentation/retrieve-metadata/rest-api | none (polite pool w/ mailto) | Metadata open, reuse generally free; abstracts may carry publisher copyright — **we never take abstracts from Crossref** | OK for metadata; check per-record licence | Polite pool: identifying UA + mailto contact | Verified 2026-11-16: polite ~10 req/s single-record, ~3 req/s lists | REST, JSON | **ACTIVE** (`sources/crossref.py`, DOI work lookup) |
+| OpenAlex | openalex.org | help.openalex.org/api | none (keyless); free API key planned | **CC0**; 2026 pricing: usage-based freemium — singleton DOI lookups free, list/filter calls draw from a small free daily budget (keyless ~$0.10/day; free key ×10) | Yes (budget applies) | Requested: cite OpenAlex; snapshot option | Verified 2026-11-16: keyless 10 req/s | REST, JSON | **ACTIVE** (`sources/openalex.py`, work lookup + referenced works) |
+| DOAJ | doaj.org | doaj.org/api | none | Journal-level metadata under **CC0 waiver**; DOAJ name/look-and-feel must not be reproduced — factual metadata + link only | Yes | Not required (we still label source + date) | Verified 2026-11-16: no key needed for search; keep well below limits | REST, JSON (API v4) | **ACTIVE** (`sources/doaj.py`, journal-by-ISSN check) |
+| Semantic Scholar | semanticscholar.org | api.semanticscholar.org/api-docs/ | free key for higher tiers | Metadata API; no bulk redistribution w/o agreement | Limited — review terms | Cite S2 + data release | 1 rps unauth / higher w/ key | REST, JSON | Planned — **to verify before use** |
+| ORCID | orcid.org | info.orcid.org/api | OAuth (member/public API) | Public records CC0; user privacy rules | Yes for public data | ORCID iD display | 12.5 rps (public) | REST, OAuth | Planned P3+ (user-consented) |
 | ROR | ror.org | api.ror.org/ | none | CC-BY | Yes w/ attribution | REQUIRED: CC-BY attribution | modest, self-host dump available | REST, JSON | Planned P3 |
+
+Terms were re-checked via the providers' official pages on **2026-11-16**
+(Crossref "Access and authentication"; OpenAlex "Authentication" + "Pricing"
+(2026-11-03 revision); DOAJ "Terms and conditions"). Re-verify before any
+scaled, commercial or redistributed use — especially OpenAlex pricing.
 
 ## Standing rules for every adapter (non-negotiable)
 
@@ -26,15 +33,22 @@ future adapter is added with documented permission.
 5. Every displayed metric carries: source name, retrieval date, verification status.
 6. Provide correction/removal procedure for any organisation whose data we list.
 7. A source that cannot grant our use case is **not integrated** — no exceptions.
+8. Only DOI/ISSN identifiers are transmitted for verification. Uploaded
+   manuscripts and documents **never leave the machine** (see
+   SECURITY_AND_COMPLIANCE.md).
 
-## Planned adapter architecture (Phase 3)
+## Adapter architecture (Phase 3, in use)
 
 ```
 research_hub/sources/
-  registry.json     # the table above, machine-readable + last_sync + verification
-  base.py           # SourceAdapter: fetch, normalise, attribute, rate-limit, cache
-  crossref.py  openalex.py  doaj.py  ...   # independent, add/remove freely
+  base.py       # honest identification (UA + mailto), SourceError, DOI cleaning
+  crossref.py   # work-by-DOI → normalized metadata (no abstracts, per policy)
+  openalex.py   # work-by-DOI + referenced-works list (batched, top 25)
+  doaj.py       # journal-by-ISSN (CC0 metadata)
 ```
 
-Failures are always surfaced as "Data unavailable — source verification required",
-never filled with invented values.
+What verification stores (per paper): one row per source in `paper_sources`
+(payload + retrieval date; a re-verify replaces the previous row), plus the
+indexed reference list in `paper_references`. Not every cited work is indexed
+by OpenAlex — absent entries are labelled "not indexed", never skipped
+silently or invented.

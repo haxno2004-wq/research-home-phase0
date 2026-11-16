@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.4.0 · 2026-11-16
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.5.0 · 2026-11-16
 
 ## Phase tracker
 
@@ -8,8 +8,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 |---|---|---|
 | 0 | Project audit + reference-image analysis | ✅ Done |
 | 1 | Research Hub foundation: architecture, navigation, dashboard, papers + lifecycle tracking, submission board | ✅ Done |
-| 2 | Auth foundation, user profiles, document library (upload/validation/versions) | ✅ Done (this release) |
-| 3 | Journal intelligence: data-source adapters (Crossref/OpenAlex/…), manuscript extraction, recommendation engine | ⬜ Next |
+| 2 | Auth foundation, user profiles, document library (upload/validation/versions) | ✅ Done |
+| 3 | Journal intelligence — **part 1 done (this release)**: source adapters (Crossref/OpenAlex/DOAJ), paper DOI verification + reference lists, researcher portfolio. Part 2 next: manuscript extraction, journal recommendation engine | 🟨 In progress |
 | 4 | Literature survey workspace: discovery, comparison matrix, gap analysis, source-linked drafts | ⬜ Planned |
 | 5 | Similarity analysis: local document comparison + honest reporting | ⬜ Planned |
 | 6 | Submission workspace: checklists, cover letters, approval workflow | ⬜ Planned (tracking board already live) |
@@ -19,6 +19,20 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 ## Working now (all verified by tests + live smoke + browser)
 
+- **Verified external sources (Phase 3)**: paper DOI verification against
+  **Crossref** and **OpenAlex** plus a **DOAJ** journal check — each result
+  stored with its source and retrieval date; failures are shown honestly as
+  "unavailable"/"not found" and never filled with invented values. Indexed
+  reference lists (top 25, OpenAlex) render with "not indexed" badges where a
+  cited work is absent from the index. Only DOI/ISSN identifiers are
+  transmitted — uploaded documents never leave the machine.
+- **Researcher Portfolio** (`#/portfolio`): presentation-ready identity header
+  (ORCID link, affiliation, bio), stat tiles, publications table with DOI
+  links, verified-citations tile that reports **"Data unavailable"** until
+  something is actually verified (never a fake 0), activity, deadlines,
+  document totals, print/PDF export with a dedicated print stylesheet.
+- **Abstract + keywords** stored per paper (additive migration), editable,
+  shown on the detail page.
 - **Authentication foundation (Phase 2)**: first-run setup creates a local
   administrator account; password hashing with stdlib scrypt (salted);
   opaque session tokens stored as SHA-256 digests; HttpOnly + SameSite=Lax
@@ -31,7 +45,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 - **Researcher profile**: display name, email, affiliation, ORCID (stored as
   entered — verification arrives later), bio.
 - Research Hub web app: professional sidebar UI, light/dark themes, responsive,
-  on `http://127.0.0.1:8001` — now behind the session layer.
+  on `http://127.0.0.1:8001` — behind the session layer.
 - Paper lifecycle tracking: 16-stage lifecycle, create/edit/delete papers, every
   status change recorded with from→to, timestamp and the authenticated actor.
 - Submission board (kanban, Level-1 manual tracking per the legal workflow).
@@ -51,16 +65,22 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    25 MB cap, can be revisited for very large files.
 4. ORCID values are stored as entered; ORCID API verification is a later phase.
 5. No document *content* analysis yet — text extraction lands with Phase 3/5.
-6. Journal Finder / Literature / Similarity pages remain explicit placeholders.
-7. `year` field clearing (setting to null via edit) is not supported in the
+6. **OpenAlex is usage-based freemium (2026 pricing)**: list calls used for
+   reference lists draw from a small keyless daily budget; a free API key is
+   planned before any scaled use. Citation totals come from Crossref only.
+7. Reference lists reflect OpenAlex indexing only; unindexed cited works are
+   labelled "not indexed" (an absent entry is not evidence of an error).
+8. Journal Finder / Literature / Similarity pages remain explicit placeholders
+   (journal recommendation engine is the next task).
+9. `year` field clearing (setting to null via edit) is not supported in the
    paper edit form; kanban uses buttons/click (no drag-and-drop yet).
 
 ## Next task
 
-**Phase 3 — Journal intelligence**: data-source adapters (Crossref, OpenAlex,
-DOAJ first — permissions per DATA_SOURCES.md), manuscript text extraction,
-research-domain identification, journal recommendation engine with verified
-metrics + source attribution, recommendation explanations.
+**Phase 3 part 2 — Journal intelligence**: manuscript text extraction
+(PDF/DOCX, pure-Python), research-domain identification, journal
+recommendation engine with verified metrics + source attribution, and
+recommendation explanations. Free OpenAlex API key registered first.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

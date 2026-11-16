@@ -155,6 +155,18 @@ def list_documents(user_id: str, q=None, folder=None, doc_type=None,
     return [_pub_doc(r) for r in rows]
 
 
+def stats_for_user(user_id: str) -> dict:
+    """Aggregate counts for the portfolio page (never fabricated)."""
+    con = connect()
+    try:
+        row = con.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(size_bytes), 0) AS s "
+            "FROM documents WHERE user_id = ?", (user_id,)).fetchone()
+    finally:
+        con.close()
+    return {"count": row["c"], "size_bytes": row["s"]}
+
+
 def facets(user_id: str) -> dict:
     con = connect()
     try:

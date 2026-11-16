@@ -25,6 +25,12 @@ Honest current state — do not claim production compliance until Phase 9 review
 - **CORS not opened** (same-origin only, by absence of configuration).
 - **Delete is explicit + confirmed** in the UI; history rows cascade with their paper.
 - **Demo-data isolation**: `is_demo` flag, banner labelling, clear-removes-demo-only.
+- **Verified external sources (Phase 3)**: verification transmits **only the
+  paper's DOI** (plus a venue ISSN for the DOAJ check) to Crossref, OpenAlex
+  and DOAJ over HTTPS, identifying the client honestly (User-Agent + contact
+  address). Uploaded manuscripts and documents are **never transmitted** to
+  any provider. Retrieved metadata is stored locally with source + retrieval
+  date; provider terms were verified before integration (DATA_SOURCES.md).
 
 ## Known gaps (must close before any external exposure)
 
