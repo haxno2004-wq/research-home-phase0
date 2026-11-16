@@ -10,10 +10,26 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* ---------- authentication state (Phase 2) ---------- */
+
+const DOC_TYPES = ["manuscript", "reference", "notes", "dataset", "review",
+  "correspondence", "other"];
+
+let AUTH = { setup_required: false, authenticated: false, user: null };
+
+const fmtSize = (n) =>
+  n >= 1048576 ? (n / 1048576).toFixed(1) + " MB"
+  : n >= 1024 ? (n / 1024).toFixed(1) + " KB" : (n || 0) + " B";
+
 async function api(path, opts = {}) {
   const init = { headers: { "Content-Type": "application/json" }, ...opts };
   if (init.body && typeof init.body !== "string") init.body = JSON.stringify(init.body);
   const res = await fetch(path, init);
+  if (res.status === 401 && !path.startsWith("/api/auth/")) {
+    AUTH = { setup_required: false, authenticated: false, user: null };
+    showAuth();
+    throw new Error("Session ended — please sign in again");
+  }
   if (!res.ok) {
     let detail = "";
     try {
@@ -63,6 +79,12 @@ applyTheme(localStorage.getItem("rh_theme") || "light");
 /* ---------- sidebar (mobile) ---------- */
 
 $("#menuBtn").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await api("/api/auth/logout", { method: "POST" }); } catch { /* already out */ }
+  AUTH = { setup_required: false, authenticated: false, user: null };
+  showAuth();
+});
 document.addEventListener("click", (e) => {
   if (window.innerWidth <= 940 && $("#sidebar").classList.contains("open") &&
       !e.target.closest("#sidebar") && !e.target.closest("#menuBtn")) {
@@ -92,6 +114,81 @@ function openModal(html) {
 }
 function closeModal() { $("#modalHost").innerHTML = ""; }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+/* ---------- auth screen (setup on first run, then sign-in) ---------- */
+
+function authFormHTML(mode) {
+  if (mode === "setup") return `
+    <h2>Create your local account</h2>
+    <p class="muted small">First run: this account is the administrator of this
+    Research Hub installation. All data stays on this machine.</p>
+    <form id="authForm" class="form">
+      <label>Username *<input name="username" required autocomplete="username"></label>
+      <label>Display name<input name="display_name" placeholder="Dr. Jane Doe"></label>
+      <label>Email<input name="email" type="email" placeholder="you@university.edu"></label>
+      <label>Password *<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Confirm password *<input name="confirm" type="password" required autocomplete="new-password"></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Create account &amp; sign in</button></div>
+    </form>`;
+  return `
+    <h2>Sign in</h2>
+    <p class="muted small">Your research data is private to your account.</p>
+    <form id="authForm" class="form">
+      <label>Username *<input name="username" required autocomplete="username"></label>
+      <label>Password *<input name="password" type="password" required autocomplete="current-password"></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Sign in</button></div>
+    </form>`;
+}
+
+function showAuth() {
+  $("#appShell").classList.add("hidden");
+  const v = $("#authView");
+  v.classList.remove("hidden");
+  v.innerHTML = `
+    <div class="auth-card">
+      <div class="auth-brand">
+        <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
+          <rect x="3" y="5" width="20" height="24" rx="3" fill="#1d4ed8"/>
+          <rect x="9" y="9" width="20" height="18" rx="3" fill="#0e9f8a"/>
+        </svg>
+        <div class="brand-text"><b>HAXNO</b><span>Research Hub</span></div>
+      </div>
+      ${authFormHTML(AUTH.setup_required ? "setup" : "login")}
+      <p class="auth-err hidden" id="authErr"></p>
+    </div>`;
+  $("#authForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const val = (k) => (f.get(k) || "").toString();
+    const errEl = $("#authErr");
+    errEl.classList.add("hidden");
+    try {
+      if (AUTH.setup_required && val("password") !== val("confirm")) {
+        throw new Error("Passwords do not match");
+      }
+      const endpoint = AUTH.setup_required ? "/api/auth/setup" : "/api/auth/login";
+      const body = AUTH.setup_required
+        ? { username: val("username").trim(), password: val("password"),
+            display_name: val("display_name").trim(), email: val("email").trim() }
+        : { username: val("username").trim(), password: val("password") };
+      const r = await api(endpoint, { method: "POST", body });
+      AUTH = { setup_required: false, authenticated: true, user: r.user };
+      await enterApp();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    }
+  });
+}
+
+async function enterApp() {
+  $("#authView").classList.add("hidden");
+  $("#appShell").classList.remove("hidden");
+  $("#userChip").textContent =
+    (AUTH.user && (AUTH.user.display_name || AUTH.user.username)) || "Signed in";
+  await loadLifecycle();
+  await render();
+}
 
 /* ---------- shared actions ---------- */
 
@@ -379,6 +476,243 @@ async function renderSubmissions() {
     </div>`;
 }
 
+/* ---------- document library (Phase 2) ---------- */
+
+const docState = { q: "", folder: "", type: "", tag: "" };
+
+function typeLabel(t) { return t ? t[0].toUpperCase() + t.slice(1) : t; }
+
+async function docFacets() { return api("/api/documents/facets"); }
+
+async function paperOptions(selected) {
+  const papers = await api("/api/papers");
+  return `<option value="">Not linked to a paper</option>` + papers.map(p =>
+    `<option value="${p.id}" ${p.id === selected ? "selected" : ""}>${esc(p.title.slice(0, 70))}${p.is_demo ? " [DEMO]" : ""}</option>`).join("");
+}
+
+function readB64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] || "");
+    r.onerror = () => reject(new Error("Could not read the selected file"));
+    r.readAsDataURL(file);
+  });
+}
+
+async function updateDocTable() {
+  const params = new URLSearchParams();
+  if (docState.q) params.set("q", docState.q);
+  if (docState.folder) params.set("folder", docState.folder);
+  if (docState.type) params.set("doc_type", docState.type);
+  if (docState.tag) params.set("tag", docState.tag);
+  const docs = await api("/api/documents?" + params.toString());
+  $("#docTableArea").innerHTML = docs.length ? `
+    <div class="card table-wrap"><table class="data">
+      <thead><tr><th>Document</th><th>Type</th><th>Folder</th><th>Tags</th><th>Ver</th><th>Size</th><th>Updated</th></tr></thead>
+      <tbody>${docs.map(d => `
+        <tr class="row-link" data-id="${d.id}">
+          <td><b>${esc(d.title)}</b><div class="docfile">${esc(d.filename)}</div></td>
+          <td><span class="badge">${esc(typeLabel(d.doc_type))}</span></td>
+          <td>${esc(d.folder || "—")}</td>
+          <td>${(d.tags || "").split(",").filter(t => t.trim()).map(t =>
+                `<span class="tag-chip">${esc(t.trim())}</span>`).join("") || "—"}</td>
+          <td>v${d.version}</td>
+          <td class="muted">${fmtSize(d.size_bytes)}</td>
+          <td class="muted">${esc(fmtDate(d.updated_at))}</td>
+        </tr>`).join("")}</tbody></table></div>`
+    : `<div class="card empty-state"><h3>No documents</h3>
+       <p class="muted">Upload a manuscript, reference paper or note to get started.
+       Files are validated, stored privately and version-tracked.</p></div>`;
+  $$("#docTableArea .row-link").forEach(tr => tr.addEventListener("click",
+    () => { location.hash = "#/documents/" + tr.dataset.id; }));
+}
+
+async function renderDocuments(arg) {
+  if (arg) return renderDocumentDetail(arg);
+  const fresh = $("#view").dataset.page !== "documents" || !$("#docTableArea");
+  if (fresh) {
+    const facets = await docFacets();
+    $("#view").innerHTML = `
+      <div class="page-head"><div><h2>Document library</h2>
+        <p class="muted">Manuscripts, references, notes and datasets — private to
+        your account, stored and version-tracked on this machine.</p></div>
+        <button class="btn btn-primary" id="uploadDoc">+ Upload document</button></div>
+      <div class="toolbar">
+        <input id="dq" placeholder="Search title, file, tags, notes…" value="${esc(docState.q)}">
+        <select id="dtype"><option value="">All types</option>${DOC_TYPES.map(t =>
+          `<option value="${t}" ${docState.type === t ? "selected" : ""}>${typeLabel(t)}</option>`).join("")}</select>
+        <select id="dfolder"><option value="">All folders</option>${facets.folders.map(f =>
+          `<option value="${esc(f)}" ${docState.folder === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+        <select id="dtag"><option value="">All tags</option>${facets.tags.map(t =>
+          `<option value="${esc(t)}" ${docState.tag === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      </div>
+      <div id="docTableArea"></div>`;
+    $("#uploadDoc").addEventListener("click", () => uploadModal(null, false));
+    $("#dtype").addEventListener("change", (e) => { docState.type = e.target.value; render(); });
+    $("#dfolder").addEventListener("change", (e) => { docState.folder = e.target.value; render(); });
+    $("#dtag").addEventListener("change", (e) => { docState.tag = e.target.value; render(); });
+    let deb;
+    $("#dq").addEventListener("input", (e) => {
+      clearTimeout(deb);
+      deb = setTimeout(() => { docState.q = e.target.value.trim(); updateDocTable(); }, 250);
+    });
+  }
+  await updateDocTable();
+}
+
+async function uploadModal(existing, isVersion) {
+  const paperOpts = isVersion ? "" : await paperOptions(existing ? existing.paper_id : "");
+  const facets = isVersion ? null : await docFacets();
+  openModal(`
+    <h3>${isVersion ? "Upload new version" : "Upload document"}</h3>
+    <form id="uploadForm" class="form">
+      <label>File *<input type="file" id="fileInput" required
+        accept=".pdf,.docx,.doc,.txt,.md,.tex,.csv,.bib,.rtf,.zip"></label>
+      <p class="docfile" id="fileMeta">Allowed: PDF, DOCX, DOC, TXT, MD, TEX, CSV,
+      BIB, RTF, ZIP · up to 25 MB · renamed executables are rejected</p>
+      ${isVersion
+        ? `<label>Version note<input name="note" placeholder="e.g. addressed reviewer 2 comments"></label>`
+        : `<label>Title<input name="title" placeholder="Auto-filled from the file name"></label>
+           <div class="row">
+             <label>Folder<input name="folder" list="folderList" placeholder="e.g. Manuscripts">
+               <datalist id="folderList">${facets.folders.map(f => `<option value="${esc(f)}">`).join("")}</datalist></label>
+             <label>Type<select name="doc_type">${DOC_TYPES.map(t =>
+               `<option value="${t}">${typeLabel(t)}</option>`).join("")}</select></label>
+           </div>
+           <label>Tags (comma-separated)<input name="tags" placeholder="machine-learning, survey"></label>
+           <label>Linked paper<select name="paper_id">${paperOpts}</select></label>
+           <label>Notes<textarea name="notes" rows="2"></textarea></label>`}
+      <div class="form-actions">
+        <button type="button" class="btn" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">${isVersion ? "Add version" : "Upload"}</button>
+      </div>
+    </form>`);
+  $("#cancelBtn").addEventListener("click", closeModal);
+  const fileInput = $("#fileInput");
+  let picked = null;
+  fileInput.addEventListener("change", () => {
+    picked = fileInput.files[0] || null;
+    if (picked) {
+      $("#fileMeta").textContent = `${picked.name} · ${fmtSize(picked.size)}`;
+      if (!isVersion && !$("#uploadForm").title.value.trim()) {
+        $("#uploadForm").title.value = picked.name.replace(/\.[^.]+$/, "");
+      }
+    }
+  });
+  $("#uploadForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!picked) { toast("Choose a file first", "err"); return; }
+    const f = new FormData(e.target);
+    const val = (k) => (f.get(k) || "").toString().trim();
+    try {
+      const content_b64 = await readB64(picked);
+      if (isVersion) {
+        await api(`/api/documents/${existing.id}/versions`, { method: "POST",
+          body: { filename: picked.name, content_b64, note: val("note") } });
+        toast("New version added");
+      } else {
+        await api("/api/documents", { method: "POST", body: {
+          filename: picked.name, content_b64, title: val("title"),
+          folder: val("folder"), doc_type: val("doc_type"), tags: val("tags"),
+          notes: val("notes"), paper_id: val("paper_id") } });
+        toast("Document uploaded");
+      }
+      closeModal();
+      render();
+    } catch (err) { toast(err.message, "err"); }
+  });
+}
+
+async function docMetaForm(d) {
+  const paperOpts = await paperOptions(d.paper_id);
+  openModal(`
+    <h3>Edit document details</h3>
+    <form id="docMetaForm" class="form">
+      <label>Title<input name="title" value="${esc(d.title)}"></label>
+      <div class="row">
+        <label>Folder<input name="folder" value="${esc(d.folder || "")}"></label>
+        <label>Type<select name="doc_type">${DOC_TYPES.map(t =>
+          `<option value="${t}" ${d.doc_type === t ? "selected" : ""}>${typeLabel(t)}</option>`).join("")}</select></label>
+      </div>
+      <label>Tags (comma-separated)<input name="tags" value="${esc(d.tags || "")}"></label>
+      <label>Linked paper<select name="paper_id">${paperOpts}</select></label>
+      <label>Notes<textarea name="notes" rows="2">${esc(d.notes || "")}</textarea></label>
+      <div class="form-actions">
+        <button type="button" class="btn" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+      </div>
+    </form>`);
+  $("#cancelBtn").addEventListener("click", closeModal);
+  $("#docMetaForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const val = (k) => (f.get(k) || "").toString().trim();
+    try {
+      await api("/api/documents/" + d.id, { method: "PATCH", body: {
+        title: val("title"), folder: val("folder"), doc_type: val("doc_type"),
+        tags: val("tags"), notes: val("notes"), paper_id: val("paper_id") } });
+      toast("Document updated");
+      closeModal();
+      render();
+    } catch (err) { toast(err.message, "err"); }
+  });
+}
+
+async function renderDocumentDetail(id) {
+  let d;
+  try { d = await api("/api/documents/" + id); }
+  catch (e) { $("#view").innerHTML = errBox("Document not found."); return; }
+  $("#view").innerHTML = `
+    <a class="back" href="#/documents">← All documents</a>
+    <div class="card">
+      <div class="detail-head">
+        <div><h2>${esc(d.title)}</h2>
+          <div class="meta-chips"><span class="badge">${esc(typeLabel(d.doc_type))}</span>
+            ${d.folder ? `<span class="badge">${esc(d.folder)}</span>` : ""}</div>
+          <div class="docfile">${esc(d.filename)} · ${fmtSize(d.size_bytes)} ·
+            sha256 ${esc((d.sha256 || "").slice(0, 12))}…</div></div>
+        <div class="head-actions">
+          <a class="btn" href="/api/documents/${d.id}/download" target="_blank" rel="noopener">⬇ Download</a>
+          <button class="btn" id="newVer">+ New version</button>
+          <button class="btn" id="editDoc">Edit details</button>
+          <button class="btn btn-danger" id="delDoc">Delete</button>
+        </div>
+      </div>
+      <div class="meta-grid">
+        ${[["Current version", "v" + d.version + " of " + d.versions.length],
+           ["Tags", d.tags || "—"], ["Folder", d.folder || "—"],
+           ["Uploaded", fmtDate(d.created_at)], ["Updated", fmtDate(d.updated_at)]]
+          .map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}
+      </div>
+      ${d.paper_title ? `<div class="notes"><span class="muted small">LINKED PAPER</span>
+        <p><a href="#/papers/${d.paper_id}">${esc(d.paper_title)}</a></p></div>` : ""}
+      ${d.notes ? `<div class="notes"><span class="muted small">NOTES</span><p>${esc(d.notes)}</p></div>` : ""}
+    </div>
+    <div class="card"><h3>Version history</h3>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Version</th><th>File</th><th>Size</th><th>Note</th><th>Recorded</th><th></th></tr></thead>
+        <tbody>${d.versions.map(v => `
+          <tr><td><b>v${v.version}</b>${v.version === d.version ? ` <span class="badge s-ok">current</span>` : ""}</td>
+            <td>${esc(v.filename)}</td>
+            <td class="muted">${fmtSize(v.size_bytes)}</td>
+            <td>${esc(v.note || "—")}</td>
+            <td class="muted">${esc(fmtDate(v.created_at))} · ${esc(v.created_by)}</td>
+            <td><a class="btn btn-mini" href="/api/documents/${d.id}/download?version=${v.version}"
+              target="_blank" rel="noopener" title="Download this version">⬇</a></td>
+          </tr>`).join("")}</tbody></table></div>
+    </div>`;
+  $("#newVer").addEventListener("click", () => uploadModal(d, true));
+  $("#editDoc").addEventListener("click", () => docMetaForm(d));
+  $("#delDoc").addEventListener("click", async () => {
+    if (!confirm(`Delete "${d.title}" including all ${d.versions.length} stored versions? This cannot be undone.`)) return;
+    try {
+      await api("/api/documents/" + d.id, { method: "DELETE" });
+      toast("Document deleted");
+      location.hash = "#/documents";
+    } catch (e) { toast(e.message, "err"); }
+  });
+}
+
 function soonPage(phase, title, items) {
   return async () => {
     $("#view").innerHTML = `
@@ -396,9 +730,35 @@ function soonPage(phase, title, items) {
 }
 
 async function renderSettings() {
-  const s = await api("/api/summary");
+  const [me, s] = await Promise.all([api("/api/auth/me"), api("/api/summary")]);
   $("#view").innerHTML = `
     <h2>Settings</h2>
+    <div class="two-col">
+      <div class="card"><h3>Researcher profile</h3>
+        <p class="muted small">Signed in as <b>${esc(me.username)}</b>. Shown on your
+        activity history. ORCID verification arrives in a later phase — the value is
+        stored exactly as entered.</p>
+        <form id="profileForm" class="form">
+          <label>Display name<input name="display_name" value="${esc(me.display_name || "")}"></label>
+          <label>Email<input name="email" value="${esc(me.email || "")}"></label>
+          <label>Affiliation<input name="affiliation" value="${esc(me.affiliation || "")}" placeholder="University / lab / company"></label>
+          <label>ORCID iD<input name="orcid" value="${esc(me.orcid || "")}" placeholder="0000-0000-0000-0000"></label>
+          <label>Bio<textarea name="bio" rows="2">${esc(me.bio || "")}</textarea></label>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Save profile</button></div>
+        </form>
+      </div>
+      <div class="card"><h3>Security</h3>
+        <form id="passForm" class="form">
+          <label>Current password<input name="current" type="password" required autocomplete="current-password"></label>
+          <label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label>Confirm new password<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Change password</button></div>
+          <p class="muted small">Changing your password signs out your other sessions.
+          Sessions expire automatically after 7 days.</p>
+        </form>
+        <div class="row-set"><button class="btn btn-danger" id="logoutHere">Log out</button></div>
+      </div>
+    </div>
     <div class="card"><h3>Appearance</h3>
       <div class="row-set">
         <button class="btn" id="tLight">☀️ Light</button>
@@ -426,12 +786,48 @@ async function renderSettings() {
       </tbody></table></div>
     </div>
     <div class="card"><h3>Data &amp; privacy</h3>
-      <p class="muted small">All research data is stored locally in
-      <b>data/research_hub.db</b>. Nothing leaves this machine. When AI-assisted
+      <p class="muted small">All research data is stored locally: papers and history
+      in <b>data/research_hub.db</b>, uploaded files in <b>data/documents/</b>.
+      Uploaded files are outside every web-served directory and reachable only
+      through authenticated downloads. Nothing leaves this machine. When AI-assisted
       features arrive (Phase 3+), manuscripts will never be sent to an external
       provider without your explicit consent, and organisation-level AI restrictions
       are planned. See <b>SECURITY_AND_COMPLIANCE.md</b> for the full posture.</p>
     </div>`;
+  $("#profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      const updated = await api("/api/auth/me", { method: "PATCH", body: {
+        display_name: (f.get("display_name") || "").toString().trim(),
+        email: (f.get("email") || "").toString().trim(),
+        affiliation: (f.get("affiliation") || "").toString().trim(),
+        orcid: (f.get("orcid") || "").toString().trim(),
+        bio: (f.get("bio") || "").toString().trim() } });
+      AUTH.user = updated;
+      $("#userChip").textContent = updated.display_name || updated.username;
+      toast("Profile saved");
+    } catch (err) { toast(err.message, "err"); }
+  });
+  $("#passForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const cur = (f.get("current") || "").toString();
+    const pw = (f.get("password") || "").toString();
+    const confirm = (f.get("confirm") || "").toString();
+    if (pw !== confirm) { toast("New passwords do not match", "err"); return; }
+    try {
+      await api("/api/auth/change-password", { method: "POST",
+        body: { current_password: cur, new_password: pw } });
+      toast("Password changed — other sessions signed out");
+      e.target.reset();
+    } catch (err) { toast(err.message, "err"); }
+  });
+  $("#logoutHere").addEventListener("click", async () => {
+    try { await api("/api/auth/logout", { method: "POST" }); } catch { /* already out */ }
+    AUTH = { setup_required: false, authenticated: false, user: null };
+    showAuth();
+  });
   $("#tLight").addEventListener("click", () => applyTheme("light"));
   $("#tDark").addEventListener("click", () => applyTheme("dark"));
   const dl = $("#demoLoad"), dc = $("#demoClear");
@@ -460,12 +856,7 @@ const routes = {
   dashboard: renderDashboard,
   papers: renderPapers,
   submissions: renderSubmissions,
-  documents: soonPage("2", "Documents", [
-    "Central document library: manuscripts, references, notes, datasets",
-    "PDF / DOCX upload with file-type and size validation",
-    "Folders, tags, search and version tracking",
-    "Confidentiality controls for unpublished manuscripts",
-  ]),
+  documents: renderDocuments,
   journals: soonPage("3", "Journal Finder", [
     "Manuscript-aware journal recommendations with real metadata only",
     "Impact metrics, quartiles and indexing shown with source + retrieval date",
@@ -493,6 +884,7 @@ function setActiveNav(page) {
 }
 
 async function render() {
+  if (!AUTH.authenticated) return;   // hashchange while signed out: auth screen decides
   const hash = location.hash.replace(/^#\/?/, "");
   const [page, arg] = hash.split("/");
   const current = routes[page] ? page : "dashboard";
@@ -518,8 +910,14 @@ $("#demoClearTop").addEventListener("click", async () => {
   } catch (e) { toast(e.message, "err"); }
 });
 
+window.addEventListener("hashchange", render);
+
 (async function boot() {
-  await loadLifecycle();
-  render();
-  window.addEventListener("hashchange", render);
+  try {
+    AUTH = await api("/api/auth/state");
+  } catch {
+    AUTH = { setup_required: true, authenticated: false, user: null };
+  }
+  if (!AUTH.authenticated) { showAuth(); return; }
+  await enterApp();
 })();

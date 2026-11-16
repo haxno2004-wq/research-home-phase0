@@ -83,12 +83,16 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.3.0)
+## 6. What works in this build (v0.4.0)
 
-- **Research Hub (flagship)**: paper lifecycle tracking across 16 stages, submission
-  kanban board, dashboard with deadlines + activity, paper status history with
-  timestamps, demo-data system (`DEMO DATA — NOT REAL`), professional UI with
-  light/dark themes. See `PROJECT_STATUS.md` for the phase tracker.
+- **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
+  hashed session tokens), document library with validated uploads (magic-byte
+  sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version
+  tracking with per-version downloads, researcher profile; paper lifecycle
+  tracking across 16 stages, submission kanban board, dashboard with deadlines +
+  activity, paper status history with timestamps, demo-data system
+  (`DEMO DATA — NOT REAL`), professional UI with light/dark themes.
+  See `PROJECT_STATUS.md` for the phase tracker.
 - Stdlib dashboard: runs, events, metrics, module registry (with "Open" links).
 - SQLite persistence: `projects`, `task_runs` (with task names), `events`, `metrics_daily`.
 - Manifest-driven plugin registry + `new_project.ps1` scaffolder (BOM-safe).

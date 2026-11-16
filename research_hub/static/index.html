@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<div class="app">
+<div class="app" id="appShell">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
@@ -22,7 +22,7 @@
       <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
       <a href="#/papers" data-nav="papers">Papers</a>
       <a href="#/submissions" data-nav="submissions">Submissions</a>
-      <a href="#/documents" data-nav="documents">Documents<span class="phase-badge">P2</span></a>
+      <a href="#/documents" data-nav="documents">Documents</a>
       <a href="#/journals" data-nav="journals">Journal Finder<span class="phase-badge">P3</span></a>
       <a href="#/literature" data-nav="literature">Literature Survey<span class="phase-badge">P4</span></a>
       <a href="#/similarity" data-nav="similarity">Similarity<span class="phase-badge">P5</span></a>
@@ -30,7 +30,10 @@
     </nav>
     <div class="sidebar-foot">
       <a href="http://127.0.0.1:8501" target="_blank" rel="noopener">⌂ Command Center</a>
-      <button id="themeToggle" class="icon-btn" title="Toggle theme">🌙</button>
+      <span>
+        <button id="logoutBtn" class="icon-btn" title="Log out">⎋</button>
+        <button id="themeToggle" class="icon-btn" title="Toggle theme">🌙</button>
+      </span>
     </div>
   </aside>
 
@@ -39,7 +42,7 @@
       <button id="menuBtn" class="icon-btn" title="Menu">☰</button>
       <h1 id="pageTitle">Dashboard</h1>
       <div class="top-actions">
-        <span class="user-chip" title="Authentication arrives in Phase 2">Local user</span>
+        <span class="user-chip" id="userChip" title="Signed in">…</span>
       </div>
     </header>
     <div id="demoBanner" class="demo-banner hidden">
@@ -50,6 +53,7 @@
   </div>
 </div>
 
+<div id="authView" class="auth-wrap hidden"></div>
 <div id="modalHost"></div>
 <div id="toastHost" class="toast-host"></div>
 <script src="/static/app.js"></script>

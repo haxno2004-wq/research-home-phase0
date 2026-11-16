@@ -92,6 +92,60 @@ CREATE TABLE IF NOT EXISTS paper_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_paper ON paper_events(paper_id);
 CREATE INDEX IF NOT EXISTS idx_papers_status ON papers(status);
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    display_name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    affiliation TEXT NOT NULL DEFAULT '',
+    orcid TEXT NOT NULL DEFAULT '',
+    bio TEXT NOT NULL DEFAULT '',
+    is_admin INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    paper_id TEXT NOT NULL DEFAULT '',
+    folder TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    doc_type TEXT NOT NULL DEFAULT 'manuscript',
+    mime_type TEXT NOT NULL DEFAULT '',
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    sha256 TEXT NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 1,
+    tags TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS document_versions (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    storage_name TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    mime_type TEXT NOT NULL DEFAULT '',
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    sha256 TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_documents_user ON documents(user_id);
+CREATE INDEX IF NOT EXISTS idx_versions_doc ON document_versions(document_id);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
@@ -265,6 +319,8 @@ def delete_paper(paper_id):
         with con:
             cur = con.execute("DELETE FROM papers WHERE id = ?", (paper_id,))
             con.execute("DELETE FROM paper_events WHERE paper_id = ?", (paper_id,))
+            # keep documents, but drop their link to the deleted paper
+            con.execute("UPDATE documents SET paper_id = '' WHERE paper_id = ?", (paper_id,))
         return cur.rowcount > 0
     finally:
         con.close()

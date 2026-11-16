@@ -13,20 +13,31 @@
 
 ```
 research_hub/
-  app.py        FastAPI app: UI shell + /api/* JSON endpoints
+  app.py        FastAPI app: UI shell + /api/* JSON endpoints (session-protected)
+  auth.py       scrypt password hashing, opaque sessions (Phase 2)
   db.py         research domain storage (separate SQLite file)
+  documents.py  document library domain layer + version history (Phase 2)
+  storage.py    validated file storage outside web root (Phase 2)
   static/
-    index.html  SPA shell (sidebar, topbar, hash router)
+    index.html  SPA shell (sidebar, topbar, hash router, auth screen)
     style.css   original design system (light/dark, responsive)
     app.js      views, forms, kanban, timeline, toasts (no frameworks)
-data/research_hub.db   papers, paper_events (isolation from hub tables)
+data/research_hub.db   papers, paper_events, users, sessions, documents,
+                       document_versions (isolation from hub tables)
+data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
 ### Data model (research_hub.db)
 - `papers` — title, authors, year, venue, doi, status (16-stage lifecycle), journal_name,
   manuscript_id, submission/revision/decision/publication dates, notes, `is_demo` flag.
 - `paper_events` — append-only history: created / status_change (from→to) / update;
-  timestamp + actor on every row. FK cascade on paper delete.
+  timestamp + actor on every row (actor = authenticated username since Phase 2).
+- `users` — username, scrypt password hash, profile fields; single admin until Phase 7.
+- `sessions` — SHA-256 token digests, expiry, revocation; raw tokens never stored.
+- `documents` — owner (user_id), optional paper link, folder/type/tags, current
+  version, size, sha256, is_demo flag.
+- `document_versions` — immutable per-version records (storage file, size, sha256,
+  note, recorded by/at).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
@@ -35,7 +46,12 @@ data/research_hub.db   papers, paper_events (isolation from hub tables)
    explicit placeholders; demo data is flagged and isolated.
 3. **Hub integration**: research metrics/events reach the Command Center through the
    module agent (`modules/research_saas/agent.py`); Command Center links to :8001.
-4. **Loopback-only** until authentication ships (Phase 2).
+4. **Loopback-only**; session authentication required for all API endpoints
+   (Phase 2): scrypt password hashing, opaque hashed session tokens, HttpOnly +
+   SameSite=Lax cookie, 7-day expiry. Secure flag + TLS at deployment (Phase 9).
+5. **Uploaded files** are validated (extension whitelist + magic-byte sniffing +
+   25 MB cap), stored under `data/documents/` outside any web-served directory,
+   and reachable only via authenticated download endpoints.
 
 ## Future-proofing (already in place)
 - Multi-tenant: `is_demo` pattern shows row-level flags; Phase 7 adds tenant/user
