@@ -1,0 +1,7 @@
+{
+  "id": "research_saas",
+  "name": "Academic Research SaaS",
+  "description": "Plan research workflows, literature review and computational experiments.",
+  "entrypoint": "modules.research_saas.agent:run",
+  "schedule": []
+}

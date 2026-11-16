@@ -1,0 +1,7 @@
+{
+  "id": "digital_products",
+  "name": "Digital Product Factory",
+  "description": "Turn a topic into a product validation and production checklist.",
+  "entrypoint": "modules.digital_products.agent:run",
+  "schedule": []
+}

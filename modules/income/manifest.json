@@ -1,0 +1,9 @@
+{
+  "id": "income",
+  "name": "Income Workflows",
+  "description": "Organise and validate income ideas and repeatable workflows.",
+  "entrypoint": "modules.income.agent:run",
+  "schedule": [
+    {"name": "daily-workflow-check", "cron": "0 9 * * *"}
+  ]
+}

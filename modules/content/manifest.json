@@ -1,0 +1,7 @@
+{
+  "id": "content",
+  "name": "Faceless Content Studio",
+  "description": "Create a structured brief for a faceless content workflow.",
+  "entrypoint": "modules.content.agent:run",
+  "schedule": []
+}

@@ -6,4 +6,4 @@ def test_database_roundtrip():
     assert any(p.id == "test_project" for p in list_projects())
     task_id = record_task("test_project", "unit-test", "completed", "ok")
     assert task_id > 0
-    assert recent_runs(1)[0].task_name == "unit-test"
+    assert recent_runs(1)[0]["task_name"] == "unit-test"

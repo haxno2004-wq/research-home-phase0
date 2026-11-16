@@ -1,164 +1,148 @@
 # HAXNO AI Command Center
 
-A lightweight Windows 11 command centre for five independent project modules:
+A lightweight, zero-cost Windows command centre for five independent project modules:
 1. Income workflows
 2. Quantitative paper trading (CSV-driven; no broker orders)
 3. Faceless content production
 4. Digital product production
 5. Academic research SaaS
 
-The laptop runs Python, SQLite, the dashboard and orchestration. Cloud model APIs are optional and configurable. No local LLM is required. No paid provider is configured as an automatic fallback.
+**Current architecture (v0.2):** Python stdlib-first. The dashboard is a standard-library
+HTTP server (no Streamlit), the AI router uses `urllib` with a fixed provider chain —
+**Ollama (local, optional) → Gemini → Groq → OpenRouter** — and there is no paid fallback.
+Modules are discovered from `modules/*/manifest.json`, so new projects plug in without
+touching the hub.
 
 ## Hardware profile
 
-Designed for an 8 GB RAM Windows laptop. Run one job at a time. Do not install large local models. The RTX 1080 is not required.
+Designed for an 8 GB RAM Windows laptop. Run one job at a time. Heavy native-binary
+packages (numpy/pandas) are **excluded on purpose**: Windows Application Control blocks
+their DLLs on this machine, and the current feature set is pure Python anyway.
 
 ## 1. Install prerequisites
 
-Install:
 - Python 3.11 or 3.12 (64-bit) from https://www.python.org/downloads/windows/
-  - During installation, tick **Add Python to PATH**.
-- Git for Windows (optional): https://git-scm.com/download/win
+  (tick **Add Python to PATH** during install)
+- Git for Windows (recommended): https://git-scm.com/download/win
 
-Restart PowerShell after installing Python. Verify:
+Restart PowerShell, then verify: `py --version`
 
-```powershell
-py --version
-```
-
-## 2. Extract and set up
-
-Extract the ZIP to a writable folder, for example `C:\HAXNO_AI_Command_Center`.
-Open PowerShell in that folder and run:
+## 2. Set up
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\install.ps1
 ```
 
-The installer creates `.venv`, installs the small dependency set, creates the SQLite database and copies `.env.example` to `.env` if needed.
+This creates `.venv`, installs the small dependency set (apscheduler, fastapi,
+uvicorn, pytest), creates the SQLite database, and copies `.env.example` to `.env`.
 
-If PowerShell blocks scripts, use:
+Manual alternative:
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m core.init_db
 ```
 
-## 3. Configure free cloud AI (optional)
+## 3. Configure AI (optional)
 
-Open `.env` in Notepad. Add keys from provider dashboards only if you want AI-generated text:
-- Gemini API: https://aistudio.google.com/app/apikey
-- Groq: https://console.groq.com/keys
-- OpenRouter: https://openrouter.ai/settings/keys
+Open `.env` in Notepad:
 
-Set a valid model ID currently offered by each provider. Model catalogues and free-tier quotas change; check the provider's own console/docs before entering model names. Example structure:
+- **Local (recommended, ₹0, no key):** install Ollama (`winget install Ollama.Ollama`),
+  pull a small model (`ollama pull qwen3:4b`), then set `ENABLE_LOCAL_LLM=true`
+  and `OLLAMA_MODEL=qwen3:4b`.
+- **Cloud free tiers:** Gemini (https://aistudio.google.com/app/apikey),
+  Groq (https://console.groq.com/keys), OpenRouter (https://openrouter.ai/settings/keys).
+  Set both the key AND a valid model ID; check each provider's current free-tier terms.
 
-```dotenv
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=your_current_gemini_flash_model
-GROQ_API_KEY=your_key_here
-GROQ_MODEL=your_current_groq_model
-OPENROUTER_API_KEY=your_key_here
-OPENROUTER_MODEL=your_current_free_model_id
-```
+Leave unused entries blank. Router order: **Ollama (if enabled) → Gemini → Groq → OpenRouter**.
+A provider failing does not silently fall through to a paid option; with no providers
+configured, AI calls return a clean 503.
 
-Leave unused keys and model names blank. The router tries configured providers in order:
-**Gemini → Groq → OpenRouter**. It handles provider errors and continues to the next configured provider. If all are unavailable, the task returns a clear error; it does not silently use a paid model. The router does not guarantee quota or uptime.
+## 4. Run
 
-Security:
-- Never paste API keys into chat, source files or screenshots.
-- `.env` is excluded by `.gitignore`.
-- Free API tiers may have data-use terms that differ from paid tiers. Do not send confidential, unpublished, personally identifying, or client data unless you have checked the provider's current terms and have permission.
+| What | Command | Where |
+|---|---|---|
+| Dashboard | `.\scripts\start_dashboard.ps1` | http://127.0.0.1:8501 |
+| REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
+| Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
+| Tests | `.\scripts\run_tests.ps1` | 22 tests |
 
-## 4. Launch
+Dashboard shows: module cards with run buttons, task history (with task names and
+success/error status), module events, and 7-day metric rollups.
 
-Run:
-```powershell
-.\scripts\start_dashboard.ps1
-```
-Then open `http://localhost:8501` if it does not open automatically.
-
-Optional API:
-```powershell
-.\scripts\start_api.ps1
-```
-API docs: `http://127.0.0.1:8000/docs`
-
-## 5. Run checks
+## 5. Add a new project (the plugin system)
 
 ```powershell
-.\scripts\run_tests.ps1
+.\scripts\new_project.ps1 -Id m6_newsletter
 ```
 
-Or:
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
+Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implement
+`run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
+Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this starter build
+## 6. What works in this build (v0.2)
 
-- Dashboard with system resource status, project status and AI connectivity test.
-- SQLite persistence for projects and task runs.
-- Plugin/module registry with five built-in projects.
-- AI gateway with provider fallback and no paid fallback.
-- Task-run recording and basic scheduler entry point.
-- Paper-trading signal calculation from a local CSV (SMA + breakout example).
-- Each other project has a working scaffold agent that creates a structured task brief and can optionally ask the AI gateway to draft content.
-- Tests for database, registry, trading calculations and provider selection.
+- Stdlib dashboard: runs, events, metrics, module registry.
+- SQLite persistence: `projects`, `task_runs` (with task names), `events`, `metrics_daily`.
+- Manifest-driven plugin registry + `new_project.ps1` scaffolder (BOM-safe).
+- AI gateway: fixed provider chain, local-Ollama option, structured result dict,
+  `provider_status()` diagnostics, clean 503 when nothing is configured.
+- FastAPI service (`/health`, `/providers`, `/projects`, `/runs`,
+  `/projects/{id}/run`, `/ai/generate`).
+- APScheduler entry point reading cron schedules from module manifests.
+- Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
+  volume filter, stdlib only). Educational signals only.
+- 22 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 
-This is a runnable foundation, not a magic money-making machine or a finished production SaaS. You must still connect lawful data sources, review outputs, and build/test each business workflow. No automatic publishing, payments, live trades, financial advice, journal submission, or web scraping is enabled.
+This is a runnable foundation, not a finished production system. You must still connect
+lawful data sources, review outputs, and build each business workflow. No automatic
+publishing, payments, live trades, financial advice, journal submission, or web
+scraping is enabled. Full build plan: `docs/04_roadmap_8weeks.md`.
 
 ### Paper trading CSV
 
-Use columns:
-`date,open,high,low,close,volume`
-
-Example:
-```csv
-date,open,high,low,close,volume
-2026-01-01,100,102,99,101,10000
-2026-01-02,101,104,100,103,12000
-```
-
-In the dashboard, upload your CSV in the Paper Trading section. Signals are illustrative strategy research only. They do not include fees, slippage, corporate actions, survivorship bias, or broker execution and must not be used as a live-trading instruction.
+Columns: `date,open,high,low,close,volume` (see `data/sample_ohlcv.csv`).
+Pass the path via the API payload (`{"csv_path": "..."}`) — a dashboard upload
+widget is on the roadmap. Signals are illustrative research only: they exclude fees,
+slippage, corporate actions, survivorship bias, and execution. Not live-trading advice.
 
 ## 8. Resource guidance for 8 GB RAM
 
-- Keep only one dashboard and one API process open.
-- Schedule one job at a time.
-- Avoid local LLMs, local image-generation models and large video models.
-- Close browser tabs and heavy applications during batch jobs.
-- Keep at least 15 GB free disk space.
-- Back up `data/` and `outputs/` regularly. Stop the app before manually copying the SQLite database.
+- Keep one dashboard and (optionally) one API process open.
+- Schedule one job at a time; avoid large local models (Tier-A models ≤4B only via Ollama).
+- Keep ≥15 GB free disk; back up `data/` and `outputs/` regularly; stop the app before
+  copying the SQLite file.
 
 ## 9. Folder map
 
 ```text
 HAXNO_AI_Command_Center/
-  core/                 database, AI router, registry, task runner
-  modules/              five project plugins
-  dashboard/            Streamlit UI
-  api/                  optional FastAPI service
-  tests/                automated tests
-  scripts/              Windows setup and launch scripts
-  data/                 SQLite database and sample CSV
-  outputs/              generated drafts and reports
-  logs/                 application logs
-  .env.example          provider configuration template
+  core/        database, ai_router, registry (+manifest discovery), hub SDK,
+               task_runner, scheduler, config, init_db
+  modules/     five built-in projects + _template/ (copy for future projects)
+  dashboard/   stdlib HTTP dashboard (:8501)
+  api/         FastAPI service (:8000)
+  tests/       pytest suite (temp-DB isolated)
+  scripts/     install, launchers, new_project.ps1, clean_test_rows.py
+  data/        SQLite DB + sample CSV          (git-ignored)
+  outputs/     generated drafts and reports    (git-ignored)
+  logs/        application logs                (git-ignored)
+  docs/        master blueprint + machine-reality notes
 ```
 
-## 10. Next development milestones
+## 10. Next milestones
 
-1. Verify this base build and AI keys.
-2. Build the income workflow around one specific product/service and validate demand.
-3. Add trusted market-data adapters and robust backtesting before expanding paper trading.
-4. Add content templates and a manual approval queue.
-5. Add digital-product export templates.
-6. Build the research SaaS around one narrow user problem, then add authentication and hosted deployment only after local validation.
+1. Trading: real market-data adapter + cost model + equity curve + gatekeeper
+   (see `docs/03_module_blueprints.md` Module 2).
+2. Content: script → TTS → render pipeline (one short video end-to-end).
+3. Income: pick one niche, seed the programmatic data site.
+4. Products: daily trend collector + idea scorer.
+5. Research SaaS: OpenAlex literature-survey prototype.
+6. Only after local validation: hosted deployment + payments (still ₹0 tiers first).
 
-Do not add paid hosting or paid APIs unless you explicitly decide to change the zero-cost constraint.
+Do not add paid hosting or paid APIs unless you explicitly decide to change the
+zero-cost constraint.

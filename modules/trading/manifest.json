@@ -1,0 +1,7 @@
+{
+  "id": "trading",
+  "name": "Paper Trading Lab",
+  "description": "Analyse an OHLCV CSV and produce educational paper-trading signals. No live orders.",
+  "entrypoint": "modules.trading.agent:run",
+  "schedule": []
+}

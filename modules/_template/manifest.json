@@ -1,0 +1,9 @@
+{
+  "id": "my_new_module",
+  "name": "My New Module",
+  "description": "Starter module copied from _template. Edit manifest.json, then implement agent.py.",
+  "entrypoint": "modules.my_new_module.agent:run",
+  "schedule": [
+    { "name": "daily-job", "cron": "0 10 * * *" }
+  ]
+}
