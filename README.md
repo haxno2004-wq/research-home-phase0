@@ -65,6 +65,7 @@ configured, AI calls return a clean 503.
 | What | Command | Where |
 |---|---|---|
 | Dashboard | `.\scripts\start_dashboard.ps1` | http://127.0.0.1:8501 |
+| Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
 | Tests | `.\scripts\run_tests.ps1` | 22 tests |
@@ -82,9 +83,13 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.2)
+## 6. What works in this build (v0.3.0)
 
-- Stdlib dashboard: runs, events, metrics, module registry.
+- **Research Hub (flagship)**: paper lifecycle tracking across 16 stages, submission
+  kanban board, dashboard with deadlines + activity, paper status history with
+  timestamps, demo-data system (`DEMO DATA — NOT REAL`), professional UI with
+  light/dark themes. See `PROJECT_STATUS.md` for the phase tracker.
+- Stdlib dashboard: runs, events, metrics, module registry (with "Open" links).
 - SQLite persistence: `projects`, `task_runs` (with task names), `events`, `metrics_daily`.
 - Manifest-driven plugin registry + `new_project.ps1` scaffolder (BOM-safe).
 - AI gateway: fixed provider chain, local-Ollama option, structured result dict,

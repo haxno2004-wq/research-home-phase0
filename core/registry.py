@@ -33,10 +33,11 @@ class Plugin:
     run: object                    # callable(payload) -> dict
     source: str = "builtin"        # builtin | manifest
     schedule: list = field(default_factory=list)
+    link: str | None = None        # optional external UI (e.g. Research Hub)
 
     def to_dict(self):
         return {"id": self.id, "name": self.name, "description": self.description,
-                "source": self.source, "schedule": self.schedule}
+                "source": self.source, "schedule": self.schedule, "link": self.link}
 
 
 def _manifest_by_id():
@@ -110,6 +111,8 @@ def get_plugins():
                           research_saas_run, schedule=schedule))
 
     known = {p.id for p in builtin}
+    for p in builtin:
+        p.link = manifests.get(p.id, {}).get("link")
     extra = []
     for module_id, manifest in manifests.items():
         if module_id in known:
@@ -121,6 +124,7 @@ def get_plugins():
             run=_resolve_entrypoint(manifest.get("entrypoint")) or _placeholder_run,
             source="manifest",
             schedule=manifest.get("schedule", []),
+            link=manifest.get("link"),
         ))
     return builtin + extra
 

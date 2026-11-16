@@ -27,7 +27,7 @@ td,th{padding:5px 8px;border-bottom:1px solid #31435f;text-align:left}
 <section class="card" style="margin-top:16px"><b>Module events</b><div id="events" class="small muted">Loading…</div></section>
 <section class="card" style="margin-top:16px"><b>Metrics · last 7 days</b><div id="metrics" class="small muted">Loading…</div></section>
 </main><script>
-async function load(){let r=await fetch('/api/modules');let d=await r.json();document.getElementById('modules').innerHTML=d.map(m=>`<div class="card"><h3>${m.name}</h3><p class="muted">${m.description}</p><button onclick="runModule('${m.id}')">Run starter</button></div>`).join('');history();}
+async function load(){let r=await fetch('/api/modules');let d=await r.json();document.getElementById('modules').innerHTML=d.map(m=>`<div class="card"><h3>${m.name}</h3><p class="muted">${m.description}</p>${m.link?`<a href="${m.link}" target="_blank" rel="noopener" style="display:inline-block;margin:4px 0 8px;font-weight:600;color:#8ab4ff;text-decoration:none">Open ↗</a><br>`:""}<button onclick="runModule('${m.id}')">Run starter</button></div>`).join('');history();}
 async function runModule(id){let box=document.getElementById('output');box.innerHTML='<b>Running…</b>';let r=await fetch('/api/run/'+id,{method:'POST'});let d=await r.json();box.innerHTML='<b>Result</b><pre>'+escapeHtml(JSON.stringify(d,null,2))+'</pre>';}
 async function history(){
   let r=await fetch('/api/history');let d=await r.json();

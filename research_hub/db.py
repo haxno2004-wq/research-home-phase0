@@ -1,0 +1,332 @@
+"""Research Hub domain storage.
+
+Separate SQLite file (data/research_hub.db) so research data evolves
+independently from the Command Center hub tables. Cross-cutting metrics and
+events still reach the main hub through core.database (used by the module agent).
+
+Integrity rules implemented here:
+- Every paper status change is recorded in paper_events with from/to status,
+  timestamp and actor (actor is 'local_user' until authentication ships in Phase 2).
+- Demonstration data is flagged is_demo=1 and can be cleared wholesale without
+  touching real records. It must always be displayed labelled "DEMO DATA — NOT REAL".
+- All queries are parameterised (no string interpolation of user input).
+"""
+import sqlite3
+import uuid
+from datetime import date, datetime, timedelta, timezone
+
+from core.config import DATA_DIR, ensure_directories
+
+DB_PATH = DATA_DIR / "research_hub.db"
+
+LIFECYCLE = [
+    "idea", "literature_review", "manuscript_draft", "internal_review",
+    "journal_selection", "preparing_submission", "submitted", "technical_check",
+    "with_editor", "under_review", "revision_requested", "revised_submitted",
+    "accepted", "rejected", "withdrawn", "published",
+]
+
+STATUS_LABELS = {
+    "idea": "Idea",
+    "literature_review": "Literature Review",
+    "manuscript_draft": "Manuscript Draft",
+    "internal_review": "Internal Review",
+    "journal_selection": "Journal Selection",
+    "preparing_submission": "Preparing Submission",
+    "submitted": "Submitted",
+    "technical_check": "Technical Check",
+    "with_editor": "With Editor",
+    "under_review": "Under Review",
+    "revision_requested": "Revision Requested",
+    "revised_submitted": "Revised Manuscript Submitted",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "withdrawn": "Withdrawn",
+    "published": "Published",
+}
+
+PAPER_FIELDS = {
+    "title", "authors", "year", "venue", "doi", "status", "journal_name",
+    "manuscript_id", "submission_date", "revision_deadline",
+    "decision_date", "publication_date", "notes",
+}
+
+BUCKETS = {
+    "preparing": {"idea", "literature_review", "manuscript_draft", "internal_review",
+                  "journal_selection", "preparing_submission"},
+    "submitted": {"submitted", "technical_check", "with_editor", "under_review"},
+    "revision": {"revision_requested", "revised_submitted"},
+    "decided": {"accepted", "rejected", "withdrawn"},
+    "published": {"published"},
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS papers (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    authors TEXT NOT NULL DEFAULT '',
+    year INTEGER,
+    venue TEXT NOT NULL DEFAULT '',
+    doi TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'idea',
+    journal_name TEXT NOT NULL DEFAULT '',
+    manuscript_id TEXT NOT NULL DEFAULT '',
+    submission_date TEXT NOT NULL DEFAULT '',
+    revision_deadline TEXT NOT NULL DEFAULT '',
+    decision_date TEXT NOT NULL DEFAULT '',
+    publication_date TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS paper_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    event_type TEXT NOT NULL,
+    from_status TEXT NOT NULL DEFAULT '',
+    to_status TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL DEFAULT 'local_user',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_paper ON paper_events(paper_id);
+CREATE INDEX IF NOT EXISTS idx_papers_status ON papers(status);
+"""
+
+# Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
+# UI can (and must) label them. Dates are computed relative to today so the demo
+# board always looks live. Never presented as real research records.
+def _demo_rows():
+    today = date.today()
+    plus = lambda days: (today + timedelta(days=days)).isoformat()   # noqa: E731
+    minus = lambda days: (today - timedelta(days=days)).isoformat()  # noqa: E731
+    return [
+        ("DEMO — Data-Driven Fatigue Life Prediction for Aircraft Aluminium Alloys",
+         "A. Researcher, D. Scholar", 2025, "submitted",
+         "Demo Journal of Aerospace Engineering", minus(30), plus(14)),
+        ("DEMO — Systematic Review of Composite Delamination Detection Methods",
+         "A. Researcher", 2026, "under_review", "", minus(12), plus(30)),
+        ("DEMO — Machine-Learning Surrogates for Turbulence Modelling: A Survey",
+         "D. Scholar", 2026, "revision_requested", "", minus(120), plus(7)),
+        ("DEMO — Low-Cost Wind-Tunnel Flow Visualisation for Undergraduate Labs",
+         "T. Student", 2025, "published", "", minus(160), ""),
+        ("DEMO — Aeroelastic Analysis of a Flexible UAV Wing Using Open-Source Tools",
+         "A. Researcher, T. Student", 2026, "manuscript_draft", "", "", ""),
+        ("DEMO — Scoping Review of Digital-Twin Adoption in Aircraft MRO",
+         "D. Scholar", 2026, "idea", "", "", ""),
+    ]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def connect():
+    ensure_directories()
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    return con
+
+
+def init_db():
+    con = connect()
+    try:
+        with con:
+            con.executescript(SCHEMA)
+    finally:
+        con.close()
+
+
+def _insert_paper(con, data, is_demo=0, actor="local_user", note="Paper created"):
+    pid = uuid.uuid4().hex[:12]
+    now = _now()
+    con.execute(
+        "INSERT INTO papers(id,title,authors,year,venue,doi,status,journal_name,"
+        "manuscript_id,submission_date,revision_deadline,decision_date,"
+        "publication_date,notes,is_demo,created_at,updated_at) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (pid, data["title"], data["authors"], data["year"], data["venue"],
+         data["doi"], data["status"], data["journal_name"], data["manuscript_id"],
+         data["submission_date"], data["revision_deadline"], data["decision_date"],
+         data["publication_date"], data["notes"], is_demo, now, now))
+    con.execute(
+        "INSERT INTO paper_events(paper_id,event_type,from_status,to_status,"
+        "note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
+        (pid, "created", "", data["status"], note, actor, now))
+    return pid
+
+
+def create_paper(fields: dict, actor="local_user"):
+    data = {k: fields.get(k, "") for k in PAPER_FIELDS}
+    if not str(data["title"]).strip():
+        raise ValueError("title is required")
+    if data["status"] not in LIFECYCLE:
+        data["status"] = "idea"
+    if data["year"] in ("", None):
+        data["year"] = None
+    else:
+        data["year"] = int(data["year"])
+    con = connect()
+    try:
+        with con:
+            pid = _insert_paper(con, data, actor=actor)
+    finally:
+        con.close()
+    return get_paper(pid)
+
+
+def list_papers(status=None, q=None):
+    sql = "SELECT * FROM papers WHERE 1=1"
+    params = []
+    if status in LIFECYCLE:
+        sql += " AND status = ?"
+        params.append(status)
+    if q:
+        sql += " AND (title LIKE ? OR authors LIKE ? OR journal_name LIKE ? OR doi LIKE ?)"
+        params += [f"%{q}%"] * 4
+    sql += " ORDER BY updated_at DESC"
+    con = connect()
+    try:
+        return [dict(r) for r in con.execute(sql, params)]
+    finally:
+        con.close()
+
+
+def get_paper(paper_id):
+    con = connect()
+    try:
+        row = con.execute("SELECT * FROM papers WHERE id = ?", (paper_id,)).fetchone()
+        if not row:
+            return None
+        paper = dict(row)
+        paper["events"] = [dict(e) for e in con.execute(
+            "SELECT * FROM paper_events WHERE paper_id = ? ORDER BY id DESC",
+            (paper_id,))]
+        return paper
+    finally:
+        con.close()
+
+
+def update_paper(paper_id, fields, actor="local_user"):
+    allowed = {k: v for k, v in fields.items() if k in PAPER_FIELDS and k != "status"}
+    if allowed and "year" in allowed and allowed["year"] in ("", None):
+        allowed["year"] = None
+    if allowed:
+        con = connect()
+        try:
+            if not con.execute("SELECT 1 FROM papers WHERE id = ?", (paper_id,)).fetchone():
+                raise KeyError(paper_id)
+            sets, params = [], []
+            for k, v in allowed.items():
+                sets.append(f"{k} = ?")
+                params.append(v)
+            sets.append("updated_at = ?")
+            params.append(_now())
+            params.append(paper_id)
+            with con:
+                con.execute(f"UPDATE papers SET {', '.join(sets)} WHERE id = ?", params)
+                con.execute(
+                    "INSERT INTO paper_events(paper_id,event_type,from_status,"
+                    "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
+                    (paper_id, "update", "", "",
+                     "Details updated: " + ", ".join(sorted(allowed)), actor, _now()))
+        finally:
+            con.close()
+    return get_paper(paper_id)
+
+
+def change_status(paper_id, new_status, note="", actor="local_user"):
+    if new_status not in LIFECYCLE:
+        raise ValueError("Unknown status: " + str(new_status))
+    con = connect()
+    try:
+        row = con.execute("SELECT * FROM papers WHERE id = ?", (paper_id,)).fetchone()
+        if not row:
+            raise KeyError(paper_id)
+        if row["status"] == new_status:
+            raise ValueError(f"Paper is already in status '{new_status}'")
+        with con:
+            con.execute("UPDATE papers SET status = ?, updated_at = ? WHERE id = ?",
+                        (new_status, _now(), paper_id))
+            con.execute(
+                "INSERT INTO paper_events(paper_id,event_type,from_status,to_status,"
+                "note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
+                (paper_id, "status_change", row["status"], new_status, note, actor, _now()))
+    finally:
+        con.close()
+    return get_paper(paper_id)
+
+
+def delete_paper(paper_id):
+    con = connect()
+    try:
+        with con:
+            cur = con.execute("DELETE FROM papers WHERE id = ?", (paper_id,))
+            con.execute("DELETE FROM paper_events WHERE paper_id = ?", (paper_id,))
+        return cur.rowcount > 0
+    finally:
+        con.close()
+
+
+def summary():
+    con = connect()
+    try:
+        by_status = {r["status"]: r["c"] for r in con.execute(
+            "SELECT status, COUNT(*) AS c FROM papers GROUP BY status")}
+        total = sum(by_status.values())
+        buckets = {name: sum(by_status.get(s, 0) for s in statuses)
+                   for name, statuses in BUCKETS.items()}
+        has_demo = bool(con.execute(
+            "SELECT 1 FROM papers WHERE is_demo = 1 LIMIT 1").fetchone())
+        today = date.today().isoformat()
+        deadlines = [dict(r) for r in con.execute(
+            "SELECT id, title, journal_name, revision_deadline FROM papers "
+            "WHERE revision_deadline != '' AND revision_deadline >= ? "
+            "ORDER BY revision_deadline LIMIT 8", (today,))]
+        activity = [dict(r) for r in con.execute(
+            "SELECT e.id, e.paper_id, e.event_type, e.from_status, e.to_status, "
+            "e.note, e.actor, e.created_at, p.title "
+            "FROM paper_events e LEFT JOIN papers p ON p.id = e.paper_id "
+            "ORDER BY e.id DESC LIMIT 12")]
+        return {"total_papers": total, "by_status": by_status, "buckets": buckets,
+                "has_demo": has_demo, "upcoming_deadlines": deadlines,
+                "recent_activity": activity}
+    finally:
+        con.close()
+
+
+def demo_load():
+    con = connect()
+    n = 0
+    try:
+        with con:
+            for (title, authors, year, status, journal, sub_date, rev_dead) in _demo_rows():
+                _insert_paper(con, {
+                    "title": title, "authors": authors, "year": year, "venue": "",
+                    "doi": "", "status": status, "journal_name": journal,
+                    "manuscript_id": "", "submission_date": sub_date,
+                    "revision_deadline": rev_dead, "decision_date": "",
+                    "publication_date": "", "notes": "Demo record for UI exploration.",
+                }, is_demo=1, actor="demo_loader",
+                    note="Demo paper loaded — labelled DEMO DATA — NOT REAL.")
+                n += 1
+    finally:
+        con.close()
+    return n
+
+
+def demo_clear():
+    con = connect()
+    try:
+        ids = [r["id"] for r in con.execute(
+            "SELECT id FROM papers WHERE is_demo = 1")]
+        with con:
+            con.executemany("DELETE FROM paper_events WHERE paper_id = ?",
+                            [(i,) for i in ids])
+            con.execute("DELETE FROM papers WHERE is_demo = 1")
+        return len(ids)
+    finally:
+        con.close()
+

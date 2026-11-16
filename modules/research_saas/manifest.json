@@ -1,7 +1,8 @@
 {
   "id": "research_saas",
-  "name": "Academic Research SaaS",
-  "description": "Plan research workflows, literature review and computational experiments.",
+  "name": "HAXNO Research Hub",
+  "description": "Research lifecycle platform: papers, submissions, journals, literature, similarity. Flagship product.",
   "entrypoint": "modules.research_saas.agent:run",
-  "schedule": []
+  "schedule": [],
+  "link": "http://127.0.0.1:8001"
 }
