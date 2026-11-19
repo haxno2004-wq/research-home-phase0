@@ -1,5 +1,61 @@
 # CHANGELOG
 
+## v0.6.0 — 2026-11-19 — Journal Recommendation Engine (Phase 3, part 2)
+
+### Added
+- **Journal Finder** (`#/journals`) — the first real journal-intelligence
+  feature: pick a paper, optionally paste extra text, and get candidate
+  journals from **DOAJ** and **OpenAlex** with an honest keyword-overlap
+  score. Filters: license, APC-free, DOAJ-listed only. Every card shows
+  real metadata (publisher, license, APC, review process, publication time,
+  ISSN from DOAJ; works count, citations, journal h-index, 2-yr mean
+  citedness from OpenAlex) with source + retrieval date.
+- **Local lexical analysis** (`research_hub/textproc.py`): deterministic
+  term-frequency extraction + two-word phrase (bigram) ranking. No AI, no
+  external call — labelled as such in the UI.
+- **Recommendation engine** (`research_hub/journals.py`): searches each
+  provider with the paper's two most frequent two-word phrases (both APIs
+  use AND semantics — long queries match nothing; verified live), merges
+  DOAJ facts with OpenAlex metrics by ISSN/title, scores by overlap against
+  the top 8 salient terms, and stores one run per paper in
+  `journal_recommendations` (replace-on-rerun, cascade delete with paper).
+- **API**: `POST /api/papers/{id}/recommend-journals` (optional
+  `extra_text`), `GET /api/papers/{id}/recommendations`.
+- **Optional OpenAlex API key**: read from the `OPENALEX_API_KEY`
+  environment variable (never auto-registered). A run costs at most two
+  OpenAlex list calls (~$0.002 of the free daily budget).
+- **Cache-busting for static assets**: the shell route injects an
+  mtime-derived version into `style.css`/`app.js` URLs and sends
+  `Cache-Control: no-cache`, so edits are picked up without manual cache
+  clearing.
+
+### Honesty rules implemented
+- Scoring is a **keyword-overlap estimate**, not an acceptance prediction —
+  stated on the page and on every card. No acceptance rates, quartiles or
+  impact factors are shown or invented.
+- Provider failures are displayed as "unavailable" with the reason; no
+  fallback values. Metric labels say which provider counted them.
+- Search queries show exactly what was sent: the two derived phrases.
+
+### Fixed
+- DOAJ `journal_by_issn` normalization now matches the live v4 response
+  shapes (publisher is an object, license uses `type`, APC uses `has_apc`)
+  — verified against the live API on 2026-11-17.
+
+### Tests
+- 58 passing (52 → 58): recommendation flow (scoring, merge by ISSN,
+  honest empty metrics, sorting, storage + replace-on-rerun, cascade
+  delete), 422 when text is unusable, provider-failure handling (both down,
+  one down), bigram/term extraction determinism.
+
+### Limitations
+- Candidates come from DOAJ (open access) and OpenAlex source search;
+  subject classification is lexical only — no semantic embedding, no AI.
+- PDF/DOCX text extraction is still Phase 4: the finder analyses the
+  paper's title/abstract/keywords plus any text you paste.
+- OpenAlex keyless budget (~$0.10/day shared per IP) supports roughly
+  30–50 runs/day at ~$0.002 per run; add a free key to raise it 10×.
+
 ## v0.5.0 — 2026-11-16 — Verified sources + Researcher Portfolio (Phase 3, part 1)
 
 ### Added

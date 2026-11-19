@@ -1029,6 +1029,179 @@ async function renderSettings() {
   });
 }
 
+/* ---------- journal finder (Phase 3 part 2) ---------- */
+
+const journalState = { paperId: null, result: null,
+                       filters: { license: "", apcFree: false, doajOnly: false } };
+
+async function renderJournals() {
+  const papers = await api("/api/papers");
+  if (!journalState.paperId || !papers.some(p => p.id === journalState.paperId)) {
+    journalState.paperId = papers.length ? papers[0].id : null;
+    journalState.result = null;
+  }
+  const options = papers.map(p =>
+    `<option value="${p.id}" ${p.id === journalState.paperId ? "selected" : ""}>` +
+    `${esc(p.title)}${p.is_demo ? " (DEMO)" : ""}</option>`).join("");
+  $("#view").innerHTML = `
+    <div class="page-head">
+      <div><h2>Journal Finder</h2>
+        <p class="muted">Candidate journals searched in DOAJ and OpenAlex, scored by
+        keyword overlap with your paper's text. These are match estimates —
+        <b>not acceptance predictions</b>.</p></div>
+    </div>
+    <div class="card">
+      <div class="form">
+        <label>Paper<select id="jPaper">${options ||
+          `<option value="">No papers yet — add one first</option>`}</select></label>
+        <label>Extra text (optional)<textarea id="jExtra" rows="3"
+          placeholder="Paste your abstract or a short scope description to sharpen the match"></textarea></label>
+        <p class="muted small">Running a search sends only the top keyword terms
+        derived from the paper's title, abstract and keywords to DOAJ and
+        OpenAlex — never your manuscript or uploaded files. Results are stored
+        with source + retrieval date; one run replaces the previous.</p>
+        <div class="row-set">
+          <button class="btn btn-primary" id="jRun" ${journalState.paperId ? "" : "disabled"}>
+            Recommend journals</button>
+          <span class="muted small" id="jRunNote"></span>
+        </div>
+      </div>
+    </div>
+    <div id="jResults"></div>`;
+  $("#jPaper").addEventListener("change", async (e) => {
+    journalState.paperId = e.target.value; journalState.result = null;
+    $("#jResults").innerHTML = "";
+    await loadStoredRecommendations();
+  });
+  $("#jRun").addEventListener("click", async () => {
+    const btn = $("#jRun");
+    btn.disabled = true; btn.textContent = "Searching DOAJ + OpenAlex…";
+    $("#jRunNote").textContent = "";
+    try {
+      const r = await api(`/api/papers/${journalState.paperId}/recommend-journals`,
+        { method: "POST", body: { extra_text: ($("#jExtra").value || "").trim() } });
+      journalState.result = r;
+      $("#jExtra").value = "";
+      renderJResults();
+    } catch (e) { toast(e.message, "err"); }
+    btn.disabled = false; btn.textContent = "Recommend journals";
+  });
+  await loadStoredRecommendations();
+}
+
+async function loadStoredRecommendations() {
+  if (!journalState.paperId) return;
+  try {
+    const r = await api(`/api/papers/${journalState.paperId}/recommendations`);
+    if (r.recommendation) { journalState.result = r.recommendation; renderJResults(); }
+  } catch (e) { /* stored state is optional */ }
+}
+
+function jFact(label, value) {
+  return (value === null || value === undefined || value === "") ? "" :
+    `<div><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+}
+
+function renderJResults() {
+  const host = $("#jResults");
+  const r = journalState.result;
+  if (!r) { host.innerHTML = ""; return; }
+  const errs = Object.entries(r.errors || {});
+  const parts = [];
+
+  parts.push(`<div class="card"><h3>Analysis</h3>
+    <p class="muted small">Salient terms (local lexical analysis — no AI,
+    deterministic term frequency):</p>
+    <div class="meta-chips">${(r.terms || []).map(t =>
+      `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
+    <p class="muted small" style="margin-top:8px">Search queries sent to providers:
+    ${esc((r.queries && r.queries.length ? r.queries
+           : (r.query ? [r.query] : [])).map(q => `“${q}”`).join(" · "))}
+    · run retrieved ${esc(fmtDate(r.retrieved_at))} · stored locally, one run per paper.</p>
+    ${errs.length ? `<div class="error-box" style="padding:8px 12px;margin-top:8px">
+      ${errs.map(([k, v]) => `<p class="small" style="margin:2px 0"><b>${esc(k)}</b>
+      unavailable — ${esc(v)} (no invented results shown)</p>`).join("")}</div>` : ""}
+  </div>`);
+
+  const cands = (r.candidates || []).filter(c => {
+    if (journalState.filters.doajOnly && !c.is_in_doaj) return false;
+    if (journalState.filters.apcFree && c.apc !== false) return false;
+    if (journalState.filters.license && c.license !== journalState.filters.license) return false;
+    return true;
+  });
+  const licenses = [...new Set((r.candidates || [])
+    .map(c => c.license).filter(Boolean))].sort();
+
+  parts.push(`<div class="card no-print"><div class="toolbar" style="margin:0">
+    <select id="jFilterLicense"><option value="">Any license</option>
+      ${licenses.map(l => `<option ${l === journalState.filters.license ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+    <label class="small" style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" id="jFilterAPC" ${journalState.filters.apcFree ? "checked" : ""}>
+      No APC only</label>
+    <label class="small" style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" id="jFilterDOAJ" ${journalState.filters.doajOnly ? "checked" : ""}>
+      DOAJ-listed (open access) only</label>
+    <span class="muted small">Showing ${cands.length} of ${(r.candidates || []).length}</span>
+  </div></div>`);
+
+  if (!cands.length) {
+    parts.push(`<div class="card"><p class="empty">${(r.candidates || []).length
+      ? "No candidates match the current filters."
+      : "No candidate journals were returned. Add an abstract or keywords and search again."}</p></div>`);
+  }
+
+  cands.forEach((c, i) => {
+    const refLen = (r.reference_terms || []).length || 8;
+    const srcBadges = c.source.split("+").map(s =>
+      `<span class="badge ${s === "doaj" ? "s-ok" : "badge"}">${esc(s === "doaj" ? "DOAJ-listed" : "OpenAlex")}</span>`).join(" ");
+    const score = c.matched_terms && c.matched_terms.length
+      ? `<div class="score-bar"><span style="width:${Math.min(100, c.score_pct)}%"></span></div>
+         <span class="muted small">${c.score_pct}% keyword overlap
+         (${c.matched_terms.length}/${refLen} terms)</span>`
+      : `<span class="muted small">Returned by search for
+         “${esc(c.found_by || "")}” — no direct keyword overlap in indexed fields</span>`;
+    const facts = [
+      jFact("Publisher", c.publisher),
+      jFact("License", c.license),
+      c.apc === true ? jFact("APC", "Article processing charge applies") :
+        (c.apc === false ? jFact("APC", "No APC listed (per DOAJ)") : ""),
+      jFact("Peer review", c.review_process),
+      jFact("Publication time", c.publication_time_weeks ? `${c.publication_time_weeks} weeks (DOAJ)` : ""),
+      jFact("Works indexed (OpenAlex)", c.works_count),
+      jFact("Citations received (OpenAlex)", c.cited_by_count),
+      jFact("Journal h-index (OpenAlex)", c.h_index),
+      jFact("2-yr mean citedness (OpenAlex)", c.mean_citedness_2yr),
+      jFact("ISSN", [c.issn, c.eissn].filter(Boolean).join(" / ")),
+    ].join("");
+    const links = [
+      c.source.includes("doaj") && c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">DOAJ page ↗</a>` : "",
+      c.homepage ? `<a href="${esc(c.homepage)}" target="_blank" rel="noopener">Homepage ↗</a>` : "",
+      c.aims_scope_url ? `<a href="${esc(c.aims_scope_url)}" target="_blank" rel="noopener">Aims &amp; scope ↗</a>` : "",
+    ].filter(Boolean).join('<span class="muted"> · </span>');
+    parts.push(`<div class="card j-card">
+      <div class="j-head"><b>${i + 1}. ${esc(c.title || "Untitled source")}</b>
+        ${c.is_in_doaj ? `<span class="badge s-ok">Open access</span>` : ""}${srcBadges}</div>
+      <div class="j-score">${score}</div>
+      ${(c.matched_terms || []).length ? `<div class="meta-chips">
+        ${c.matched_terms.map(t => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>` : ""}
+      <div class="meta-grid">${facts}</div>
+      ${links ? `<p style="margin:8px 0 0" class="small">${links}</p>` : ""}
+      <p class="muted small" style="margin:6px 0 0">Source: ${esc(c.source)} ·
+      retrieved ${esc(fmtDate(c.retrieved_at))} · metrics are real indexed values,
+      not acceptance rates or impact factors.</p>
+    </div>`);
+  });
+
+  host.innerHTML = parts.join("");
+  const fl = $("#jFilterLicense"), fa = $("#jFilterAPC"), fd = $("#jFilterDOAJ");
+  if (fl) fl.addEventListener("change", e => {
+    journalState.filters.license = e.target.value; renderJResults(); });
+  if (fa) fa.addEventListener("change", e => {
+    journalState.filters.apcFree = e.target.checked; renderJResults(); });
+  if (fd) fd.addEventListener("change", e => {
+    journalState.filters.doajOnly = e.target.checked; renderJResults(); });
+}
+
 /* ---------- router ---------- */
 
 const titles = {
@@ -1044,12 +1217,7 @@ const routes = {
   papers: renderPapers,
   submissions: renderSubmissions,
   documents: renderDocuments,
-  journals: soonPage("3", "Journal Finder", [
-    "Manuscript-aware journal recommendations with real metadata only",
-    "Impact metrics, quartiles and indexing shown with source + retrieval date",
-    "Never invented: acceptance rates, metrics or indexing are displayed only when verified",
-    "Filters: subject area, quartile, indexing, APC, open access, review time",
-  ]),
+  journals: renderJournals,
   literature: soonPage("4", "Literature Survey", [
     "Academic literature discovery with source-linked results",
     "Literature comparison matrix (author, method, dataset, findings, gaps)",

@@ -13,21 +13,25 @@
 
 ```
 research_hub/
-  app.py        FastAPI app: UI shell + /api/* JSON endpoints (session-protected)
+  app.py        FastAPI app: UI shell + /api/* JSON endpoints (session-protected);
+                shell injects mtime-based asset versions (cache-busting)
   auth.py       scrypt password hashing, opaque sessions (Phase 2)
   db.py         research domain storage (separate SQLite file)
   documents.py  document library domain layer + version history (Phase 2)
   storage.py    validated file storage outside web root (Phase 2)
+  textproc.py   local lexical analysis: term + bigram ranking (stdlib, no AI)
+  journals.py   journal recommendation engine (search -> merge -> score)
   sources/      verified data-source adapters (Phase 3): base.py (SourceError,
                 DOI cleaning, honest identification), crossref.py, openalex.py,
                 doaj.py — independent modules, one contract
   static/
     index.html  SPA shell (sidebar, topbar, hash router, auth screen)
     style.css   original design system (light/dark, responsive, print rules)
-    app.js      views, forms, kanban, timeline, portfolio, verification, toasts
+    app.js      views, forms, kanban, timeline, portfolio, verification,
+                journal finder, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
-                       document_versions, paper_sources, paper_references
-                       (isolation from hub tables)
+                       document_versions, paper_sources, paper_references,
+                       journal_recommendations (isolation from hub tables)
 data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
@@ -48,6 +52,9 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
   source (Phase 3).
 - `paper_references` — indexed reference list per paper (position, title, authors,
   year, doi, venue, OpenAlex id, source + retrieval date; Phase 3).
+- `journal_recommendations` — one stored recommendation run per paper (terms,
+  full payload with candidates/filters provenance, retrieval date; replaced on
+  re-run, cascades with the paper; Phase 3).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only

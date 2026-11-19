@@ -15,11 +15,11 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from research_hub import auth, db, documents, storage
+from research_hub import auth, db, documents, journals, storage
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
@@ -101,6 +101,11 @@ class PaperUpdate(BaseModel):
     notes: Optional[str] = None
     abstract: Optional[str] = None
     keywords: Optional[str] = None
+
+
+class RecommendIn(BaseModel):
+    """Optional extra text (user-provided) to sharpen recommendations."""
+    extra_text: str = ""
 
 
 class StatusIn(BaseModel):
@@ -218,9 +223,26 @@ def auth_change_password(body: PasswordChangeIn, request: Request,
 
 # ---------- shell ----------
 
+def _asset_version() -> str:
+    """Cache-buster: newest mtime among the static assets, so any file edit
+    automatically invalidates browser caches."""
+    stamps = []
+    for name in ("index.html", "app.js", "style.css"):
+        try:
+            stamps.append(int((STATIC_DIR / name).stat().st_mtime))
+        except OSError:
+            continue
+    return str(max(stamps) if stamps else 0)
+
+
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    v = _asset_version()
+    html = html.replace('href="/static/style.css"',
+                        f'href="/static/style.css?v={v}"')
+    html = html.replace('src="/static/app.js"', f'src="/static/app.js?v={v}"')
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 # ---------- reference data / dashboard ----------
@@ -456,6 +478,30 @@ def verify_paper(paper_id: str):
 def paper_references(paper_id: str):
     _require_paper(paper_id)
     return {"references": db.get_references(paper_id)}
+
+
+@api.post("/papers/{paper_id}/recommend-journals")
+def recommend_journals(paper_id: str, body: Optional[RecommendIn] = None):
+    """Rank candidate journals for a paper (Phase 3 part 2).
+
+    Transmits only locally-derived salient terms — never the manuscript.
+    Stores one run per paper (re-run replaces it). Scoring is a lexical
+    match estimate, clearly labelled in the UI; never an acceptance
+    prediction."""
+    paper = _require_paper(paper_id)
+    extra = (body.extra_text if body else "") or ""
+    try:
+        result = journals.recommend(paper, extra_text=extra)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    db.save_recommendations(paper_id, result["terms"], result)
+    return result
+
+
+@api.get("/papers/{paper_id}/recommendations")
+def get_recommendations(paper_id: str):
+    _require_paper(paper_id)
+    return {"recommendation": db.get_recommendations(paper_id)}
 
 
 # ---------- researcher portfolio ----------

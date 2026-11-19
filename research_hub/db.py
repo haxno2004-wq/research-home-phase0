@@ -172,6 +172,14 @@ CREATE TABLE IF NOT EXISTS paper_references (
 );
 CREATE INDEX IF NOT EXISTS idx_ps_paper ON paper_sources(paper_id);
 CREATE INDEX IF NOT EXISTS idx_pref_paper ON paper_references(paper_id);
+CREATE TABLE IF NOT EXISTS journal_recommendations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    terms TEXT NOT NULL DEFAULT '[]',
+    payload TEXT NOT NULL,
+    retrieved_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_jrec_paper ON journal_recommendations(paper_id);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
@@ -489,6 +497,36 @@ def verified_paper_count() -> int:
             "SELECT COUNT(DISTINCT paper_id) AS c FROM paper_sources").fetchone()["c"]
     finally:
         con.close()
+
+
+def save_recommendations(paper_id: str, terms: list, payload: dict) -> str:
+    """Store one recommendation run per paper (a new run replaces the last)."""
+    con = connect()
+    try:
+        con.execute("PRAGMA foreign_keys = ON")
+        retrieved = payload.get("retrieved_at") or _now()
+        with con:
+            con.execute("DELETE FROM journal_recommendations WHERE paper_id = ?",
+                        (paper_id,))
+            con.execute(
+                "INSERT INTO journal_recommendations(paper_id,terms,payload,"
+                "retrieved_at) VALUES(?,?,?,?)",
+                (paper_id, json.dumps(terms), json.dumps(payload), retrieved))
+        return retrieved
+    finally:
+        con.close()
+
+
+def get_recommendations(paper_id: str):
+    """The stored recommendation run for a paper, or None."""
+    con = connect()
+    try:
+        row = con.execute(
+            "SELECT payload FROM journal_recommendations WHERE paper_id = ?",
+            (paper_id,)).fetchone()
+    finally:
+        con.close()
+    return json.loads(row["payload"]) if row else None
 
 
 def verified_citation_sum():

@@ -31,6 +31,13 @@ Honest current state — do not claim production compliance until Phase 9 review
   address). Uploaded manuscripts and documents are **never transmitted** to
   any provider. Retrieved metadata is stored locally with source + retrieval
   date; provider terms were verified before integration (DATA_SOURCES.md).
+- **Journal Finder (Phase 3 part 2)**: transmits **only two locally-derived
+  two-word search phrases** (e.g. "deep learning") to DOAJ and OpenAlex — the
+  full title/abstract/keywords, extra pasted text, filed documents and the
+  user's identity are never sent. Derived terms are computed locally with the
+  stdlib (no AI). One recommendation run per paper is stored locally with its
+  queries and retrieval date; re-running replaces it, and it is deleted with
+  the paper.
 
 ## Known gaps (must close before any external exposure)
 

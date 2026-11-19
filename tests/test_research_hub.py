@@ -15,7 +15,7 @@ import base64
 import pytest
 from fastapi.testclient import TestClient
 
-from research_hub import db, storage
+from research_hub import db, storage, textproc
 from research_hub.app import app
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
@@ -518,3 +518,144 @@ def test_portfolio_citation_sum_skips_unnumeric_counts(authed):
     # a later numeric crossref row replaces the earlier one for that source
     db.record_source(paper["id"], "crossref", "10.1000/x", {"citations_crossref": 5})
     assert db.verified_citation_sum() == 5
+
+
+# ---------------- journal recommendation engine (Phase 3 part 2, no network) ----------------
+
+DOAJ_JOURNAL_SEARCH = [
+    {"in_doaj": True, "doaj_id": "d1",
+     "title": "Journal of Machine Learning Research", "publisher": "JMLR",
+     "license": "CC BY", "apc": False, "issn": "1533-7928",
+     "eissn": "1533-7928", "keywords": ["machine learning", "statistics"],
+     "subjects": ["Machine learning"],
+     "review_process": "Single anonymous peer review",
+     "aims_scope_url": "", "homepage_url": "", "publication_time_weeks": 10,
+     "url": "https://doaj.org/toc/1533-7928"},
+]
+OPENALEX_SOURCES = [
+    {"oa_id": "https://openalex.org/S111", "title": "Journal of Machine Learning Research",
+     "issn": "1533-7928", "homepage": "", "publisher": "MIT Press",
+     "works_count": 5000, "cited_by_count": 300000, "h_index": 200,
+     "mean_citedness_2yr": 6.5, "is_in_doaj": True},
+    {"oa_id": "https://openalex.org/S222", "title": "Nature Machine Intelligence",
+     "issn": "", "homepage": "", "publisher": "Springer Nature",
+     "works_count": 900, "cited_by_count": 40000, "h_index": 90,
+     "mean_citedness_2yr": 20.1, "is_in_doaj": False},
+]
+
+ABSTRACT_ML = ("We study machine learning models for protein structure "
+               "prediction. Machine learning improves structure prediction "
+               "accuracy, and deep learning extends machine learning.")
+
+
+@pytest.fixture()
+def mock_rec(monkeypatch):
+    monkeypatch.setattr(doaj, "search_journals",
+                        lambda q, limit=10: [dict(j) for j in DOAJ_JOURNAL_SEARCH])
+    monkeypatch.setattr(openalex, "search_sources",
+                        lambda q, limit=10: [dict(s) for s in OPENALEX_SOURCES])
+
+
+def test_salient_terms_are_deterministic_and_clean():
+    text = "The the AND study of machine learning models; machine-learning models!"
+    terms = textproc.salient_terms(text, limit=5)
+    assert terms == textproc.salient_terms(text, limit=5)   # deterministic
+    assert "the" not in terms and "and" not in terms and "of" not in terms
+    assert terms[0] == "models"     # hyphenated "machine-learning" is one token
+    assert "machine" in terms and "learning" in terms
+
+
+def test_recommend_flow_scores_merges_and_stores(authed, mock_rec):
+    paper = _create(authed, abstract=ABSTRACT_ML,
+                    keywords="deep learning, proteomics")
+    res = authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    assert res.status_code == 200, res.text
+    r = res.json()
+    assert "machine" in r["terms"] and "learning" in r["terms"]
+    assert len(r["reference_terms"]) == 8
+    assert len(r["queries"]) >= 1 and all(" " in q for q in r["queries"])
+    assert r["retrieved_at"]
+
+    cands = r["candidates"]
+    assert len(cands) == 2
+    # same ISSN merged: DOAJ facts + OpenAlex metrics, honest combined source
+    jmlr = next(c for c in cands if c["title"] == "Journal of Machine Learning Research")
+    assert jmlr["source"] == "doaj+openalex"
+    assert jmlr["license"] == "CC BY" and jmlr["apc"] is False
+    assert jmlr["works_count"] == 5000 and jmlr["h_index"] == 200
+    assert "machine" in jmlr["matched_terms"] and "learning" in jmlr["matched_terms"]
+    assert set(jmlr["matched_terms"]) <= set(r["reference_terms"])
+    nmi = next(c for c in cands if c["title"] == "Nature Machine Intelligence")
+    assert nmi["source"] == "openalex" and nmi["is_in_doaj"] is False
+    # honest: only the term its name contains, nothing inflated
+    assert nmi["matched_terms"] == ["machine"]
+    assert "learning" not in nmi["matched_terms"]
+    # sorted by overlap score, then rank
+    scores = [c["score_pct"] for c in cands]
+    assert scores == sorted(scores, reverse=True)
+    assert all(c["retrieved_at"] for c in cands)
+
+    # stored once per paper; a re-run replaces the previous run
+    stored = authed.get(f"/api/papers/{paper['id']}/recommendations").json()
+    assert stored["recommendation"]["queries"] == r["queries"]
+    assert stored["recommendation"]["candidates"] == cands
+    authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    con = db.connect()
+    try:
+        count = con.execute("SELECT COUNT(*) FROM journal_recommendations "
+                            "WHERE paper_id = ?", (paper["id"],)).fetchone()[0]
+    finally:
+        con.close()
+    assert count == 1
+
+
+def test_recommend_requires_usable_text(authed, mock_rec):
+    paper = _create(authed, title="The")     # only stopwords, no abstract
+    res = authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    assert res.status_code == 422
+    assert "abstract" in res.json()["detail"]
+
+
+def test_recommend_reports_provider_failures_honestly(authed, monkeypatch):
+    paper = _create(authed, abstract=ABSTRACT_ML)
+
+    def boom(q, limit=10):
+        raise source_base.SourceError("provider returned HTTP 503")
+
+    monkeypatch.setattr(doaj, "search_journals", boom)
+    monkeypatch.setattr(openalex, "search_sources", boom)
+    r = authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={}).json()
+    assert r["candidates"] == []
+    assert r["errors"]["doaj"] == "provider returned HTTP 503"
+    assert r["errors"]["openalex"] == "provider returned HTTP 503"
+    # the failed run is still stored as an honest record
+    stored = authed.get(f"/api/papers/{paper['id']}/recommendations").json()
+    assert stored["recommendation"]["errors"] == r["errors"]
+
+
+def test_recommend_survives_one_provider_down(authed, monkeypatch):
+    paper = _create(authed, abstract=ABSTRACT_ML)
+
+    def boom(q, limit=10):
+        raise source_base.SourceError("provider returned HTTP 500")
+
+    monkeypatch.setattr(doaj, "search_journals", boom)
+    monkeypatch.setattr(openalex, "search_sources",
+                        lambda q, limit=10: [dict(s) for s in OPENALEX_SOURCES])
+    r = authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={}).json()
+    assert r["errors"]["doaj"] == "provider returned HTTP 500"
+    assert "openalex" not in r["errors"]
+    assert len(r["candidates"]) == 2
+    assert all(c["source"] == "openalex" for c in r["candidates"])
+
+
+def test_recommendations_cascade_with_paper_delete(authed, mock_rec):
+    paper = _create(authed, abstract=ABSTRACT_ML)
+    authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    authed.delete(f"/api/papers/{paper['id']}")
+    con = db.connect()
+    try:
+        count = con.execute("SELECT COUNT(*) FROM journal_recommendations").fetchone()[0]
+    finally:
+        con.close()
+    assert count == 0

@@ -83,7 +83,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.5.0)
+## 6. What works in this build (v0.6.0)
 
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
@@ -100,6 +100,13 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - **Researcher Portfolio**: presentation-ready page (identity, ORCID, stat tiles,
   publications with DOI links, honest "Data unavailable" citations until
   verified, print/PDF export).
+- **Journal Finder (Phase 3)**: pick a paper (title/abstract/keywords + optional
+  pasted text) and get candidate journals from DOAJ + OpenAlex — real
+  publisher/license/APC/review facts and OpenAlex works/citations/h-index with
+  source + retrieval date, filters for license/APC-free/DOAJ-listed, and an
+  explicitly honest keyword-overlap score (an estimate, **not** an acceptance
+  prediction). Local stdlib phrase analysis; only the two derived search
+  phrases leave the machine. One stored run per paper (~$0.002 OpenAlex/run).
   See `PROJECT_STATUS.md` for the phase tracker.
 - Stdlib dashboard: runs, events, metrics, module registry (with "Open" links).
 - SQLite persistence: `projects`, `task_runs` (with task names), `events`, `metrics_daily`.

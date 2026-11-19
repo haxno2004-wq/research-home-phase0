@@ -235,6 +235,17 @@ table.data tr:last-child td{border-bottom:0}
 .src-label{display:flex;align-items:center;gap:8px;margin:0 0 4px;flex-wrap:wrap}
 .src-label .badge{font-size:11px}
 
+/* ---------- journal finder (Phase 3 part 2) ---------- */
+.j-card .j-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.j-card .j-head b{font-size:15px}
+.j-card .j-head .badge{font-size:11px}
+.j-score{display:flex;align-items:center;gap:10px;margin:6px 0}
+.score-bar{flex:0 0 160px;height:8px;border-radius:999px;background:var(--line);
+  overflow:hidden}
+.score-bar span{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--brand),var(--accent))}
+.j-card .meta-grid{margin-top:10px}
+
 /* ---------- print / PDF export (portfolio) ---------- */
 @media print{
   .sidebar,.topbar,.demo-banner,.toast-host,.no-print,#menuBtn{display:none !important}
