@@ -1,7 +1,8 @@
 # Research Hub — 30-Day Public Beta Plan
 
-**Version:** 1.1 · **Written:** 2026-11-19 · **Status:** approved — invite-only
-beta on a free-tier VPS (decisions recorded in §7)
+**Version:** 1.2 · **Written:** 2026-11-19 · **Status:** approved — invite-only
+beta on a free-tier VPS, focused UI refresh, ORCID import now / login post-beta
+(decisions recorded in §7)
 
 **Target:** invite-only public beta on **2026-12-15** (27 days), with a
 hard buffer to **2026-12-18**. Open self-signup is a post-beta milestone, not
@@ -27,19 +28,22 @@ their data — on HTTPS, with daily backups and a restore drill completed.
 
 **Scope cuts that make 27 days realistic:**
 
-| Deferred | Why |
+| Deferred / rejected | Why |
 |---|---|
 | Phase 8 (income/trading/content/products modules) | unrelated to Research Hub launch |
 | Open self-signup + email verification | needs email infrastructure, abuse controls, more legal review |
 | Organizations / team workspaces / billing | personal workspaces are enough for a 5–20 researcher beta |
 | AI-generated literature claims / embeddings | lexical + evidence-linked only; no fabricated synthesis |
+| **AI "humanizer" / detector evasion** | **rejected:** rewriting AI text to appear human-written misrepresents authorship, conflicts with journal AI-disclosure policies, and breaks the no-fake-content rule. Replaced by authorship/AI-use disclosure + a writing-quality report. |
+| Web of Science API | paid Clarivate entitlement; use ORCID public API + Crossref + OpenAlex |
+| Institutional SSO (eduGAIN/Shibboleth) | requires federation agreements; beta uses invite + email, ORCID login post-beta |
+| Web-scale plagiarism corpus | paid/licensed (Turnitin/iThenticate); originality check is local-library only |
 | Journal auto-submission | legally and operationally unsafe; manual approval stays |
 | Multi-node scaling | single instance + SQLite handles the beta cohort |
 | Mobile apps | responsive web already exists |
 
-Assumption: **3–4 focused hours/day**. At 1–2 h/day, cut Phase 5 to a basic
-comparison view and delay beta by ~1 week. At 6+ h/day, pull deployment
-forward.
+Assumption: **3–4 focused hours/day**. At 1–2 h/day, cut the writing-quality
+report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 
 ---
 
@@ -47,24 +51,40 @@ forward.
 
 | Phase | Dates | Days | Scope | Exit gate |
 |---|---|---|---|---|
-| **4** Literature survey + extraction | Nov 19–23 | 5 | Text extraction (DOCX/TXT via stdlib, PDF via pure-Python `pypdf` if installable), source-linked discovery, saved survey library, comparison matrix, evidence-linked notes/drafts | Upload → extract → search → save → matrix works offline-first; tests + one live smoke |
-| **5** Similarity analysis | Nov 24–26 | 3 | Local shingle/Jaccard + token cosine between paper and selected documents; matched passages; honest "similarity estimate, not plagiarism" | No document bytes leave the machine; results reproducible; tests |
-| **6** Submission workspace | Nov 27–29 | 3 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history | No invented facts; approval recorded with actor + timestamp; tests |
-| **7** Multi-user + security | Nov 30–Dec 4 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
-| **9a** Deployment + hardening | Dec 5–7 | 3 | Linux host, TLS, systemd, secrets, backups + restore drill, logging/monitoring, security headers, privacy/ToS drafts, staging smoke | Restore from backup verified; 0 critical/high security findings; staging stable |
-| **Beta onboarding** | Dec 8–10 | 3 | 3–5 friendly researchers, onboarding guide, feedback form, fix P1s | ≥3 users complete a real workflow; no P1 open |
-| **Buffer / hypercare** | Dec 11–14 | 4 | Bug fixes only, no new features; launch review | Launch checklist signed off |
-| **Launch** | **Dec 15** | 1 | Public URL, invite links sent, monitoring on | Rollback rehearsed |
+| **4a** UI refresh + merged navigation | Nov 19–22 | 4 | Scholarly visual refresh (typography, restrained palette, ORCID/institution identity), sign-in page (invite/email; ORCID import visible), merge **Papers + Submissions** into one workspace, merge **Literature + Similarity + Originality** into one section | Navigation reduced; no fake/non-working auth buttons; tests + browser smoke |
+| **4b** Literature & Integrity | Nov 23–28 | 6 | Text extraction, source-linked discovery, saved survey library, comparison matrix, local similarity with matched passages, local originality check + authorship/AI-use declaration | Upload → extract → search → matrix → compare works; documents never leave the machine; tests + one live smoke |
+| **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored |
+| **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
+| **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
+| **9a** Deployment + hardening | Dec 8–10 | 3 | Free-tier Linux VPS, TLS, systemd, secrets, backups + restore drill, logging/monitoring, security headers, privacy/ToS drafts, staging smoke | Restore from backup verified; 0 critical/high security findings; staging stable |
+| **Beta onboarding** | Dec 11–12 | 2 | 3–5 friendly researchers, onboarding guide, feedback form, fix P1s | ≥3 users complete a real workflow; no P1 open |
+| **Buffer / launch** | Dec 13–15 | 3 | Bug fixes only, no new features; launch review; **launch Dec 15** | Rollback rehearsed; launch checklist signed off |
 | Hypercare | Dec 16–18 | 3 | Daily triage, backups checked, fixes | Stable 3-day window |
 
 Phase 8 stays deferred; Phase 9's full commercial work (billing, DPA,
-pen-testing) continues after beta.
+pen-testing) continues after beta. The hard cap is **Dec 19** (30 days); any
+slip beyond Dec 15 uses the Dec 16–18 hypercare window, then cuts scope rather
+than quality.
 
 ---
 
 ## 2. Phase acceptance criteria (the part models must not drift from)
 
-### Phase 4 — Literature survey
+### Phase 4a — UI refresh + merged navigation
+- Focused scholarly refresh: academic typography, restrained palette, dense
+  metadata tables, ORCID iD/institution identity, clear source badges. Inspired
+  by research-platform conventions — **no copied logos, trade dress or text**.
+- Sign-in page offers only working paths: invite code + email/password; ORCID
+  import is exposed after sign-in. **Do not render institutional-SSO or ORCID
+  login buttons until they actually work.**
+- Merge **Papers + Submissions** into one workspace; keep the one-paper-to-many-
+  submissions data model intact.
+- Merge **Literature Survey + Similarity** into one "Literature & Integrity"
+  section with tabs: Discover, Library, Compare, Originality, Drafts.
+- Tests: routing/nav, sign-in, merge views render with empty data, no console
+  errors; browser smoke once.
+
+### Phase 4b — Literature & Integrity
 - Extract text locally from **DOCX/TXT/MD** with stdlib (`zipfile` + XML);
   **PDF** via `pypdf` only if it installs cleanly on this machine — otherwise
   show "PDF extraction unavailable" and accept pasted text (never fake it).
@@ -74,26 +94,36 @@ pen-testing) continues after beta.
   retrieval date; dedupe by DOI/title.
 - Comparison matrix columns are user-editable; missing values show
   "not available" — never auto-filled guesses.
-- Gap analysis = user-authored notes attached to evidence; drafts can insert
-  citations **only from the saved library**; unresolved citations render as an
-  explicit placeholder.
+- Local similarity: shingle/Jaccard + token cosine against library documents;
+  show overall estimate + matched passages with offsets; deterministic, no
+  external calls.
+- Originality check is **local-library only**; label: "similarity estimate —
+  not a plagiarism determination; compares only documents you uploaded".
+- **Authorship/AI-use declaration:** checkbox + timestamp + statement stored in
+  the submission pack; generates a journal-style AI-use disclosure. It is an
+  attestation, **not** automated detection and **not** a humanizer.
+- Writing-quality report (deterministic): sentence length, passive-voice
+  indicators, readability estimate, citation completeness — suggestions only,
+  no automatic rewriting.
 - Tests: extraction fixtures, mocked search, cache hit/miss, citation insert,
+  similarity edge cases (identical = 100%, disjoint = 0%), declaration audit,
   access control.
 
-### Phase 5 — Similarity
-- Compare one paper against one or more library documents; show overall
-  estimate + matched passages with offsets; deterministic, local, no external
-  calls.
-- Label: "similarity estimate — not a plagiarism determination; compares only
-  documents you uploaded".
-- Tests: identical text = 100%, disjoint text = 0%, deterministic repeat runs,
-  no network calls.
+### Phase 5 — ORCID portfolio import
+- Look up a public ORCID record by iD via the ORCID public API; import works
+  (title, year, venue, DOI) with explicit user consent.
+- Store ORCID iD + source + retrieval date; display "imported from ORCID".
+- No OAuth tokens stored; ORCID **login** stays post-beta. Failures show
+  "unavailable" — never placeholder publications.
+- Tests: mocked ORCID response, dedupe with existing papers, consent required,
+  honest failure path.
 
-### Phase 6 — Submission workspace
+### Phase 6 — Submission workspace (inside Papers & Submissions)
 - Checklist items derive from stored journal facts (APC, license, review time,
   DOAJ link) + user tasks; unknowns stay "unknown".
 - Cover letter template fills only stored metadata (title, authors,
-  affiliation, journal name); no invented claims.
+  affiliation, journal name); no invented claims. AI-use declaration is
+  included only when the author selected it.
 - Workflow: draft → approved → submitted (manual), with actor + timestamp in
   history; export pack as text/PDF-print.
 - Tests: template has no fabricated fields, approval audit, status transitions.
@@ -260,6 +290,21 @@ testers. Never auto-register it — you create it.
 3. **Domain:** to be decided — custom domain recommended (~₹800–1,200/year);
    a free subdomain is acceptable only for the 3–5-tester smoke phase.
 4. **Time budget:** plan assumes ~3–4 focused hours/day.
+5. **UI direction — APPROVED: focused scholarly refresh**, not a full redesign
+   and not a clone of ResearchGate/WoS/ORCID. Merge Papers+Submissions and
+   Literature+Similarity+Originality in the navigation.
+6. **ORCID — APPROVED: public profile import now; OAuth login post-beta.**
+   Import works by ORCID iD with user consent; no OAuth tokens stored.
+7. **Originality checker — APPROVED: uploaded-library-only.** No web-scale
+   plagiarism corpus (paid/licensed) and no claim of global plagiarism detection.
+8. **"Human written" — REJECTED as a humanizer/detector-evasion feature.**
+   Rewriting AI text to appear human-written misrepresents authorship and
+   conflicts with journal AI-disclosure policies. Proposed substitute (pending
+   confirmation): authorship/AI-use declaration (attestation, timestamped) +
+   deterministic writing-quality report (readability, sentence length,
+   passive-voice indicators). No automatic rewriting in the beta.
+9. **Web of Science — NOT AVAILABLE FREE.** Clarivate API requires an
+   institutional entitlement; ORCID + Crossref + OpenAlex are used instead.
 
 ### Owner action items (HAXNO)
 
@@ -277,7 +322,7 @@ nightly backups on the single VPS is the approved beta architecture.
 
 ## 8. Definition of done for the whole project (beta)
 
-- All Phase 4–7 acceptance tests green; no known P1 bugs.
+- All Phase 4a–7 acceptance tests green; no known P1 bugs.
 - HTTPS public URL; login rate-limited; Secure/HttpOnly/SameSite cookie; CSRF
   tokens; security headers.
 - Cross-user isolation proven by tests; admin invite/reset works.

@@ -10,12 +10,13 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 1 | Research Hub foundation: architecture, navigation, dashboard, papers + lifecycle tracking, submission board | ✅ Done |
 | 2 | Auth foundation, user profiles, document library (upload/validation/versions) | ✅ Done |
 | 3 | Journal intelligence: source adapters (Crossref/OpenAlex/DOAJ), paper DOI verification + references, researcher portfolio, **journal recommendation engine** | ✅ Done |
-| 4 | Literature survey workspace: discovery, comparison matrix, gap analysis, source-linked drafts | ⬜ Next |
-| 5 | Similarity analysis: local document comparison + honest reporting | ⬜ Planned |
-| 6 | Submission workspace: checklists, cover letters, approval workflow | ⬜ Planned (tracking board already live) |
-| 7 | Multi-tenant orgs/industry workspaces, roles, analytics | ⬜ Planned |
-| 8 | Other Command Center projects (income, paper-trading, content, products) | ⬜ Foundation exists |
-| 9 | Testing/commercial prep: security, performance, deployment | ⬜ Planned |
+| 4a | UI refresh + merged navigation: scholarly visual language, sign-in, Papers+Submissions, Literature+Integrity | ⬜ Next (Nov 19–22) |
+| 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ⬜ Planned (Nov 23–28) |
+| 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Planned (Nov 29–30) |
+| 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
+| 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
+| 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
+| 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
 
 ## Working now (all verified by tests + live smoke + browser)
 
@@ -91,21 +92,24 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 **Launch plan (authoritative for the next 30 days):**
 `docs/06_launch_plan_30_days.md` — target invite-only public beta on
-**2026-12-15**, buffer to 2026-12-18. Decisions approved 2026-11-19:
-**invite-only accounts** and **free-tier Linux VPS** (fallback: paid small
-VPS). Owner action items: start the free-tier VPS account by Nov 23, domain by
-Nov 30, free OpenAlex key before >5 active testers. Phase 8 is deferred; scope
-cuts and acceptance gates are listed there. Beta cost: domain only if the
-free-tier VPS holds, otherwise ~₹500/month. No separate database server is
-needed — SQLite + WAL + nightly backups is sufficient for 5–50 invited
-researchers; PostgreSQL is only for multi-instance hosts or PaaS with
-ephemeral disk.
+**2026-12-15**, hard cap 2026-12-19. Decisions approved 2026-11-19:
+**invite-only accounts**, **free-tier Linux VPS** (fallback: paid small VPS),
+**focused UI refresh**, **ORCID public import now / OAuth login post-beta**,
+**originality check against uploaded library only**, **no AI humanizer**
+(rejected; proposed replacement: authorship/AI-use declaration +
+deterministic writing-quality report). Owner action items: start the free-tier VPS account by Nov 23, domain
+by Nov 30, free OpenAlex key before >5 active testers. Phase 8 is deferred.
+Beta cost: domain only if the free-tier VPS holds, otherwise ~₹500/month. No
+separate database server is needed — SQLite + WAL + nightly backups is
+sufficient for 5–50 invited researchers; PostgreSQL is only for multi-instance
+hosts or PaaS with ephemeral disk.
 
-**Phase 4 — Literature survey workspace**: discovery with source-linked
-results, comparison matrix, gap analysis, source-linked drafts (honest
-placeholders until each is real), and PDF/DOCX text extraction (pure-Python)
-to feed the finder and future similarity analysis. A local search cache and
-per-user quotas land in this phase to protect external API budgets.
+**Phase 4a (Nov 19–22) — UI refresh + merged navigation**: scholarly visual
+refresh, working sign-in paths only, merge Papers+Submissions, merge
+Literature+Similarity+Originality into "Literature & Integrity". Then **Phase
+4b (Nov 23–28)**: source-linked discovery, comparison matrix, local similarity
+and originality check, authorship/AI-use declaration, plus PDF/DOCX extraction
+and a local search cache/per-user quotas to protect external API budgets.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

@@ -39,6 +39,24 @@ Honest current state — do not claim production compliance until Phase 9 review
   queries and retrieval date; re-running replaces it, and it is deleted with
   the paper.
 
+## Research-integrity policy (product rule)
+
+- **No AI "humanizer" / detector evasion.** The product will not rewrite
+  AI-generated text to make it appear human-written or to defeat AI detectors.
+  Doing so misrepresents authorship and conflicts with journal AI-disclosure
+  policies.
+- **AI assistance must be disclosed.** Authors can record an authorship/AI-use
+  declaration (statement + timestamp) and generate a journal-style disclosure.
+  This is an attestation, not automated verification and not a guarantee.
+- **Similarity is not a plagiarism verdict.** The originality check compares
+  only documents the user uploaded, states its coverage limits, and never
+  claims web-scale or global plagiarism detection.
+- **No fabricated research data.** Papers, metrics, citations, journal facts and
+  imported profiles are either sourced (with retrieval date) or labelled
+  unavailable/demo. ORCID import uses public records with explicit consent.
+- **Web of Science** is not integrated without an institutional licence; the
+  free sources are ORCID, Crossref and OpenAlex.
+
 ## Known gaps (must close before any external exposure)
 
 | Gap | Plan |
