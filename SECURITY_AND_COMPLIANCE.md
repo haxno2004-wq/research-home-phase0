@@ -8,8 +8,10 @@ Honest current state — do not claim production compliance until Phase 9 review
   administrator; passwords hashed with stdlib scrypt (random salt, constant-time
   verification); sessions are opaque tokens stored only as SHA-256 digests;
   HttpOnly + SameSite=Lax cookie; 7-day expiry; logout revokes; password change
-  revokes other sessions; expired sessions are purged on login. Every /api
-  endpoint except the auth endpoints requires a valid session (401 otherwise).
+  revokes other sessions; expired sessions are purged on login. Login accepts
+  username or email (case-insensitive email match); **no outbound email is
+  sent** and no ORCID OAuth tokens are stored. Every /api endpoint except the
+  auth endpoints requires a valid session (401 otherwise).
 - **Authenticated actor on every record**: paper events store the signed-in
   username; the client cannot forge attribution.
 - **Document upload hardening (Phase 2)**: extension whitelist

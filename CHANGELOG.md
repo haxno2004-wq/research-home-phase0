@@ -1,5 +1,47 @@
 # CHANGELOG
 
+## v0.7.0 — 2026-11-19 — Scholarly UI + merged workspaces (Phase 4a)
+
+### Added
+- **Scholarly visual refresh**: warm-paper palette, serif headings, restrained
+  deep-teal/brick accents, denser metadata tables, updated brand mark. The
+  generic SaaS look is gone; the UI now reads like a research workspace.
+- **Split sign-in page**: invite-only framing, research value proposition,
+  privacy note, and a single honest form. The form accepts **username or
+  email** (case-insensitive email match); no non-working ORCID/institution
+  buttons are shown.
+- **Merged Papers & Submissions workspace**: one navigation entry and one page
+  with tabs for *Manuscripts* and *Submission board*. The data model still
+  keeps one paper → many submission attempts.
+- **Merged Literature & Integrity section**: tabs for Discover, Library,
+  Compare, Originality and Drafts, replacing the separate Literature and
+  Similarity placeholders. Phase 4b will fill these with real functionality.
+- **ORCID identity badge** on the portfolio; the ORCID iD is still stored as
+  entered. Public ORCID profile import is Phase 5.
+- **Research-integrity policy** documented and surfaced in the UI: no AI
+  humanizer/detector evasion; local-library originality only; authorship/AI-use
+  declaration + deterministic writing-quality report instead.
+
+### Changed
+- Sign-in error text now says "Incorrect username/email or password".
+- Dashboard/portfolio/nav links point at the merged workspaces; old
+  `#/submissions` and `#/similarity` hashes remain aliases.
+- Settings notes that ORCID profile import arrives in Phase 5.
+
+### Tests
+- 60 passing (58 → 60): email-based login and merged shell navigation.
+- Live browser smoke: merged Papers/Submissions tabs, Literature & Integrity
+  tabs, alias routes, portfolio/documents/journal finder/settings, zero
+  console errors. Auth screen visually verified.
+
+### Limitations
+- Literature & Integrity tabs are **honest Phase 4b placeholders** — no search
+  or similarity results are generated yet.
+- ORCID **login** is post-beta; only the identity badge/profile field exists
+  now. Import arrives in Phase 5.
+- No AI rewriting/humanizer. Originality is local-library only and clearly
+  labelled as an estimate, not a plagiarism verdict.
+
 ## v0.6.0 — 2026-11-19 — Journal Recommendation Engine (Phase 3, part 2)
 
 ### Added

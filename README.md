@@ -83,7 +83,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.6.0)
+## 6. What works in this build (v0.7.0)
 
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
@@ -92,6 +92,11 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   tracking across 16 stages, submission kanban board, dashboard with deadlines +
   activity, paper status history with timestamps, demo-data system
   (`DEMO DATA — NOT REAL`), professional UI with light/dark themes.
+- **Scholarly UI + merged workspaces (Phase 4a)**: warm-paper/serif design,
+  split sign-in page (username or email), **Papers & Submissions** in one
+  workspace (manuscripts + submission board), and **Literature & Integrity**
+  as one section (Discover/Library/Compare/Originality/Drafts — honest
+  placeholders until Phase 4b). ORCID identity badge on the portfolio.
 - **Verified sources (Phase 3)**: one-click paper verification against Crossref +
   OpenAlex (+ DOAJ journal check) — stores the official record and indexed
   reference list with source + retrieval date; failures are reported honestly,

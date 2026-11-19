@@ -116,6 +116,20 @@ def get_user_by_username(username: str):
         con.close()
 
 
+def get_user_by_login(identifier: str):
+    """Accept either a username or a non-empty email (case-insensitive)."""
+    ident = (identifier or "").strip()
+    con = connect()
+    try:
+        row = con.execute(
+            "SELECT * FROM users WHERE username = ? "
+            "OR (email <> '' AND lower(email) = lower(?))",
+            (ident, ident)).fetchone()
+        return dict(row) if row else None
+    finally:
+        con.close()
+
+
 def public_user(user) -> dict | None:
     if not user:
         return None

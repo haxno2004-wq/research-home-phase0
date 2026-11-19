@@ -26,7 +26,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.2.0")
+app = FastAPI(title="HAXNO Research Hub", version="0.7.0")
 db.init_db()
 
 
@@ -176,9 +176,9 @@ def auth_setup(body: SetupIn, response: Response):
 
 @app.post("/api/auth/login")
 def auth_login(body: LoginIn, response: Response):
-    user = auth.get_user_by_username(body.username)
+    user = auth.get_user_by_login(body.username)
     if not user or not auth.verify_password(body.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Incorrect username or password")
+        raise HTTPException(status_code=401, detail="Incorrect username/email or password")
     auth.purge_expired()
     token, _ = auth.create_session(user["id"])
     _set_session_cookie(response, token)

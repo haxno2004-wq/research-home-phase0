@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.6.0 · 2026-11-19
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.7.0 · 2026-11-19
 
 ## Phase tracker
 
@@ -10,8 +10,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 1 | Research Hub foundation: architecture, navigation, dashboard, papers + lifecycle tracking, submission board | ✅ Done |
 | 2 | Auth foundation, user profiles, document library (upload/validation/versions) | ✅ Done |
 | 3 | Journal intelligence: source adapters (Crossref/OpenAlex/DOAJ), paper DOI verification + references, researcher portfolio, **journal recommendation engine** | ✅ Done |
-| 4a | UI refresh + merged navigation: scholarly visual language, sign-in, Papers+Submissions, Literature+Integrity | ⬜ Next (Nov 19–22) |
-| 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ⬜ Planned (Nov 23–28) |
+| 4a | UI refresh + merged navigation: scholarly visual language, sign-in, Papers+Submissions, Literature+Integrity | ✅ Done (2026-11-19) |
+| 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ⬜ Next (Nov 23–28) |
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Planned (Nov 29–30) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
@@ -20,6 +20,13 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 ## Working now (all verified by tests + live smoke + browser)
 
+- **Scholarly UI refresh + merged workspaces (Phase 4a)**: warm-paper/serif
+  design, split sign-in page, **Papers & Submissions** in one workspace
+  (manuscripts tab + submission-board tab), and **Literature & Integrity** in
+  one section (Discover/Library/Compare/Originality/Drafts). `#/submissions`
+  and `#/similarity` remain aliases. Sign-in accepts **username or email**
+  (case-insensitive email). ORCID identity badge on the portfolio.
+  Literature/Integrity tabs are honest Phase 4b placeholders — no fake results.
 - **Journal Finder (Phase 3)**: candidate journals from DOAJ (CC0 open-access
   metadata) and OpenAlex, matched to a paper's title/abstract/keywords via
   local two-word-phrase search + keyword-overlap scoring. Cards show real
@@ -44,6 +51,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   administrator account; password hashing with stdlib scrypt (salted);
   opaque session tokens stored as SHA-256 digests; HttpOnly + SameSite=Lax
   cookie; 7-day expiry; logout; password change revokes other sessions.
+  Sign-in accepts username or email (case-insensitive); no email sending or
+  ORCID OAuth yet.
 - **Document library (Phase 2)**: upload PDF/DOCX/DOC/TXT/MD/TEX/CSV/BIB/RTF/ZIP
   with extension whitelist + magic-byte sniffing + 25 MB cap; duplicate-content
   rejection (sha256); folders, tags, type, search/filter facets; version history
@@ -84,7 +93,9 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    no semantic models, no AI; scores are estimates, not acceptance odds.
 8. Reference lists reflect OpenAlex indexing only; unindexed cited works are
    labelled "not indexed" (an absent entry is not evidence of an error).
-9. Literature Survey / Similarity pages remain explicit placeholders.
+9. **Literature & Integrity** tabs are explicit Phase 4b placeholders; ORCID
+   profile import arrives in Phase 5. No AI humanizer by policy — originality
+   is local-library only, never a plagiarism verdict.
 10. `year` field clearing (setting to null via edit) is not supported in the
     paper edit form; kanban uses buttons/click (no drag-and-drop yet).
 
@@ -104,12 +115,15 @@ separate database server is needed — SQLite + WAL + nightly backups is
 sufficient for 5–50 invited researchers; PostgreSQL is only for multi-instance
 hosts or PaaS with ephemeral disk.
 
-**Phase 4a (Nov 19–22) — UI refresh + merged navigation**: scholarly visual
-refresh, working sign-in paths only, merge Papers+Submissions, merge
-Literature+Similarity+Originality into "Literature & Integrity". Then **Phase
-4b (Nov 23–28)**: source-linked discovery, comparison matrix, local similarity
-and originality check, authorship/AI-use declaration, plus PDF/DOCX extraction
-and a local search cache/per-user quotas to protect external API budgets.
+**Phase 4a — UI refresh + merged navigation: ✅ Done (v0.7.0, 2026-11-19).**
+Scholarly visual refresh, working sign-in paths only, Papers+Submissions merged,
+Literature+Similarity+Originality merged into "Literature & Integrity", email
+login, 60 tests passing.
+
+**Next — Phase 4b (Nov 23–28)**: source-linked discovery, comparison matrix,
+local similarity and originality check, authorship/AI-use declaration, plus
+PDF/DOCX extraction and a local search cache/per-user quotas to protect
+external API budgets.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

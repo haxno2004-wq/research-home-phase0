@@ -15,7 +15,8 @@
 research_hub/
   app.py        FastAPI app: UI shell + /api/* JSON endpoints (session-protected);
                 shell injects mtime-based asset versions (cache-busting)
-  auth.py       scrypt password hashing, opaque sessions (Phase 2)
+  auth.py       scrypt password hashing, opaque sessions, username-or-email login
+                (Phase 2/4a)
   db.py         research domain storage (separate SQLite file)
   documents.py  document library domain layer + version history (Phase 2)
   storage.py    validated file storage outside web root (Phase 2)
@@ -25,9 +26,11 @@ research_hub/
                 DOI cleaning, honest identification), crossref.py, openalex.py,
                 doaj.py — independent modules, one contract
   static/
-    index.html  SPA shell (sidebar, topbar, hash router, auth screen)
-    style.css   original design system (light/dark, responsive, print rules)
-    app.js      views, forms, kanban, timeline, portfolio, verification,
+    index.html  SPA shell (merged sidebar nav, topbar, hash router, auth screen)
+    style.css   scholarly design system (warm paper, serif headings, light/dark,
+                responsive, print rules)
+    app.js      merged Papers & Submissions workspace, Literature & Integrity
+                shell, forms, kanban, timeline, portfolio, verification,
                 journal finder, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
                        document_versions, paper_sources, paper_references,

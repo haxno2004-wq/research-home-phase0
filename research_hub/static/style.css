@@ -4,18 +4,18 @@
    no frameworks, no decorative animation. */
 
 :root{
-  --bg:#f4f7fb; --panel:#ffffff; --ink:#16202e; --muted:#5d6d80; --line:#e2e8f1;
-  --brand:#1d4ed8; --brand-soft:#e8effd; --accent:#0e9f8a;
-  --ok:#15803d; --ok-soft:#e3f5e9; --bad:#b91c1c; --bad-soft:#fde8e8;
-  --warn:#92600a; --warn-soft:#fdf1d7; --info-soft:#e3edfb; --violet:#6d28d9;
-  --shadow:0 1px 2px rgba(16,24,40,.05),0 10px 30px rgba(16,24,40,.07);
-  --radius:12px;
+  --bg:#f5f2ea; --panel:#fffdf8; --ink:#1b2430; --muted:#5e6b76; --line:#ddd8cc;
+  --brand:#145c5c; --brand-soft:#e4efec; --accent:#a3542a;
+  --ok:#22633f; --ok-soft:#e5f2e9; --bad:#a12d2d; --bad-soft:#f8e6e2;
+  --warn:#8a5a12; --warn-soft:#f6edd9; --info-soft:#e7eef0; --violet:#5b4b8a;
+  --shadow:0 1px 2px rgba(27,36,48,.05),0 8px 24px rgba(27,36,48,.06);
+  --radius:10px;
 }
 [data-theme="dark"]{
-  --bg:#0c131f; --panel:#121c2c; --ink:#e7eef8; --muted:#94a5bc; --line:#24344c;
-  --brand:#5b8bf7; --brand-soft:#182a4a; --accent:#2ec4ae;
-  --ok:#4ade80; --ok-soft:#12301c; --bad:#f87171; --bad-soft:#3a1414;
-  --warn:#fbbf24; --warn-soft:#33260c; --info-soft:#16294a; --violet:#a78bfa;
+  --bg:#11161b; --panel:#171e25; --ink:#e9e4d8; --muted:#a3aeb7; --line:#2b353d;
+  --brand:#5fb3a1; --brand-soft:#1a2f2c; --accent:#d08a5a;
+  --ok:#6fcf97; --ok-soft:#13291d; --bad:#f08a7e; --bad-soft:#331716;
+  --warn:#e0b15e; --warn-soft:#2f2615; --info-soft:#1a2a2d; --violet:#b4a4e0;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
 }
 
@@ -24,17 +24,22 @@ html{scroll-behavior:smooth}
 body{margin:0;font:15px/1.55 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;
   background:var(--bg);color:var(--ink)}
 a{color:var(--brand)}
-h1,h2,h3{margin:0 0 6px;line-height:1.25}
-h1{font-size:20px}h2{font-size:22px}
+h1,h2,h3{margin:0 0 6px;line-height:1.25;
+  font-family:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+  letter-spacing:-.01em}
+h1{font-size:20px}h2{font-size:23px}h3{font-size:18px}
 p{margin:6px 0}
 .muted{color:var(--muted)} .small{font-size:13px}
 .hidden{display:none !important}
+.eyebrow{font-family:"Segoe UI",system-ui,sans-serif;font-size:11.5px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.eyebrow.light{color:#a9c6c0}
 
 /* ---------- layout ---------- */
 .app{display:flex;min-height:100vh}
 .sidebar{width:250px;position:fixed;inset:0 auto 0 0;z-index:60;display:flex;
   flex-direction:column;gap:14px;padding:18px 14px;
-  background:linear-gradient(180deg,#0f1b30,#0c1524);color:#dbe6f5}
+  background:#12202a;color:#e7e2d6;border-right:1px solid #26343d}
 .main{margin-left:250px;flex:1;display:flex;flex-direction:column;min-width:0}
 .view{padding:22px 28px 60px;max-width:1200px;width:100%;margin:0 auto}
 @media(max-width:940px){
@@ -49,10 +54,10 @@ p{margin:6px 0}
 .brand-mark{width:30px;height:30px;border-radius:7px;flex:none}
 .brand-text{display:flex;flex-direction:column;line-height:1.15}
 .brand-text b{font-size:16px;letter-spacing:.4px;color:#fff}
-.brand-text span{font-size:12px;color:#9db1cc}
+.brand-text span{font-size:12px;color:#a9b8b4}
 .sidebar nav{display:flex;flex-direction:column;gap:4px}
 .sidebar nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;
-  border-radius:10px;color:#c7d5e8;text-decoration:none;font-weight:600;font-size:14px}
+  border-radius:8px;color:#c9d3ce;text-decoration:none;font-weight:600;font-size:14px}
 .sidebar nav a:hover{background:rgba(255,255,255,.07);color:#fff}
 .sidebar nav a.active{background:var(--brand);color:#fff}
 .phase-badge{margin-left:auto;font-size:10.5px;font-weight:700;padding:2px 7px;
@@ -102,6 +107,16 @@ p{margin:6px 0}
 .empty{color:var(--muted);font-size:14px}
 .loading{color:var(--muted);padding:30px;text-align:center}
 .error-box{border-left:4px solid var(--bad)}
+
+/* ---------- merged workspace tabs ---------- */
+.section-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);
+  margin:18px 0 2px;flex-wrap:wrap}
+.section-tabs a{padding:9px 14px;border-bottom:2px solid transparent;
+  color:var(--muted);font-weight:600;text-decoration:none;font-size:14px}
+.section-tabs a:hover{color:var(--brand)}
+.section-tabs a.active{color:var(--brand);border-bottom-color:var(--brand)}
+.board-note{padding:10px 2px 0}
+.board-note p{margin:0}
 
 /* ---------- buttons / forms ---------- */
 .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:9px;
@@ -206,16 +221,40 @@ table.data tr:last-child td{border-bottom:0}
 .empty-state ul{text-align:left;max-width:520px;margin:12px auto;display:inline-block}
 .notes-doc{max-width:640px;margin:6px auto 0;text-align:left}
 
-/* ---------- auth (Phase 2) ---------- */
+/* ---------- auth (scholarly split layout) ---------- */
 .auth-wrap{position:fixed;inset:0;z-index:300;display:flex;align-items:center;
-  justify-content:center;background:var(--bg);padding:20px}
-.auth-card{width:420px;max-width:100%;background:var(--panel);
-  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:28px}
-.auth-brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.auth-brand .brand-text b{color:var(--ink)}
-.auth-brand .brand-text span{color:var(--muted)}
-.auth-card h2{margin:10px 0 2px}
+  justify-content:center;background:var(--bg);padding:24px}
+.auth-card{width:960px;max-width:100%;display:grid;grid-template-columns:1.05fr .95fr;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);overflow:hidden;max-height:calc(100vh - 48px);
+  overflow-y:auto}
+.auth-aside{background:#12202a;color:#e7e2d6;padding:38px 34px;
+  display:flex;flex-direction:column;gap:10px}
+.auth-aside h1{font-size:30px;color:#fff;margin:8px 0 4px;line-height:1.15}
+.auth-lead{color:#c9d3ce;font-size:14.5px;line-height:1.6}
+.auth-points{list-style:none;margin:10px 0;padding:0;display:flex;
+  flex-direction:column;gap:9px}
+.auth-points li{font-size:13.5px;color:#d7ded9;padding-left:18px;position:relative}
+.auth-points li:before{content:"";position:absolute;left:0;top:7px;width:7px;
+  height:7px;border-radius:50%;background:var(--accent)}
+.auth-points b{color:#fff}
+.auth-aside-foot{margin-top:auto;color:#a9b8b4;font-size:12.5px;
+  border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
+.auth-panel{padding:36px 34px;display:flex;flex-direction:column;justify-content:center}
+.auth-brand{display:flex;align-items:center;gap:10px}
+.auth-brand .brand-text b{color:#fff}
+.auth-brand .brand-text span{color:#a9b8b4}
+.auth-card h2{margin:4px 0 2px;font-size:25px}
+.auth-form-head{margin-bottom:6px}
+.auth-foot{color:var(--muted);font-size:12px;line-height:1.5;margin-top:18px;
+  border-top:1px solid var(--line);padding-top:12px}
 .auth-err{color:var(--bad);font-size:13.5px;font-weight:600;margin-top:10px}
+@media(max-width:760px){
+  .auth-card{grid-template-columns:1fr}
+  .auth-aside{padding:24px}
+  .auth-aside h1{font-size:24px}
+  .auth-panel{padding:26px 22px}
+}
 
 /* ---------- documents (Phase 2) ---------- */
 .docfile{color:var(--muted);font-size:12px;margin-top:2px}
@@ -229,7 +268,12 @@ table.data tr:last-child td{border-bottom:0}
 .p-identity{display:flex;gap:18px;align-items:flex-start;margin-bottom:18px}
 .avatar{width:64px;height:64px;border-radius:50%;flex:none;display:flex;
   align-items:center;justify-content:center;font-size:22px;font-weight:700;
-  background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff}
+  background:var(--brand);color:#fff;border:2px solid var(--accent)}
+.orcid-badge{display:inline-flex;align-items:center;margin-left:8px;
+  font-family:"Segoe UI",system-ui,sans-serif;font-size:10.5px;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#a6ce39;
+  padding:2px 8px;border-radius:999px;text-decoration:none;vertical-align:middle}
+.orcid-badge:hover{filter:brightness(.95)}
 .src-block{border:1px solid var(--line);border-left:4px solid var(--ok);
   border-radius:10px;padding:12px 14px;margin-top:12px;background:var(--bg)}
 .src-label{display:flex;align-items:center;gap:8px;margin:0 0 4px;flex-wrap:wrap}

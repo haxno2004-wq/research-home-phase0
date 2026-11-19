@@ -119,9 +119,12 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal
 
 function authFormHTML(mode) {
   if (mode === "setup") return `
-    <h2>Create your local account</h2>
-    <p class="muted small">First run: this account is the administrator of this
-    Research Hub installation. All data stays on this machine.</p>
+    <div class="auth-form-head">
+      <p class="eyebrow">First-run setup</p>
+      <h2>Create the administrator account</h2>
+      <p class="muted small">This account manages this Research Hub installation.
+      All research data stays on this machine.</p>
+    </div>
     <form id="authForm" class="form">
       <label>Username *<input name="username" required autocomplete="username"></label>
       <label>Display name<input name="display_name" placeholder="Dr. Jane Doe"></label>
@@ -131,10 +134,13 @@ function authFormHTML(mode) {
       <div class="form-actions"><button class="btn btn-primary" type="submit">Create account &amp; sign in</button></div>
     </form>`;
   return `
-    <h2>Sign in</h2>
-    <p class="muted small">Your research data is private to your account.</p>
+    <div class="auth-form-head">
+      <p class="eyebrow">Invite-only beta</p>
+      <h2>Sign in</h2>
+      <p class="muted small">Use the username or email address on your invitation.</p>
+    </div>
     <form id="authForm" class="form">
-      <label>Username *<input name="username" required autocomplete="username"></label>
+      <label>Username or email *<input name="username" required autocomplete="username"></label>
       <label>Password *<input name="password" type="password" required autocomplete="current-password"></label>
       <div class="form-actions"><button class="btn btn-primary" type="submit">Sign in</button></div>
     </form>`;
@@ -146,15 +152,34 @@ function showAuth() {
   v.classList.remove("hidden");
   v.innerHTML = `
     <div class="auth-card">
-      <div class="auth-brand">
-        <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
-          <rect x="3" y="5" width="20" height="24" rx="3" fill="#1d4ed8"/>
-          <rect x="9" y="9" width="20" height="18" rx="3" fill="#0e9f8a"/>
-        </svg>
-        <div class="brand-text"><b>HAXNO</b><span>Research Hub</span></div>
-      </div>
-      ${authFormHTML(AUTH.setup_required ? "setup" : "login")}
-      <p class="auth-err hidden" id="authErr"></p>
+      <aside class="auth-aside">
+        <div class="auth-brand">
+          <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
+            <rect x="3" y="5" width="20" height="24" rx="3" fill="#145c5c"/>
+            <rect x="9" y="9" width="20" height="18" rx="3" fill="#a3542a"/>
+          </svg>
+          <div class="brand-text"><b>HAXNO</b><span>Research Hub</span></div>
+        </div>
+        <p class="eyebrow light">Scholarly workspace</p>
+        <h1>Research with the evidence attached.</h1>
+        <p class="auth-lead">Journal intelligence, literature discovery and
+        integrity checks — built for researchers who need to show where every
+        fact came from.</p>
+        <ul class="auth-points">
+          <li><b>Source-linked</b> journal and literature data</li>
+          <li><b>Local-only</b> manuscript similarity checks</li>
+          <li><b>ORCID</b> portfolio import after sign-in</li>
+        </ul>
+        <p class="auth-aside-foot">Private by design. Uploaded manuscripts are
+        never sent to external providers.</p>
+      </aside>
+      <section class="auth-panel">
+        ${authFormHTML(AUTH.setup_required ? "setup" : "login")}
+        <p class="auth-err hidden" id="authErr"></p>
+        <p class="auth-foot">Access is by invitation during the beta. ORCID
+        profile import is available after sign-in; institutional SSO is not
+        enabled yet.</p>
+      </section>
     </div>`;
   $("#authForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -383,11 +408,18 @@ async function renderPortfolio() {
       <div class="p-identity">
         <div class="avatar">${esc(initialsOf(name))}</div>
         <div>
-          <h2 style="margin:0">${esc(name)}</h2>
+          <p class="eyebrow">Research profile</p>
+          <h2 style="margin:0">${esc(name)}
+            ${orcid ? `<a class="orcid-badge" href="https://orcid.org/${esc(orcid)}"
+              target="_blank" rel="noopener" title="Open ORCID record">ORCID iD</a>` : ""}</h2>
           <p class="muted" style="margin:2px 0 0">${esc(u.affiliation || "Affiliation not set")}
             ${u.email ? ` · ${esc(u.email)}` : ""}</p>
-          ${orcid ? `<p style="margin:4px 0 0"><a href="https://orcid.org/${esc(orcid)}"
-            target="_blank" rel="noopener">ORCID: ${esc(orcid)}</a></p>` : ""}
+          ${orcid ? `<p class="muted small" style="margin:4px 0 0">ORCID:
+            <a href="https://orcid.org/${esc(orcid)}" target="_blank"
+              rel="noopener">${esc(orcid)}</a> · stored as entered; public profile
+            import arrives in Phase 5.</p>`
+            : `<p class="muted small" style="margin:4px 0 0">No ORCID iD yet —
+               add it in Settings. Public profile import arrives in Phase 5.</p>`}
           ${u.bio ? `<p style="margin:8px 0 0">${esc(u.bio)}</p>` : ""}
         </div>
       </div>
@@ -464,29 +496,42 @@ async function updatePaperTable() {
 }
 
 async function renderPapers(arg) {
-  if (arg) return renderPaperDetail(arg);
-  const fresh = $("#view").dataset.page !== "papers" || !$("#tableArea");
-  if (fresh) {
-    const options = [`<option value="">All statuses</option>`].concat(
-      LIFECYCLE.map(s => `<option value="${s}" ${papersState.status === s ? "selected" : ""}>${esc(label(s))}</option>`)).join("");
-    $("#view").innerHTML = `
-      <div class="page-head"><h2>Papers</h2>
-        <button class="btn btn-primary" id="addPaper">+ Add paper</button></div>
-      <div class="toolbar">
-        <input id="q" placeholder="Search title, authors, journal, DOI…" value="${esc(papersState.q)}">
-        <select id="statusFilter">${options}</select>
-      </div>
-      <div id="tableArea"></div>`;
-    $("#addPaper").addEventListener("click", () => paperForm(null));
-    $("#statusFilter").addEventListener("change", (e) => {
-      papersState.status = e.target.value; render();
-    });
-    let deb;
-    $("#q").addEventListener("input", (e) => {
-      clearTimeout(deb);
-      deb = setTimeout(() => { papersState.q = e.target.value.trim(); updatePaperTable(); }, 250);
-    });
+  if (arg && arg !== "submissions") return renderPaperDetail(arg);
+  const tab = arg === "submissions" ? "board" : "list";
+  const options = [`<option value="">All statuses</option>`].concat(
+    LIFECYCLE.map(s => `<option value="${s}" ${papersState.status === s ? "selected" : ""}>${esc(label(s))}</option>`)).join("");
+  $("#view").innerHTML = `
+    <div class="page-head">
+      <div><h2>Papers &amp; Submissions</h2>
+        <p class="muted">Manuscripts, lifecycle history and every journal
+        submission in one workspace. One paper can have many submission attempts.</p></div>
+      <button class="btn btn-primary" id="addPaper">+ Add paper</button>
+    </div>
+    <div class="section-tabs">
+      <a class="tab ${tab === "list" ? "active" : ""}" href="#/papers">Manuscripts</a>
+      <a class="tab ${tab === "board" ? "active" : ""}" href="#/papers/submissions">Submission board</a>
+    </div>
+    <div id="papersBody"></div>`;
+  $("#addPaper").addEventListener("click", () => paperForm(null));
+  if (tab === "board") {
+    const papers = await api("/api/papers");
+    $("#papersBody").innerHTML = submissionBoardHTML(papers);
+    return;
   }
+  $("#papersBody").innerHTML = `
+    <div class="toolbar">
+      <input id="q" placeholder="Search title, authors, journal, DOI…" value="${esc(papersState.q)}">
+      <select id="statusFilter">${options}</select>
+    </div>
+    <div id="tableArea"></div>`;
+  $("#statusFilter").addEventListener("change", (e) => {
+    papersState.status = e.target.value; render();
+  });
+  let deb;
+  $("#q").addEventListener("input", (e) => {
+    clearTimeout(deb);
+    deb = setTimeout(() => { papersState.q = e.target.value.trim(); updatePaperTable(); }, 250);
+  });
   await updatePaperTable();
 }
 
@@ -498,7 +543,7 @@ async function renderPaperDetail(id) {
   } catch (e) { $("#view").innerHTML = errBox("Paper not found."); return; }
   const refs = refsData.references || [];
   $("#view").innerHTML = `
-    <a class="back" href="#/papers">← All papers</a>
+    <a class="back" href="#/papers">← Papers &amp; Submissions</a>
     <div class="card">
       <div class="detail-head">
         <div><h2>${esc(p.title)}${demoBadge(p)}</h2>
@@ -636,13 +681,13 @@ const KANBAN = [
   ["published", "Published"],
 ];
 
-async function renderSubmissions() {
-  const papers = await api("/api/papers");
-  $("#view").innerHTML = `
-    <div class="page-head"><div><h2>Submission board</h2>
-      <p class="muted">Manual tracking (Level 1 workflow) — you record each stage as the
-      journal reports it. Assisted submission arrives with Phase 6.</p></div>
-      <a class="btn" href="#/papers">Manage papers</a></div>
+function submissionBoardHTML(papers) {
+  return `
+    <div class="board-note">
+      <p class="muted small">Manual tracking (Level 1 workflow) — you record each
+      stage as the journal reports it. Assisted submission arrives with Phase 6.
+      <a href="#/papers">Manage manuscripts</a></p>
+    </div>
     <div class="kanban">
       ${KANBAN.map(([key, title]) => {
         const items = papers.filter(p => (BUCKETS[key] || []).includes(p.status));
@@ -898,20 +943,72 @@ async function renderDocumentDetail(id) {
   });
 }
 
-function soonPage(phase, title, items) {
-  return async () => {
-    $("#view").innerHTML = `
-      <div class="card empty-state">
-        <span class="badge phase-badge2">Phase ${esc(phase)} — planned</span>
-        <h2>${esc(title)}</h2>
-        <p class="muted">This workspace is specified and scheduled, not yet implemented.
-        It is shown as an honest placeholder — no fake data or non-functional buttons.</p>
-        <ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
-        <p class="muted small notes-doc">Build order and current status:
-        <b>PROJECT_STATUS.md</b> in the repository. Data-source permissions for this
-        module are tracked in <b>DATA_SOURCES.md</b>.</p>
-      </div>`;
-  };
+const INTEGRITY_TABS = [
+  ["discover", "Discover"],
+  ["library", "Library"],
+  ["compare", "Compare"],
+  ["originality", "Originality"],
+  ["drafts", "Drafts"],
+];
+
+const INTEGRITY_COPY = {
+  discover: {
+    title: "Literature discovery",
+    body: "Search Crossref, OpenAlex and DOAJ, save sources with their retrieval date, and keep every result traceable.",
+    items: ["Source-linked search results", "Saved literature library", "Deduplication by DOI/title",
+            "Local search cache to protect API budgets"],
+  },
+  library: {
+    title: "Saved literature library",
+    body: "Your collected sources, metadata and notes in one place — no fabricated papers or citations.",
+    items: ["Source + retrieval date on every record", "Tags and folders", "Link sources to a paper",
+            "Unavailable fields stay labelled unavailable"],
+  },
+  compare: {
+    title: "Comparison matrix",
+    body: "Compare authors, methods, datasets and findings side by side. Empty cells stay empty — never guessed.",
+    items: ["Editable comparison columns", "Evidence links back to the saved source",
+            "Export-ready view", "Gap notes authored by you, not invented"],
+  },
+  originality: {
+    title: "Originality & authorship",
+    body: "A local similarity estimate against documents you uploaded, plus a timestamped authorship/AI-use declaration.",
+    items: ["Local-library similarity with matched passages", "Coverage limits stated on every result",
+            "Authorship/AI-use declaration for the submission pack",
+            "Writing-quality report: readability, sentence length, citation completeness"],
+    policy: "No AI humanizer or detector evasion. Similarity is an estimate, not a plagiarism verdict, and compares only uploaded documents.",
+  },
+  drafts: {
+    title: "Source-linked drafts",
+    body: "Draft sections that can only cite sources from your saved library. Unresolved citations stay explicit placeholders.",
+    items: ["Insert citations from saved sources", "Evidence panel beside the draft",
+            "Unresolved citation markers", "No generated claims presented as fact"],
+  },
+};
+
+async function renderIntegrity(arg) {
+  const tab = INTEGRITY_TABS.some(([k]) => k === arg) ? arg : "discover";
+  const c = INTEGRITY_COPY[tab];
+  $("#view").innerHTML = `
+    <div class="page-head">
+      <div><h2>Literature &amp; Integrity</h2>
+        <p class="muted">Discovery, comparison, local similarity and authorship
+        declarations — one evidence-linked workspace.</p></div>
+    </div>
+    <div class="section-tabs">
+      ${INTEGRITY_TABS.map(([key, label]) => `
+        <a class="tab ${key === tab ? "active" : ""}" href="#/literature/${key}">${esc(label)}</a>`).join("")}
+    </div>
+    <div class="card empty-state">
+      <span class="badge phase-badge2">Phase 4b — planned</span>
+      <h3>${esc(c.title)}</h3>
+      <p class="muted">${esc(c.body)}</p>
+      <ul>${c.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
+      ${c.policy ? `<p class="muted small notes-doc"><b>Integrity rule:</b>
+        ${esc(c.policy)}</p>` : ""}
+      <p class="muted small notes-doc">Build order and current status:
+      <b>PROJECT_STATUS.md</b> · source permissions: <b>DATA_SOURCES.md</b>.</p>
+    </div>`;
 }
 
 async function renderSettings() {
@@ -921,8 +1018,8 @@ async function renderSettings() {
     <div class="two-col">
       <div class="card"><h3>Researcher profile</h3>
         <p class="muted small">Signed in as <b>${esc(me.username)}</b>. Shown on your
-        activity history. ORCID verification arrives in a later phase — the value is
-        stored exactly as entered.</p>
+        activity history. ORCID profile import arrives in Phase 5 — until then
+        the value is stored exactly as entered.</p>
         <form id="profileForm" class="form">
           <label>Display name<input name="display_name" value="${esc(me.display_name || "")}"></label>
           <label>Email<input name="email" value="${esc(me.email || "")}"></label>
@@ -1205,37 +1302,30 @@ function renderJResults() {
 /* ---------- router ---------- */
 
 const titles = {
-  dashboard: "Dashboard", portfolio: "Portfolio", papers: "Papers",
-  submissions: "Submissions", documents: "Documents",
-  literature: "Literature Survey", journals: "Journal Finder",
-  similarity: "Similarity Analysis", settings: "Settings",
+  dashboard: "Dashboard", portfolio: "Portfolio",
+  papers: "Papers & Submissions", submissions: "Papers & Submissions",
+  documents: "Documents", literature: "Literature & Integrity",
+  journals: "Journal Finder", similarity: "Literature & Integrity",
+  settings: "Settings",
 };
 
 const routes = {
   dashboard: renderDashboard,
   portfolio: renderPortfolio,
   papers: renderPapers,
-  submissions: renderSubmissions,
+  submissions: () => renderPapers("submissions"),
   documents: renderDocuments,
   journals: renderJournals,
-  literature: soonPage("4", "Literature Survey", [
-    "Academic literature discovery with source-linked results",
-    "Literature comparison matrix (author, method, dataset, findings, gaps)",
-    "Research-gap analysis across your collected papers",
-    "Source-linked review drafts — every claim traceable to a real document",
-  ]),
-  similarity: soonPage("5", "Similarity Analysis", [
-    "Local comparison of your documents (uploaded corpora only)",
-    "Matching passages, percentages and downloadable reports — only from actual comparisons",
-    "Clearly differentiated from commercial plagiarism databases",
-    "Optional authorised external integrations later, never simulated results",
-  ]),
+  literature: renderIntegrity,
+  similarity: () => renderIntegrity("compare"),
   settings: renderSettings,
 };
 
 function setActiveNav(page) {
+  const key = page === "submissions" ? "papers"
+    : page === "similarity" ? "literature" : page;
   $$("#sidebar nav a").forEach(a =>
-    a.classList.toggle("active", a.dataset.nav === page));
+    a.classList.toggle("active", a.dataset.nav === key));
 }
 
 async function render() {

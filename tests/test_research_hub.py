@@ -659,3 +659,27 @@ def test_recommendations_cascade_with_paper_delete(authed, mock_rec):
     finally:
         con.close()
     assert count == 0
+
+
+# ---------------- Phase 4a: sign-in + merged navigation ----------------
+
+def test_login_accepts_email(client):
+    _setup_user(client, "haxno")
+    res = client.patch("/api/auth/me", json={"email": "Researcher@Example.EDU"})
+    assert res.status_code == 200
+    client.post("/api/auth/logout")
+    login = client.post("/api/auth/login", json={
+        "username": "researcher@example.edu", "password": PASSWORD})
+    assert login.status_code == 200, login.text
+    assert login.json()["user"]["username"] == "haxno"
+
+
+def test_shell_navigation_merges_workspaces(client):
+    html = client.get("/").text
+    assert 'data-nav="papers"' in html
+    assert "Papers &amp; Submissions" in html
+    assert 'data-nav="literature"' in html
+    assert "Literature &amp; Integrity" in html
+    # the old separate navigation entries are gone
+    assert 'data-nav="submissions"' not in html
+    assert 'data-nav="similarity"' not in html
