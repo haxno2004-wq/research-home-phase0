@@ -89,10 +89,19 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 ## Next task
 
+**Launch plan (authoritative for the next 30 days):**
+`docs/06_launch_plan_30_days.md` — target invite-only public beta on
+**2026-12-15**, buffer to 2026-12-18. Phase 8 is deferred; scope cuts and
+acceptance gates are listed there. Beta cost: domain only if the free-tier VPS
+holds, otherwise ~₹500/month. No separate database server is needed —
+SQLite + WAL + nightly backups is sufficient for 5–50 invited researchers;
+PostgreSQL is only for multi-instance hosts or PaaS with ephemeral disk.
+
 **Phase 4 — Literature survey workspace**: discovery with source-linked
 results, comparison matrix, gap analysis, source-linked drafts (honest
 placeholders until each is real), and PDF/DOCX text extraction (pure-Python)
-to feed the finder and future similarity analysis.
+to feed the finder and future similarity analysis. A local search cache and
+per-user quotas land in this phase to protect external API budgets.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

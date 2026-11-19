@@ -1,0 +1,275 @@
+# Research Hub — 30-Day Public Beta Plan
+
+**Version:** 1.0 · **Written:** 2026-11-19 · **Status:** proposed — awaiting two
+decisions (access model, hosting)
+
+**Target:** invite-only public beta on **2026-12-15** (27 days), with a
+hard buffer to **2026-12-18**. Open self-signup is a post-beta milestone, not
+part of this window.
+
+---
+
+## 0. Honest scope statement
+
+No software can be promised "error-free". What this plan *can* enforce:
+
+- every feature ships with tests (`pytest`, temp DBs, no live-DB pollution);
+- every phase ends green: tests pass, no console errors on the changed UI,
+  no secrets committed, honest "unavailable" on provider failure;
+- every phase is a git tag + DB backup, so rollback is one command;
+- external data always carries source + retrieval date — never invented;
+- one staging deployment is exercised before the public URL opens.
+
+**What "complete" means on day 27:** a researcher can sign in with an invite,
+manage papers/documents, verify a DOI, get journal candidates, run a literature
+survey, compare documents locally, prepare a submission pack, export/delete
+their data — on HTTPS, with daily backups and a restore drill completed.
+
+**Scope cuts that make 27 days realistic:**
+
+| Deferred | Why |
+|---|---|
+| Phase 8 (income/trading/content/products modules) | unrelated to Research Hub launch |
+| Open self-signup + email verification | needs email infrastructure, abuse controls, more legal review |
+| Organizations / team workspaces / billing | personal workspaces are enough for a 5–20 researcher beta |
+| AI-generated literature claims / embeddings | lexical + evidence-linked only; no fabricated synthesis |
+| Journal auto-submission | legally and operationally unsafe; manual approval stays |
+| Multi-node scaling | single instance + SQLite handles the beta cohort |
+| Mobile apps | responsive web already exists |
+
+Assumption: **3–4 focused hours/day**. At 1–2 h/day, cut Phase 5 to a basic
+comparison view and delay beta by ~1 week. At 6+ h/day, pull deployment
+forward.
+
+---
+
+## 1. Phase schedule (critical path)
+
+| Phase | Dates | Days | Scope | Exit gate |
+|---|---|---|---|---|
+| **4** Literature survey + extraction | Nov 19–23 | 5 | Text extraction (DOCX/TXT via stdlib, PDF via pure-Python `pypdf` if installable), source-linked discovery, saved survey library, comparison matrix, evidence-linked notes/drafts | Upload → extract → search → save → matrix works offline-first; tests + one live smoke |
+| **5** Similarity analysis | Nov 24–26 | 3 | Local shingle/Jaccard + token cosine between paper and selected documents; matched passages; honest "similarity estimate, not plagiarism" | No document bytes leave the machine; results reproducible; tests |
+| **6** Submission workspace | Nov 27–29 | 3 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history | No invented facts; approval recorded with actor + timestamp; tests |
+| **7** Multi-user + security | Nov 30–Dec 4 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
+| **9a** Deployment + hardening | Dec 5–7 | 3 | Linux host, TLS, systemd, secrets, backups + restore drill, logging/monitoring, security headers, privacy/ToS drafts, staging smoke | Restore from backup verified; 0 critical/high security findings; staging stable |
+| **Beta onboarding** | Dec 8–10 | 3 | 3–5 friendly researchers, onboarding guide, feedback form, fix P1s | ≥3 users complete a real workflow; no P1 open |
+| **Buffer / hypercare** | Dec 11–14 | 4 | Bug fixes only, no new features; launch review | Launch checklist signed off |
+| **Launch** | **Dec 15** | 1 | Public URL, invite links sent, monitoring on | Rollback rehearsed |
+| Hypercare | Dec 16–18 | 3 | Daily triage, backups checked, fixes | Stable 3-day window |
+
+Phase 8 stays deferred; Phase 9's full commercial work (billing, DPA,
+pen-testing) continues after beta.
+
+---
+
+## 2. Phase acceptance criteria (the part models must not drift from)
+
+### Phase 4 — Literature survey
+- Extract text locally from **DOCX/TXT/MD** with stdlib (`zipfile` + XML);
+  **PDF** via `pypdf` only if it installs cleanly on this machine — otherwise
+  show "PDF extraction unavailable" and accept pasted text (never fake it).
+- Store extracted text with page/paragraph offsets; extraction is local only.
+- Discovery uses existing adapters (Crossref/OpenAlex/DOAJ) with a local
+  result cache (SQLite) to protect API budgets; every result stores source +
+  retrieval date; dedupe by DOI/title.
+- Comparison matrix columns are user-editable; missing values show
+  "not available" — never auto-filled guesses.
+- Gap analysis = user-authored notes attached to evidence; drafts can insert
+  citations **only from the saved library**; unresolved citations render as an
+  explicit placeholder.
+- Tests: extraction fixtures, mocked search, cache hit/miss, citation insert,
+  access control.
+
+### Phase 5 — Similarity
+- Compare one paper against one or more library documents; show overall
+  estimate + matched passages with offsets; deterministic, local, no external
+  calls.
+- Label: "similarity estimate — not a plagiarism determination; compares only
+  documents you uploaded".
+- Tests: identical text = 100%, disjoint text = 0%, deterministic repeat runs,
+  no network calls.
+
+### Phase 6 — Submission workspace
+- Checklist items derive from stored journal facts (APC, license, review time,
+  DOAJ link) + user tasks; unknowns stay "unknown".
+- Cover letter template fills only stored metadata (title, authors,
+  affiliation, journal name); no invented claims.
+- Workflow: draft → approved → submitted (manual), with actor + timestamp in
+  history; export pack as text/PDF-print.
+- Tests: template has no fabricated fields, approval audit, status transitions.
+
+### Phase 7 — Multi-user + security (highest risk)
+- Invite-only: admin creates a one-time invite code/link (hashed, expiring);
+  invitee sets their own password; **no email sending required**.
+- Roles: admin (users/invites/audit) and researcher (own data).
+- Add `user_id` scoping to papers, events, documents, recommendations,
+  surveys, similarity runs, submissions; every query filtered server-side.
+- Admin password reset (no email); user can change own password; other
+  sessions revoked.
+- Rate-limit login + expensive endpoints; CSRF tokens; Secure cookie flag when
+  HTTPS; security headers; audit log for admin actions.
+- Data export (JSON/ZIP) and account deletion (with confirmation) for the
+  authenticated user.
+- Tests: user A cannot read/write/delete user B's data (papers, docs,
+  recommendations, surveys, submissions); invite expiry; role enforcement.
+
+### Phase 9a — Deployment
+- Linux VM, non-root service user, SSH keys only, firewall 22/80/443,
+  Caddy/Let's Encrypt TLS, systemd restart policy, `.env` outside git.
+- Nightly DB backup + offsite copy; **restore drill documented and executed**.
+- Health endpoint, log rotation, uptime check, error alert (free tier).
+- Privacy policy + terms drafts (user/legal review — not AI legal advice);
+  DPDP Act (India) and GDPR considerations listed.
+- Staging identical to production; smoke test from a clean browser.
+
+### Beta gate
+- ≥3 researchers complete: sign in → create paper → upload doc → verify DOI →
+  recommend journals → survey → export data.
+- No P1 (data loss, auth bypass, cross-user leak, outage) in the final 72 h.
+- Backups verified on 3 consecutive days.
+
+---
+
+## 3. Model routing (all models currently $0 in this environment)
+
+Cost is not the constraint — **context and consistency** are. Use one model per
+phase; switch only for a specific capability.
+
+| Work | Model | Rule |
+|---|---|---|
+| Planning, implementation, tests | `opencode/deepseek-v4.1-flash-free` (current, proven in this repo) | Default. Do not switch mid-task. |
+| Long document/consolidation pass | `opencode/longcat-2.5-free` | Only for whole-doc audits; not for code edits. |
+| Visual UI verification | `opencode/nemotron-3.5-super-vl-free` | Only when the browser window is actually visible; otherwise DOM checks. |
+| Independent security review (P7/P9) | `nvidia/z-ai/glm-5.3-flash` or `nvidia/deepseek-ai/deepseek-v4.1-flash` | Different model family = second opinion; findings only, no rewrites. |
+
+Rules:
+- If a model fails the same task twice, switch once — never thrash between
+  models (re-reading context costs more than it saves).
+- Never use a model for deterministic work: dates, sorting, hashing, test data,
+  formatting, arithmetic — write code.
+- Model availability/prices can change; verify with the models list at phase
+  start, not from memory.
+
+---
+
+## 4. Token-efficiency protocol
+
+1. **One phase = one session.** Start with a 10-line brief: goal, non-goals,
+   files, acceptance, test command.
+2. **Grep before read.** Never open a large file whole; read 40–80 lines around
+   the match. `git diff --stat` instead of full diffs for routine checks.
+3. **Tests first.** Write/adjust acceptance tests, then implement until green.
+   One test run per batch of 3–6 related edits.
+4. **API-level verification, not browser, by default.** Browser only for the
+   changed UI, once per phase. No screenshots unless visibly available.
+5. **Mock external APIs in tests; one live smoke per phase.** Live runs cost
+   OpenAlex budget and tokens.
+6. **Cap outputs:** `Select-Object -Last 3`, targeted assertions — never paste
+   long logs or full test suites into chat.
+7. **Docs at phase end, not continuously.** Append CHANGELOG; update
+   PROJECT_STATUS/ARCHITECTURE once.
+8. **Checkpoint at ~60% context.** Write a 10-line handoff, commit, start a
+   fresh session with the brief.
+9. **Subagents only for isolated exploration/test writing.** Architecture,
+   migrations and security decisions stay in the main session.
+10. **No duplicate live verification.** If tests + one smoke pass, stop.
+
+**Session starter (copy-paste):**
+
+```text
+Read PROJECT_STATUS.md and docs/06_launch_plan_30_days.md.
+Implement only Phase <N> scope. Non-goals: <...>.
+Acceptance: <copy from plan>. Run pytest; update docs; commit as v<X>.
+Do not start any later phase.
+```
+
+---
+
+## 5. Database & server — what you actually need
+
+### Today (local dev)
+**No database server.** SQLite at `data/research_hub.db` is correct. Nothing to
+install.
+
+### Beta (5–50 invited researchers, single instance)
+**Still no separate DB server.** Use SQLite with:
+- WAL mode + `busy_timeout` (concurrent readers, one writer);
+- nightly backup via Python's `Connection.backup()` + offsite copy;
+- backup before every migration; keep 7 daily + 4 weekly;
+- restore drill at Phase 9a.
+
+This is sufficient for a single-process beta. Do not add PostgreSQL
+prematurely — it adds ops burden with no beta benefit.
+
+### When PostgreSQL becomes necessary
+Only if one of these is true:
+- hosting on a PaaS with an **ephemeral filesystem** (SQLite would lose data);
+- more than one app instance / horizontal scaling;
+- >~50 concurrent writers or strict point-in-time recovery needs.
+
+Migration would be additive: a storage layer already isolates SQL; use
+`pg8000` (pure Python, avoids Windows DLL issues) or `psycopg` on Linux, plus a
+one-off data copy and tests. Plan ~1–2 days; not in this 27-day window.
+
+### Public URL requires a host (not a DB server)
+| Option | Cost | Best for | Risks |
+|---|---|---|---|
+| Cloudflare Tunnel → your PC | ₹0 | 3–5 testers this week | PC must stay on; no SLA; not public-grade |
+| Free VPS (e.g. Oracle Always Free — verify current terms/capacity) | ₹0 compute + domain | invite-only beta ≤50 users | availability/approval, ARM, free-tier policy changes |
+| Small paid VPS (2 GB) | ~₹400–800/mo + domain | reliable beta | monthly cost |
+| PaaS free tier | ₹0 | demos only | sleep/cold starts, ephemeral disk → forces Postgres |
+
+**Recommendation:** invite-only beta on a free-tier Linux VPS (fallback: small
+paid VPS) with **SQLite + Caddy TLS + nightly offsite backups**. Domain ~₹800–
+1,200/year; TLS free. Total beta cost: domain only if the free VPS holds,
+otherwise ~₹500/mo. Verify provider terms/pricing at signup — they change.
+
+**Email:** not needed for invite-only beta (admin-generated invite links,
+admin reset). Open signup later requires transactional email with verified
+terms and abuse controls.
+
+**Budget guard for external APIs:** add per-user daily quotas + the Phase 4
+cache. Keyless OpenAlex (~$0.10/day shared per IP) supports only tens of runs;
+register a free `OPENALEX_API_KEY` (×10) before inviting more than ~5 active
+testers. Never auto-register it — you create it.
+
+---
+
+## 6. Risk register
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| 27 days slips | Medium | Scope cuts above; buffer Dec 11–14; no new features after Dec 10 |
+| Multi-user migration breaks isolation | Medium | Write cross-user tests before UI; backup before migration; staging first |
+| PDF extraction library fails on this PC | Medium | DOCX/TXT stdlib path first; honest "unavailable" + paste fallback |
+| External API budget/rate limits under real users | Medium | SQLite cache, per-user quota, free OpenAlex key, honest 429 message |
+| Provider response shape changes | Medium | Adapter tests + fixtures; failures shown, never fabricated |
+| Windows dev vs Linux prod differences | Medium | Path/env audit in Phase 7; deploy staging by Dec 5, not Dec 14 |
+| Security incident during beta | Low–Medium | HTTPS, rate limits, CSRF, isolation tests, audit log, backups, small invite list |
+| Legal/privacy gaps (DPDP/GDPR) | Medium | Policy drafts + user/legal review before public signup; beta = invite-only with consent |
+| Single developer unavailable | Medium | Handoff docs per phase; tagged releases; restore procedure documented |
+
+---
+
+## 7. Decisions needed before Phase 4 starts
+
+1. **Access model:** invite-only beta (recommended) vs open signup.
+2. **Hosting path:** free VPS, paid small VPS, tunnel-to-PC, or decide at
+   deployment (Dec 5).
+3. **Domain:** existing domain or buy one (~₹800–1,200/year)?
+4. **Daily time budget:** confirm ~3–4 h/day assumed above.
+
+---
+
+## 8. Definition of done for the whole project (beta)
+
+- All Phase 4–7 acceptance tests green; no known P1 bugs.
+- HTTPS public URL; login rate-limited; Secure/HttpOnly/SameSite cookie; CSRF
+  tokens; security headers.
+- Cross-user isolation proven by tests; admin invite/reset works.
+- Nightly backups + one verified restore; rollback tag + procedure.
+- Privacy policy + terms published (reviewed by you/legal).
+- Data export + account deletion work.
+- Demo data clearly labelled; no fabricated metrics anywhere.
+- Uptime/error monitoring active; support contact visible.
+- 3–5 researchers onboarded; feedback form live.
