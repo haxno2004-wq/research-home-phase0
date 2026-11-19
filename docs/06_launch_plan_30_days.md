@@ -1,7 +1,7 @@
 # Research Hub — 30-Day Public Beta Plan
 
-**Version:** 1.0 · **Written:** 2026-11-19 · **Status:** proposed — awaiting two
-decisions (access model, hosting)
+**Version:** 1.1 · **Written:** 2026-11-19 · **Status:** approved — invite-only
+beta on a free-tier VPS (decisions recorded in §7)
 
 **Target:** invite-only public beta on **2026-12-15** (27 days), with a
 hard buffer to **2026-12-18**. Open self-signup is a post-beta milestone, not
@@ -251,13 +251,27 @@ testers. Never auto-register it — you create it.
 
 ---
 
-## 7. Decisions needed before Phase 4 starts
+## 7. Decisions (approved 2026-11-19)
 
-1. **Access model:** invite-only beta (recommended) vs open signup.
-2. **Hosting path:** free VPS, paid small VPS, tunnel-to-PC, or decide at
-   deployment (Dec 5).
-3. **Domain:** existing domain or buy one (~₹800–1,200/year)?
-4. **Daily time budget:** confirm ~3–4 h/day assumed above.
+1. **Access model — APPROVED: invite-only beta.** Admin creates one-time invite
+   links; no open signup, no email infrastructure. Open signup is post-beta.
+2. **Hosting — APPROVED: free-tier Linux VPS.** Fallback: small paid VPS
+   (~₹400–800/mo) if free-tier capacity is unavailable.
+3. **Domain:** to be decided — custom domain recommended (~₹800–1,200/year);
+   a free subdomain is acceptable only for the 3–5-tester smoke phase.
+4. **Time budget:** plan assumes ~3–4 focused hours/day.
+
+### Owner action items (HAXNO)
+
+| By | Action | Why |
+|---|---|---|
+| **Nov 23** | Create the free-tier VPS account (e.g. Oracle Cloud Free Tier) and confirm a region has capacity. Do **not** expose the app yet. | Free-tier capacity/approval can take days — start early, not Dec 5. |
+| **Nov 30** | Buy/choose the domain and confirm DNS access. | TLS + invite links need the final hostname. |
+| **Dec 3** | Keep the VPS reachable for setup; add the deploy SSH public key I generate (never send me your password). | Phase 9a deploys over SSH keys only. |
+| **Before >5 active testers** | Create a free `OPENALEX_API_KEY` and add it to the server `.env`. | Raises the daily API budget ~10×; I never register keys for you. |
+
+**Important:** no database server is purchased or installed. SQLite + WAL +
+nightly backups on the single VPS is the approved beta architecture.
 
 ---
 

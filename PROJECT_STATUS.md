@@ -91,11 +91,15 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 **Launch plan (authoritative for the next 30 days):**
 `docs/06_launch_plan_30_days.md` — target invite-only public beta on
-**2026-12-15**, buffer to 2026-12-18. Phase 8 is deferred; scope cuts and
-acceptance gates are listed there. Beta cost: domain only if the free-tier VPS
-holds, otherwise ~₹500/month. No separate database server is needed —
-SQLite + WAL + nightly backups is sufficient for 5–50 invited researchers;
-PostgreSQL is only for multi-instance hosts or PaaS with ephemeral disk.
+**2026-12-15**, buffer to 2026-12-18. Decisions approved 2026-11-19:
+**invite-only accounts** and **free-tier Linux VPS** (fallback: paid small
+VPS). Owner action items: start the free-tier VPS account by Nov 23, domain by
+Nov 30, free OpenAlex key before >5 active testers. Phase 8 is deferred; scope
+cuts and acceptance gates are listed there. Beta cost: domain only if the
+free-tier VPS holds, otherwise ~₹500/month. No separate database server is
+needed — SQLite + WAL + nightly backups is sufficient for 5–50 invited
+researchers; PostgreSQL is only for multi-instance hosts or PaaS with
+ephemeral disk.
 
 **Phase 4 — Literature survey workspace**: discovery with source-linked
 results, comparison matrix, gap analysis, source-linked drafts (honest
