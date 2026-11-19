@@ -143,3 +143,40 @@ def _normalize_source(s: dict) -> dict:
         "mean_citedness_2yr": ss.get("2yr_mean_citedness"),
         "is_in_doaj": bool(s.get("is_in_doaj")),
     }
+
+
+_SELECT_WORK_SEARCH = ("id,doi,title,publication_year,authorships,primary_location,"
+                       "type,cited_by_count,open_access,abstract_inverted_index")
+
+
+def _abstract_from_index(index):
+    """Rebuild plain text from OpenAlex's abstract_inverted_index (CC0)."""
+    if not index:
+        return ""
+    positions = {}
+    for word, places in index.items():
+        for pos in places or []:
+            positions[pos] = word
+    return " ".join(positions[k] for k in sorted(positions))
+
+
+def search_works(query: str, limit: int = 10):
+    """Search works by free text. ONE list call per invocation (cached by
+    the caller). OpenAlex metadata — including reconstructed abstracts —
+    is published under CC0; the source and retrieval date are stored with
+    every saved record."""
+    q = (query or "").strip()
+    if not q:
+        return []
+    data = base.get_json(f"{API}/works", params=_params({
+        "search": q, "select": _SELECT_WORK_SEARCH,
+        "per-page": min(limit, 25)}))
+    out = []
+    for w in (data or {}).get("results", [])[:limit]:
+        n = _normalize_work(w)
+        n["abstract"] = _abstract_from_index(w.get("abstract_inverted_index"))
+        n["external_id"] = n.get("oa_id", "")
+        if n["title"] or n["doi"]:
+            out.append(n)
+    return out
+

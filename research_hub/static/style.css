@@ -290,6 +290,62 @@ table.data tr:last-child td{border-bottom:0}
   background:linear-gradient(90deg,var(--brand),var(--accent))}
 .j-card .meta-grid{margin-top:10px}
 
+/* ---------- literature & integrity (Phase 4b) ---------- */
+h4{margin:14px 0 4px;font-family:Georgia,"Iowan Old Style","Palatino Linotype",
+  "Times New Roman",serif;font-size:15.5px;letter-spacing:-.01em}
+.field-label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 0}
+.field-label select,.field-label input{display:block;width:100%;margin-top:4px;
+  padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg);color:var(--ink);font:inherit}
+.lit-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.lit-item{background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.lit-item h3{font-size:17px;margin:0 0 4px}
+.lit-item-head{display:flex;justify-content:space-between;gap:12px;
+  align-items:flex-start}
+.lit-item-side{flex:none}
+.lit-item-foot{display:flex;justify-content:space-between;gap:10px;
+  align-items:center;margin-top:10px;flex-wrap:wrap}
+.lit-abstract{margin-top:8px}
+.lit-abstract summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+.lit-abstract p{font-size:14px;line-height:1.6}
+.source-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+.source-badge.src-openalex{background:var(--ok-soft);color:var(--ok)}
+.source-badge.src-doaj{background:var(--warn-soft);color:var(--warn)}
+.source-badge.src-manual{background:var(--info-soft);color:var(--muted)}
+.notice{border-left:3px solid var(--warn);background:var(--warn-soft);
+  color:var(--warn);padding:10px 12px;border-radius:8px;font-size:13.5px;
+  margin:10px 0;line-height:1.55}
+.notice.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;margin:14px 0}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;
+  padding:12px 14px}
+.stat span{display:block;font-size:11.5px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em}
+.stat b{display:block;font-size:23px;line-height:1.3;
+  font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif}
+.stat small{color:var(--muted);font-size:12px}
+.passage{border-left:3px solid var(--accent);padding:8px 14px;margin:10px 0;
+  background:var(--bg);border-radius:0 9px 9px 0}
+.passage .pct{float:right;font-weight:800;color:var(--accent);font-size:14px}
+.passage p{margin:3px 0}
+.check-list{display:flex;flex-direction:column;gap:7px;margin:10px 0}
+.check-list label{display:flex;gap:9px;align-items:flex-start;font-size:14px}
+.check-list input{width:auto;margin-top:3px;flex:none}
+.form label.check-line,.check-line{display:flex;align-items:center;gap:9px;
+  font-weight:600;font-size:14px;margin-top:12px}
+.form label.check-line input{width:auto;margin:0;flex:none}
+.disclosure{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);
+  padding:12px 14px;border-radius:9px;font-size:14px;line-height:1.6;margin:10px 0}
+.matrix-table .cell-input{width:100%;min-width:170px;padding:7px 9px;
+  border:1px solid var(--line);border-radius:7px;background:var(--panel);
+  color:var(--ink);font:inherit;font-size:13px;resize:vertical}
+.page-actions{margin:12px 0 0}
+.notes-doc{margin-top:12px;line-height:1.55}
+
 /* ---------- print / PDF export (portfolio) ---------- */
 @media print{
   .sidebar,.topbar,.demo-banner,.toast-host,.no-print,#menuBtn{display:none !important}

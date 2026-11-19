@@ -40,6 +40,19 @@ Honest current state — do not claim production compliance until Phase 9 review
   stdlib (no AI). One recommendation run per paper is stored locally with its
   queries and retrieval date; re-running replaces it, and it is deleted with
   the paper.
+- **Literature & Integrity local processing (Phase 4b)**: text extraction
+  (DOCX/TXT-family/PDF), similarity, writing-quality indicators and authorship
+  declarations all run in-process on this machine. Extracted text is stored in
+  local SQLite keyed to the document version and is never sent to any AI or
+  storage provider. Discover sends only the user-typed search phrase to
+  Crossref/OpenAlex, caches responses for 24 hours and enforces a
+  30/provider/user/day live-call cap. Comparison matrices and libraries are
+  user-owned local records; declarations are append-only with the
+  authenticated username and a timestamp, and are explicitly labelled as
+  unverified attestations.
+- **No AI detector / humanizer pipeline (Phase 4b)**: the writing report is
+  deterministic and contains no model inference; the product does not rewrite
+  text to evade detection. Drafts remains a post-beta placeholder.
 
 ## Research-integrity policy (product rule)
 

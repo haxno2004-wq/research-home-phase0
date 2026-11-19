@@ -1,5 +1,81 @@
 # CHANGELOG
 
+## v0.8.0 — 2026-11-19 — Literature & Integrity (Phase 4b)
+
+### Added
+- **Local text extraction** (`research_hub/extract.py`): DOCX (stdlib
+  `zipfile` + WordprocessingML), TXT/MD/TEX/CSV/BIB (stdlib, encoding
+  detection), and PDF via **pypdf 7.1.1** (pure Python — verified installable
+  on this machine). Paragraphs are stored with exact character offsets.
+  Legacy `.doc`, `.rtf` and `.zip` return an explicit "not supported" message
+  instead of a guess; scanned PDFs report that OCR is unavailable.
+- **Extraction storage** (`research_hub/textstore.py`): extracted text is keyed
+  to the document **version**, so a new upload never silently reuses stale
+  text. The Originality tab shows extraction status per document.
+- **Discover tab**: real search against **Crossref** and **OpenAlex**, merged
+  and deduplicated by DOI or normalized title. Every result keeps its source
+  badge and retrieval date; OpenAlex abstracts (CC0) are reconstructed from
+  the inverted index. Crossref abstracts are deliberately not requested.
+- **Local search cache + quotas**: identical searches are served from a
+  24-hour SQLite cache; live calls are capped at **30 per provider per user
+  per day**. The discover page shows today's usage.
+- **Library tab**: save results or enter sources manually, dedupe by DOI
+  (case-insensitive) or title + year, filter, link sources to a paper, add
+  tags/notes, and export CSV. Saved metadata is never enriched with guesses.
+- **Compare tab**: editable comparison matrices (default columns: Authors,
+  Year, Venue, Method, Dataset, Key finding, Limitations, Relevance/gap).
+  Rows can come from the saved library (only real stored fields are prefilled)
+  or be manual; empty cells display as "Not available".
+- **Originality tab**: deterministic **local** similarity — 5-word shingle
+  Jaccard + token cosine, with paragraph-level matches located by token index
+  and confirmed by shingle containment, reported with character offsets.
+  Limits: 10 compared documents, first 100,000 words per document, 25 stored
+  passages. Runs are stored with their payload and history.
+- **Writing-quality report**: deterministic sentence length, estimated Flesch
+  reading ease, heuristic passive-voice indicators, citation-marker counts,
+  overused words and suggestions. It never rewrites text and is explicitly
+  **not** an AI detector.
+- **Authorship / AI-use declaration**: append-only, timestamped, signed by the
+  authenticated user, with a generated journal-style disclosure. When AI use
+  is declared, tools and purpose are required. Earlier declarations are
+  preserved; a later one supersedes without erasing history.
+- **API**: `POST /api/documents/{id}/extract`, `GET /api/documents/{id}/text`,
+  `GET /api/lit/extraction-status`, `POST /api/writing/report`,
+  `POST /api/lit/search`, `GET /api/lit/usage`, CRUD for
+  `/api/lit/library`, CRUD for `/api/comparisons` (+ rows),
+  `POST /api/similarity/run`, `GET /api/similarity/{id}`, and
+  `GET|POST /api/papers/{id}/declaration`.
+- **Database**: `document_texts`, `literature_items`, `search_cache`,
+  `api_usage`, `comparison_matrices`, `comparison_rows`, `similarity_runs`,
+  `authorship_declarations`.
+
+### Fixed
+- `values` is a reserved SQLite keyword — comparison cell payloads use the
+  `cell_values` column (API still exposes `values`).
+- Duplicate click handlers on re-rendered Discover/Library lists are guarded
+  with a `dataset.bound` flag.
+
+### Tests
+- **74 passing** (60 → 74): DOCX/TXT extraction, honest extraction failures,
+  version-stale detection, owner scoping, writing report determinism,
+  mocked Crossref/OpenAlex merge + cache + quota, library dedupe, matrix
+  prefill/edit/persistence, identical = 100% / disjoint = 0% similarity,
+  stored runs, append-only declarations.
+- Live browser smoke: all five tabs, real "protein structure prediction"
+  search (20 results, 1/30 usage per provider), save → library → delete,
+  matrix create → manual row → edit → reload → delete, zero console errors.
+
+### Limitations
+- **Drafts** is an honest "not in the beta" placeholder; no editor ships yet.
+- Originality compares **only documents the user uploaded and extracted** — it
+  is a similarity estimate, not a plagiarism determination, and makes no
+  web-scale claim.
+- PDF extraction is text-layer only (no OCR); `.doc`, `.rtf` and `.zip` are
+  rejected with instructions.
+- Declarations are author attestations, not automated verification. No AI
+  humanizer or detector evasion exists by policy.
+- ORCID profile import is still Phase 5.
+
 ## v0.7.0 — 2026-11-19 — Scholarly UI + merged workspaces (Phase 4a)
 
 ### Added

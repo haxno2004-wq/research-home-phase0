@@ -11,11 +11,17 @@ network — and every failure mode is honest ("unavailable"/"not found"),
 never a fabricated value.
 """
 import base64
+import io
+import json
+import zipfile
+from xml.sax.saxutils import escape
 
 import pytest
 from fastapi.testclient import TestClient
 
-from research_hub import db, storage, textproc
+from research_hub import (auth, db, extract, literature, storage, textproc,
+                          writing)
+from research_hub import similarity as simlib
 from research_hub.app import app
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
@@ -683,3 +689,331 @@ def test_shell_navigation_merges_workspaces(client):
     # the old separate navigation entries are gone
     assert 'data-nav="submissions"' not in html
     assert 'data-nav="similarity"' not in html
+
+
+# ---------------- Phase 4b: extraction ----------------
+
+def _docx_bytes(paragraphs):
+    body = "".join(
+        f"<w:p><w:r><w:t>{escape(p)}</w:t></w:r></w:p>" for p in paragraphs)
+    xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/'
+           'wordprocessingml/2006/main"><w:body>' + body +
+           '</w:body></w:document>')
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", xml)
+    return buf.getvalue()
+
+
+def _extract(authed, doc_id):
+    res = authed.post(f"/api/documents/{doc_id}/extract")
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def test_extract_txt_and_docx(authed):
+    txt = ("Deep learning for protein structure prediction. "
+           "We review forty studies and compare their evaluation methods.")
+    doc = _upload(authed, name="notes.txt", content=txt.encode(),
+                  title="Review notes", doc_type="notes")
+    r = _extract(authed, doc["id"])
+    assert r["method"] == "text" and r["char_count"] == len(txt)
+    assert r["paragraph_count"] >= 1
+    assert "Deep learning" in r["preview"]
+    full = authed.get(f"/api/documents/{doc['id']}/text").json()
+    assert full["text"] == txt
+    assert full["paragraphs"][0]["start"] == 0
+
+    docx = _upload(authed, name="manuscript.docx",
+                   content=_docx_bytes(["First paragraph of the manuscript.",
+                                        "Second paragraph with results."]),
+                   title="DOCX manuscript")
+    r = _extract(authed, docx["id"])
+    assert r["method"] == "docx"
+    full = authed.get(f"/api/documents/{docx['id']}/text").json()
+    assert "First paragraph" in full["text"]
+    assert "Second paragraph" in full["text"]
+    assert len(full["paragraphs"]) == 2
+
+
+def test_extraction_failures_are_honest(authed):
+    doc = _upload(authed, name="old.doc",
+                  content=b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"legacy",
+                  title="Legacy file")
+    res = authed.post(f"/api/documents/{doc['id']}/extract")
+    assert res.status_code == 422
+    assert "Legacy .doc" in res.json()["detail"]
+
+    pdf = _upload(authed, name="broken.pdf", content=b"%PDF-1.4 not really a pdf",
+                  title="Broken PDF")
+    res = authed.post(f"/api/documents/{pdf['id']}/extract")
+    assert res.status_code == 422
+
+    no_text = _upload(authed, name="empty.txt", content=b"   \n\n ",
+                      title="Whitespace only")
+    r = _extract(authed, no_text["id"])
+    assert r["char_count"] == 0
+    assert any("no text" in w.lower() for w in r["warnings"])
+
+
+def test_extraction_status_tracks_versions(authed):
+    doc = _upload(authed, name="v1.txt", content=b"first version text",
+                  title="Versioned")
+    _extract(authed, doc["id"])
+    status = authed.get("/api/lit/extraction-status").json()["documents"]
+    row = next(d for d in status if d["id"] == doc["id"])
+    assert row["extracted"] is True and row["extracted_version"] == 1
+    _version(authed, doc["id"], name="v2.txt", content=b"second version text")
+    status = authed.get("/api/lit/extraction-status").json()["documents"]
+    row = next(d for d in status if d["id"] == doc["id"])
+    assert row["extracted"] is False          # stale text is not reused
+    assert row["extracted_version"] == 1
+
+
+def test_extraction_is_scoped_to_the_owner(authed):
+    doc = _upload(authed, name="private.txt", content=b"private text")
+    _extract(authed, doc["id"])
+    auth.create_user("second", "another-pass-9", "Second User")
+    other = TestClient(app)
+    assert other.post("/api/auth/login", json={
+        "username": "second", "password": "another-pass-9"}).status_code == 200
+    assert other.get(f"/api/documents/{doc['id']}/text").status_code == 404
+    assert other.post(f"/api/documents/{doc['id']}/extract").status_code == 404
+
+
+# ---------------- Phase 4b: writing-quality report ----------------
+
+def test_writing_report_is_deterministic_and_honest(authed):
+    text = ("The experiment was conducted in a controlled laboratory. "
+            "The samples were prepared by the standard method. "
+            "Each sample was measured three times and the mean was recorded. "
+            "The results were compared with the published values (Smith, 2020). "
+            "This approach is widely used in the literature [12]. "
+            "The uncertainty was estimated from repeated measurements.")
+    r1 = authed.post("/api/writing/report", json={"text": text}).json()
+    r2 = authed.post("/api/writing/report", json={"text": text}).json()
+    for key in ("words", "sentences", "flesch_reading_ease", "passive_pct",
+                "citation_markers", "suggestions"):
+        assert r1[key] == r2[key]
+    assert r1["citation_markers"] == 2
+    assert r1["passive_indicators"] >= 2
+    assert r1["readability_level"]
+    assert "not an AI detector" in r1["disclaimer"]
+    assert r1["suggestions"]
+    short = authed.post("/api/writing/report", json={"text": "Too short."})
+    assert short.status_code == 422
+
+
+def test_writing_report_from_extracted_document(authed):
+    text = " ".join(["The method was applied and the result was recorded."] * 8)
+    doc = _upload(authed, name="draft.txt", content=text.encode(), title="Draft")
+    res = authed.post("/api/writing/report", json={"document_id": doc["id"]})
+    assert res.status_code == 422           # extraction required first
+    _extract(authed, doc["id"])
+    r = authed.post("/api/writing/report", json={"document_id": doc["id"]}).json()
+    assert r["source"]["kind"] == "document"
+    assert r["source"]["title"] == "Draft"
+    assert r["words"] > 20
+
+
+# ---------------- Phase 4b: literature discovery + library ----------------
+
+def _mock_works(monkeypatch):
+    calls = {"crossref": 0, "openalex": 0}
+
+    def cr(q, limit=10):
+        calls["crossref"] += 1
+        return [{"doi": "10.1000/alpha", "title": "Alpha study of wings",
+                 "authors": "A. One", "year": 2024, "venue": "Journal A",
+                 "url": "https://doi.org/10.1000/alpha"}]
+
+    def oa(q, limit=10):
+        calls["openalex"] += 1
+        return [{"doi": "https://doi.org/10.1000/alpha",
+                 "title": "Alpha study of wings", "authors": "A. One",
+                 "year": 2024, "venue": "Journal A", "cited_by_count": 7,
+                 "open_access": True, "oa_url": "https://example.org/a.pdf",
+                 "oa_id": "https://openalex.org/W1"},
+                {"doi": "", "title": "Beta review of methods",
+                 "authors": "B. Two", "year": 2023, "venue": "Journal B",
+                 "external_id": "W2", "cited_by_count": 2}]
+
+    monkeypatch.setattr(crossref, "search_works", cr)
+    monkeypatch.setattr(openalex, "search_works", oa)
+    return calls
+
+
+def test_literature_search_merges_and_caches(authed, monkeypatch):
+    calls = _mock_works(monkeypatch)
+    r = authed.post("/api/lit/search", json={"query": "wing study"}).json()
+    assert len(r["results"]) == 2
+    alpha = next(x for x in r["results"] if "Alpha" in x["title"])
+    assert alpha["doi"] == "10.1000/alpha"
+    assert set(alpha["providers"]) == {"crossref", "openalex"}
+    assert alpha["cited_by_count"] == 7 and alpha["open_access"] is True
+    assert alpha["retrieved_at"]
+    beta = next(x for x in r["results"] if "Beta" in x["title"])
+    assert beta["source"] == "openalex"
+    assert r["usage"]["crossref"]["used"] == 1
+    # identical query is served from the local 24 h cache
+    r2 = authed.post("/api/lit/search", json={"query": "wing study"}).json()
+    assert calls == {"crossref": 1, "openalex": 1}
+    assert all(r2["cached"].values())
+    assert len(r2["results"]) == 2
+
+
+def test_literature_search_reports_provider_failure_and_quota(authed, monkeypatch):
+    def boom(q, limit=10):
+        raise source_base.SourceError("HTTP 503")
+
+    monkeypatch.setattr(crossref, "search_works", boom)
+    monkeypatch.setattr(openalex, "search_works", lambda q, limit=10: [])
+    r = authed.post("/api/lit/search", json={"query": "failure case"}).json()
+    assert "HTTP 503" in r["errors"]["crossref"]
+    assert r["results"] == []
+
+    monkeypatch.setattr(literature, "DAILY_CALL_LIMIT", 1)
+    authed.post("/api/lit/search", json={"query": "second query"})
+    r = authed.post("/api/lit/search", json={"query": "third query"}).json()
+    assert "limit" in r["errors"]["crossref"].lower()
+    assert authed.post("/api/lit/search", json={"query": "x"}).status_code == 422
+
+
+def test_library_save_dedupes_and_updates(authed, monkeypatch):
+    _mock_works(monkeypatch)
+    r = authed.post("/api/lit/search", json={"query": "wing study"}).json()
+    alpha = next(x for x in r["results"] if "Alpha" in x["title"])
+    saved = authed.post("/api/lit/library", json=alpha).json()
+    assert saved["duplicate"] is False and saved["doi"] == "10.1000/alpha"
+    # same DOI with different case and extra whitespace is a duplicate
+    av = authed.post("/api/lit/library", json={
+        "title": "Alpha study, retitled", "doi": "10.1000/ALPHA "}).json()
+    assert av["duplicate"] is True and av["id"] == saved["id"]
+    assert len(authed.get("/api/lit/library").json()["items"]) == 1
+    patched = authed.patch(f"/api/lit/library/{saved['id']}",
+                           json={"notes": "Key baseline", "tags": "wings"}).json()
+    assert patched["notes"] == "Key baseline"
+    assert len(authed.get("/api/lit/library?q=baseline").json()["items"]) == 1
+    assert authed.delete(f"/api/lit/library/{saved['id']}").status_code == 200
+    assert authed.get("/api/lit/library").json()["items"] == []
+
+
+def test_comparison_matrix_only_prefills_real_fields(authed):
+    saved = authed.post("/api/lit/library", json={
+        "title": "Real study", "authors": "C. Three", "year": 2022,
+        "venue": "Journal C", "source": "manual"}).json()
+    m = authed.post("/api/comparisons", json={"title": "Methods matrix"}).json()
+    assert m["columns"][0] == "Authors"
+    assert m["rows"] == []
+    m = authed.post(f"/api/comparisons/{m['id']}/rows",
+                    json={"source_id": saved["id"]}).json()
+    row = m["rows"][0]
+    assert row["label"] == "Real study"
+    assert row["values"] == {"Authors": "C. Three", "Year": "2022",
+                             "Venue": "Journal C"}   # nothing invented
+    m = authed.patch(f"/api/comparisons/rows/{row['id']}", json={
+        "values": {"Method": "Cohort study", "NotAColumn": "ignored"}}).json()
+    assert m["rows"][0]["values"]["Method"] == "Cohort study"
+    assert "NotAColumn" not in m["rows"][0]["values"]
+    assert authed.delete(f"/api/comparisons/rows/{row['id']}").status_code == 200
+    assert authed.delete(f"/api/comparisons/{m['id']}").status_code == 200
+    assert authed.get(f"/api/comparisons/{m['id']}").status_code == 404
+
+
+# ---------------- Phase 4b: local similarity ----------------
+
+SOURCE_TEXT = (
+    "The experiment was conducted in a controlled laboratory with standard "
+    "equipment and calibrated instruments. Each sample was measured three "
+    "times and the mean value was recorded for analysis. "
+    "The uncertainty was estimated from repeated measurements and reported "
+    "with the results in the main table. "
+    "The findings were compared with published values from earlier studies "
+    "and the differences were discussed in detail.")
+
+
+def test_similarity_unit_identical_and_disjoint():
+    identical = simlib.compare(
+        {"id": "a", "title": "A", "text": SOURCE_TEXT, "paragraphs": []},
+        [{"id": "b", "title": "B", "text": SOURCE_TEXT, "paragraphs": []}])
+    assert identical["overall_pct"] == 100.0
+    assert identical["compared"][0]["jaccard_pct"] == 100.0
+    assert identical["compared"][0]["cosine_pct"] == 100.0
+
+    disjoint_text = " ".join(f"quantum{i} photon{i} lattice{i} entropy{i}"
+                             for i in range(30))
+    disjoint = simlib.compare(
+        {"id": "a", "title": "A", "text": SOURCE_TEXT, "paragraphs": []},
+        [{"id": "b", "title": "B", "text": disjoint_text, "paragraphs": []}])
+    assert disjoint["overall_pct"] == 0.0
+    assert disjoint["passages"] == []
+    assert "not a plagiarism determination" in disjoint["disclaimer"]
+
+
+def test_similarity_run_is_stored_and_reports_limits(authed):
+    src = _upload(authed, name="source.txt", content=SOURCE_TEXT.encode(),
+                  title="Source draft")
+    copied = "Introductory sentence written by the second author. " + SOURCE_TEXT
+    tgt = _upload(authed, name="target.txt", content=copied.encode(),
+                  title="Target manuscript")
+    _extract(authed, src["id"])
+    _extract(authed, tgt["id"])
+    r = authed.post("/api/similarity/run", json={
+        "document_id": src["id"], "target_ids": [tgt["id"]]}).json()
+    assert r["overall_pct"] > 50
+    assert r["closest_document"] == "Target manuscript"
+    assert r["passages"] and r["passages"][0]["score_pct"] >= 30
+    assert "not a plagiarism determination" in r["disclaimer"]
+    assert "does not search the web" in r["disclaimer"]
+    latest = authed.get(f"/api/similarity/{src['id']}").json()
+    assert latest["latest"]["run_id"] == r["run_id"]
+    assert latest["history"][0]["overall"] == r["overall_pct"]
+
+
+def test_similarity_requires_extracted_targets(authed):
+    src = _upload(authed, name="s.txt", content=SOURCE_TEXT.encode(), title="S")
+    tgt = _upload(authed, name="t.txt", content=b"different text entirely",
+                  title="T")
+    _extract(authed, src["id"])
+    res = authed.post("/api/similarity/run", json={
+        "document_id": src["id"], "target_ids": [tgt["id"]]})
+    assert res.status_code == 422
+    assert "extracted text" in res.json()["detail"]
+    res = authed.post("/api/similarity/run", json={
+        "document_id": src["id"], "target_ids": []})
+    assert res.status_code == 422
+
+
+# ---------------- Phase 4b: authorship / AI-use declaration ----------------
+
+def test_authorship_declaration_is_signed_and_append_only(authed):
+    paper = _create(authed)
+    short = authed.post(f"/api/papers/{paper['id']}/declaration",
+                        json={"statement": "too short"})
+    assert short.status_code == 422
+    missing_tools = authed.post(f"/api/papers/{paper['id']}/declaration", json={
+        "statement": "AI tools were used for language editing only.",
+        "ai_used": True})
+    assert missing_tools.status_code == 422
+    d = authed.post(f"/api/papers/{paper['id']}/declaration", json={
+        "statement": "AI tools were used for language editing only.",
+        "ai_used": True, "tools": "Example LLM",
+        "scope": "grammar and clarity editing"}).json()
+    assert d["created_by"] == "haxno" and d["created_at"]
+    assert d["ai_used"] is True
+    assert "Example LLM" in d["disclosure"]
+    assert "not independently verified" in d["attestation"]
+    second = authed.post(f"/api/papers/{paper['id']}/declaration", json={
+        "statement": "No generative AI was used in this work.",
+        "ai_used": False}).json()
+    state = authed.get(f"/api/papers/{paper['id']}/declaration").json()
+    assert state["latest"]["id"] == second["id"]
+    assert len(state["history"]) == 2          # earlier attestation preserved
+    authed.delete(f"/api/papers/{paper['id']}")
+    con = db.connect()
+    try:
+        assert con.execute("SELECT COUNT(*) FROM authorship_declarations"
+                           ).fetchone()[0] == 0
+    finally:
+        con.close()

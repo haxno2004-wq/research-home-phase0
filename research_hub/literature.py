@@ -1,0 +1,534 @@
+"""Literature discovery, saved library and comparison matrices (Phase 4b).
+
+Honest by construction:
+- results come from Crossref and OpenAlex (both free/open metadata), each
+  stored with its source and retrieval date;
+- nothing is fabricated: a provider failure is reported in `errors`, a
+  missing field stays empty and renders as "not available";
+- every search is cached in SQLite for 24 hours and capped per user per day
+  so API budgets stay predictable;
+- saving deduplicates by DOI (case-insensitive) or title+year.
+"""
+import hashlib
+import json
+import re
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from research_hub import db
+from research_hub.sources import base as source_base
+from research_hub.sources import crossref, openalex
+
+CACHE_HOURS = 24
+DAILY_CALL_LIMIT = 30          # per provider, per user
+MAX_LIBRARY_ITEMS = 5000
+
+DEFAULT_COLUMNS = ["Authors", "Year", "Venue", "Method", "Dataset",
+                   "Key finding", "Limitations", "Relevance / gap"]
+
+
+class QuotaExceeded(ValueError):
+    """The per-user daily external-call budget for this provider is spent."""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _norm_title(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (title or "").lower()).strip()
+
+
+def _cache_key(provider: str, query: str, limit: int) -> str:
+    raw = f"{provider}|{query.strip().lower()}|{limit}".encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:40]
+
+
+def _cache_get(key: str):
+    con = db.connect()
+    try:
+        row = con.execute(
+            "SELECT payload, retrieved_at, expires_at FROM search_cache WHERE key = ?",
+            (key,)).fetchone()
+        if not row:
+            return None
+        if row["expires_at"] <= _now():
+            return None
+        return {"payload": json.loads(row["payload"]),
+                "retrieved_at": row["retrieved_at"]}
+    finally:
+        con.close()
+
+
+def _cache_put(key: str, provider: str, payload: list, retrieved_at: str):
+    expires = (datetime.now(timezone.utc) + timedelta(hours=CACHE_HOURS)) \
+        .isoformat(timespec="seconds")
+    con = db.connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO search_cache(key,provider,payload,retrieved_at,expires_at) "
+                "VALUES(?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET "
+                "payload=excluded.payload, retrieved_at=excluded.retrieved_at, "
+                "expires_at=excluded.expires_at",
+                (key, provider, json.dumps(payload), retrieved_at, expires))
+    finally:
+        con.close()
+
+
+def usage(user_id: str) -> dict:
+    con = db.connect()
+    try:
+        rows = con.execute(
+            "SELECT provider, calls FROM api_usage WHERE user_id = ? AND day = ?",
+            (user_id, _today())).fetchall()
+    finally:
+        con.close()
+    used = {r["provider"]: r["calls"] for r in rows}
+    return {p: {"used": used.get(p, 0), "limit": DAILY_CALL_LIMIT}
+            for p in ("crossref", "openalex")}
+
+
+def _consume_quota(user_id: str, provider: str):
+    """Atomically count one external call; raise when the daily cap is hit."""
+    con = db.connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO api_usage(user_id,day,provider,calls) VALUES(?,?,?,1) "
+                "ON CONFLICT(user_id,day,provider) DO UPDATE SET calls = calls + 1",
+                (user_id, _today(), provider))
+            row = con.execute(
+                "SELECT calls FROM api_usage WHERE user_id=? AND day=? AND provider=?",
+                (user_id, _today(), provider)).fetchone()
+        if row["calls"] > DAILY_CALL_LIMIT:
+            with con:
+                con.execute(
+                    "UPDATE api_usage SET calls = calls - 1 WHERE user_id=? AND day=? "
+                    "AND provider=?", (user_id, _today(), provider))
+            raise QuotaExceeded(
+                f"Daily {provider} search limit ({DAILY_CALL_LIMIT}) reached. "
+                "Cached results are still served; try again tomorrow.")
+    finally:
+        con.close()
+
+
+def _merge(candidates):
+    """Deduplicate by DOI (lowercase) or normalized title; keep first order."""
+    merged, order = {}, []
+    for c in candidates:
+        doi = (c.get("doi") or "").strip().lower()
+        key = "d:" + doi if doi else "t:" + _norm_title(c.get("title", ""))
+        if not doi and not _norm_title(c.get("title", "")):
+            continue
+        if key in merged:
+            m = merged[key]
+            for f, v in c.items():
+                if f == "open_access":
+                    m[f] = bool(m.get(f)) or bool(v)
+                elif v not in (None, "", []) and m.get(f) in (None, "", []):
+                    m[f] = v
+            if c["source"] not in m["providers"]:
+                m["providers"].append(c["source"])
+            m["source"] = "+".join(m["providers"])
+        else:
+            c = dict(c)
+            c["providers"] = [c["source"]]
+            merged[key] = c
+            order.append(key)
+    return [merged[k] for k in order]
+
+
+def search(user_id: str, query: str, limit: int = 10) -> dict:
+    """Search Crossref + OpenAlex with caching and a per-day call budget."""
+    q = (query or "").strip()
+    if len(q) < 2:
+        raise ValueError("Enter at least two characters to search")
+    limit = max(1, min(int(limit or 10), 20))
+    now = _now()
+    result = {"query": q, "results": [], "errors": {}, "cached": {},
+              "retrieved_at": now, "usage": None}
+    candidates = []
+
+    for provider, fn in (("crossref", crossref.search_works),
+                         ("openalex", openalex.search_works)):
+        key = _cache_key(provider, q, limit)
+        hit = _cache_get(key)
+        if hit:
+            result["cached"][provider] = True
+            for item in hit["payload"]:
+                candidates.append(dict(item))
+            continue
+        try:
+            _consume_quota(user_id, provider)
+        except QuotaExceeded as exc:
+            result["cached"][provider] = False
+            result["errors"][provider] = str(exc)
+            continue
+        try:
+            rows = fn(q, limit=limit)
+        except source_base.SourceError as exc:
+            result["cached"][provider] = False
+            result["errors"][provider] = str(exc)
+            continue
+        result["cached"][provider] = False
+        stamped = []
+        for r in rows:
+            item = {
+                "title": r.get("title") or "",
+                "authors": r.get("authors") or "",
+                "year": r.get("year"),
+                "venue": r.get("venue") or "",
+                "doi": source_base.clean_doi(r.get("doi") or ""),
+                "abstract": r.get("abstract") or "",
+                "url": (r.get("url") or r.get("oa_url") or ""),
+                "cited_by_count": (r.get("cited_by_count") if r.get("cited_by_count")
+                                   is not None else r.get("citations_crossref")),
+                "open_access": bool(r.get("open_access")),
+                "source": provider,
+                "external_id": r.get("external_id") or r.get("oa_id") or "",
+                "retrieved_at": now,
+            }
+            if item["title"] or item["doi"]:
+                stamped.append(item)
+        _cache_put(key, provider, stamped, now)
+        candidates.extend(stamped)
+
+    result["results"] = _merge(candidates)
+    result["usage"] = usage(user_id)
+    return result
+
+
+def _require_paper(paper_id: str):
+    if paper_id and not db.get_paper(paper_id):
+        raise ValueError("Linked paper not found")
+
+
+def _pub_item(row) -> dict:
+    item = dict(row)
+    return item
+
+
+def save_item(user_id: str, data: dict) -> dict:
+    title = (data.get("title") or "").strip()
+    if not title:
+        raise ValueError("A title is required to save a source")
+    doi = source_base.clean_doi(data.get("doi") or "")
+    year = data.get("year")
+    try:
+        year = int(year) if year not in (None, "") else None
+    except (TypeError, ValueError):
+        year = None
+    con = db.connect()
+    try:
+        existing = None
+        if doi:
+            existing = con.execute(
+                "SELECT * FROM literature_items WHERE lower(doi) = lower(?)",
+                (doi,)).fetchone()
+        if not existing:
+            for row in con.execute(
+                    "SELECT * FROM literature_items WHERE year = ? "
+                    "OR (year IS NULL AND ? IS NULL)", (year, year)):
+                if _norm_title(row["title"]) == _norm_title(title):
+                    existing = row
+                    break
+        if existing:
+            out = _pub_item(existing)
+            out["duplicate"] = True
+            return out
+        count = con.execute("SELECT COUNT(*) FROM literature_items").fetchone()[0]
+        if count >= MAX_LIBRARY_ITEMS:
+            raise ValueError(
+                f"The library is limited to {MAX_LIBRARY_ITEMS} sources — "
+                "remove some before adding more")
+        _require_paper(data.get("paper_id") or "")
+        item_id = uuid.uuid4().hex[:12]
+        now = _now()
+        with con:
+            con.execute(
+                "INSERT INTO literature_items(id,doi,title,authors,year,venue,"
+                "abstract,url,source,external_id,retrieved_at,tags,notes,paper_id,"
+                "created_by,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (item_id, doi, title, (data.get("authors") or "").strip(), year,
+                 (data.get("venue") or "").strip(),
+                 (data.get("abstract") or "").strip()[:20000],
+                 (data.get("url") or "").strip(),
+                 (data.get("source") or "manual").strip() or "manual",
+                 (data.get("external_id") or "").strip(),
+                 data.get("retrieved_at") or now,
+                 (data.get("tags") or "").strip(), (data.get("notes") or "").strip(),
+                 data.get("paper_id") or "", user_id, now, now))
+    finally:
+        con.close()
+    out = get_item(item_id)
+    out["duplicate"] = False
+    return out
+
+
+def list_items(q: str = "", paper_id: str = "") -> list:
+    sql = ("SELECT l.*, (SELECT title FROM papers p WHERE p.id = l.paper_id) "
+           "AS paper_title FROM literature_items l WHERE 1=1")
+    params = []
+    if q:
+        sql += (" AND (l.title LIKE ? OR l.authors LIKE ? OR l.venue LIKE ? "
+                "OR l.doi LIKE ? OR l.tags LIKE ? OR l.notes LIKE ?)")
+        params += [f"%{q}%"] * 6
+    if paper_id:
+        sql += " AND l.paper_id = ?"
+        params.append(paper_id)
+    sql += " ORDER BY l.created_at DESC"
+    con = db.connect()
+    try:
+        return [_pub_item(r) for r in con.execute(sql, params)]
+    finally:
+        con.close()
+
+
+def get_item(item_id: str):
+    con = db.connect()
+    try:
+        row = con.execute("SELECT * FROM literature_items WHERE id = ?",
+                          (item_id,)).fetchone()
+        return _pub_item(row) if row else None
+    finally:
+        con.close()
+
+
+def update_item(item_id: str, fields: dict) -> dict:
+    allowed = {k: (str(v).strip() if isinstance(v, str) else v)
+               for k, v in fields.items()
+               if k in ("tags", "notes", "paper_id") and v is not None}
+    if "paper_id" in allowed:
+        _require_paper(allowed["paper_id"])
+    con = db.connect()
+    try:
+        if not con.execute("SELECT 1 FROM literature_items WHERE id = ?",
+                           (item_id,)).fetchone():
+            raise KeyError(item_id)
+        if allowed:
+            sets = ", ".join(f"{k} = ?" for k in allowed)
+            with con:
+                con.execute(
+                    f"UPDATE literature_items SET {sets}, updated_at = ? WHERE id = ?",
+                    list(allowed.values()) + [_now(), item_id])
+    finally:
+        con.close()
+    return get_item(item_id)
+
+
+def delete_item(item_id: str) -> bool:
+    con = db.connect()
+    try:
+        with con:
+            cur = con.execute("DELETE FROM literature_items WHERE id = ?", (item_id,))
+            con.execute("UPDATE comparison_rows SET source_id = '' WHERE source_id = ?",
+                        (item_id,))
+        return cur.rowcount > 0
+    finally:
+        con.close()
+
+
+# ---------------- comparison matrices ----------------
+
+def _clean_columns(columns) -> list:
+    if columns is None:
+        return list(DEFAULT_COLUMNS)
+    if not isinstance(columns, list):
+        raise ValueError("Columns must be a list of labels")
+    out, seen = [], set()
+    for raw in columns[:12]:
+        label = str(raw or "").strip()
+        if not label:
+            continue
+        if len(label) > 60:
+            raise ValueError("Column labels are limited to 60 characters")
+        key = label.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(label)
+    if not out:
+        raise ValueError("A matrix needs at least one column")
+    return out
+
+
+def create_matrix(title: str, columns=None, actor: str = "") -> dict:
+    title = (title or "").strip()
+    if not title:
+        raise ValueError("A matrix title is required")
+    cols = _clean_columns(columns)
+    now = _now()
+    mid = uuid.uuid4().hex[:12]
+    con = db.connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO comparison_matrices(id,title,columns,created_by,"
+                "created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                (mid, title[:200], json.dumps(cols), actor, now, now))
+    finally:
+        con.close()
+    return get_matrix(mid)
+
+
+def list_matrices() -> list:
+    con = db.connect()
+    try:
+        rows = con.execute(
+            "SELECT m.*, (SELECT COUNT(*) FROM comparison_rows r "
+            "WHERE r.matrix_id = m.id) AS row_count "
+            "FROM comparison_matrices m ORDER BY m.updated_at DESC").fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        con.close()
+
+
+def get_matrix(matrix_id: str):
+    con = db.connect()
+    try:
+        row = con.execute("SELECT * FROM comparison_matrices WHERE id = ?",
+                          (matrix_id,)).fetchone()
+        if not row:
+            return None
+        m = dict(row)
+        m["columns"] = json.loads(m["columns"] or "[]")
+        rows = con.execute(
+            "SELECT * FROM comparison_rows WHERE matrix_id = ? "
+            "ORDER BY position, rowid", (matrix_id,)).fetchall()
+        m["rows"] = []
+        for r in rows:
+            d = dict(r)
+            d["values"] = json.loads(d["cell_values"] or "{}")
+            m["rows"].append(d)
+        return m
+    finally:
+        con.close()
+
+
+def update_matrix(matrix_id: str, title=None, columns=None) -> dict:
+    con = db.connect()
+    try:
+        row = con.execute("SELECT * FROM comparison_matrices WHERE id = ?",
+                          (matrix_id,)).fetchone()
+        if not row:
+            raise KeyError(matrix_id)
+        sets, params = [], []
+        if title is not None:
+            t = str(title).strip()
+            if not t:
+                raise ValueError("A matrix title is required")
+            sets.append("title = ?")
+            params.append(t[:200])
+        if columns is not None:
+            sets.append("columns = ?")
+            params.append(json.dumps(_clean_columns(columns)))
+        if sets:
+            with con:
+                con.execute(
+                    f"UPDATE comparison_matrices SET {', '.join(sets)}, "
+                    "updated_at = ? WHERE id = ?",
+                    params + [_now(), matrix_id])
+    finally:
+        con.close()
+    return get_matrix(matrix_id)
+
+
+def delete_matrix(matrix_id: str) -> bool:
+    con = db.connect()
+    try:
+        with con:
+            con.execute("DELETE FROM comparison_rows WHERE matrix_id = ?", (matrix_id,))
+            cur = con.execute("DELETE FROM comparison_matrices WHERE id = ?",
+                              (matrix_id,))
+        return cur.rowcount > 0
+    finally:
+        con.close()
+
+
+def add_row(matrix_id: str, source_id: str = "", label: str = "") -> dict:
+    matrix = get_matrix(matrix_id)
+    if not matrix:
+        raise KeyError(matrix_id)
+    values = {}
+    final_label = (label or "").strip()
+    if source_id:
+        item = get_item(source_id)
+        if not item:
+            raise ValueError("Saved source not found")
+        final_label = final_label or item["title"]
+        # Only real stored fields are prefilled — everything else stays blank.
+        prefill = {
+            "Authors": item.get("authors") or "",
+            "Year": str(item["year"]) if item.get("year") is not None else "",
+            "Venue": item.get("venue") or "",
+        }
+        values = {c: prefill[c] for c in matrix["columns"] if prefill.get(c)}
+    if not final_label:
+        final_label = "Untitled row"
+    con = db.connect()
+    try:
+        position = con.execute(
+            "SELECT COALESCE(MAX(position), -1) + 1 FROM comparison_rows "
+            "WHERE matrix_id = ?", (matrix_id,)).fetchone()[0]
+        rid = uuid.uuid4().hex[:12]
+        with con:
+            con.execute(
+                "INSERT INTO comparison_rows(id,matrix_id,source_id,label,cell_values,"
+                "position,updated_at) VALUES(?,?,?,?,?,?,?)",
+                (rid, matrix_id, source_id, final_label[:300], json.dumps(values),
+                 position, _now()))
+            con.execute("UPDATE comparison_matrices SET updated_at = ? WHERE id = ?",
+                        (_now(), matrix_id))
+    finally:
+        con.close()
+    return get_matrix(matrix_id)
+
+
+def update_row(row_id: str, values: dict) -> dict:
+    con = db.connect()
+    try:
+        row = con.execute("SELECT * FROM comparison_rows WHERE id = ?",
+                          (row_id,)).fetchone()
+        if not row:
+            raise KeyError(row_id)
+        matrix = con.execute("SELECT * FROM comparison_matrices WHERE id = ?",
+                             (row["matrix_id"],)).fetchone()
+        columns = json.loads(matrix["columns"] or "[]")
+        clean = {}
+        for k, v in (values or {}).items():
+            if k not in columns:
+                continue
+            clean[k] = str(v if v is not None else "").strip()[:2000]
+        current = json.loads(row["cell_values"] or "{}")
+        current.update(clean)
+        with con:
+            con.execute("UPDATE comparison_rows SET cell_values = ?, updated_at = ? "
+                        "WHERE id = ?", (json.dumps(current), _now(), row_id))
+            con.execute("UPDATE comparison_matrices SET updated_at = ? WHERE id = ?",
+                        (_now(), row["matrix_id"]))
+        matrix_id = row["matrix_id"]
+    finally:
+        con.close()
+    return get_matrix(matrix_id)
+
+
+def delete_row(row_id: str) -> bool:
+    con = db.connect()
+    try:
+        row = con.execute("SELECT matrix_id FROM comparison_rows WHERE id = ?",
+                          (row_id,)).fetchone()
+        if not row:
+            return False
+        with con:
+            con.execute("DELETE FROM comparison_rows WHERE id = ?", (row_id,))
+            con.execute("UPDATE comparison_matrices SET updated_at = ? WHERE id = ?",
+                        (_now(), row["matrix_id"]))
+        return True
+    finally:
+        con.close()

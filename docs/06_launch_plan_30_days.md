@@ -52,7 +52,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 | Phase | Dates | Days | Scope | Exit gate |
 |---|---|---|---|---|
 | **4a** UI refresh + merged navigation | Nov 19–22 | 4 | Scholarly visual refresh (typography, restrained palette, ORCID/institution identity), sign-in page (invite/email; ORCID import visible), merge **Papers + Submissions** into one workspace, merge **Literature + Similarity + Originality** into one section | Navigation reduced; no fake/non-working auth buttons; tests + browser smoke |
-| **4b** Literature & Integrity | Nov 23–28 | 6 | Text extraction, source-linked discovery, saved survey library, comparison matrix, local similarity with matched passages, local originality check + authorship/AI-use declaration | Upload → extract → search → matrix → compare works; documents never leave the machine; tests + one live smoke |
+| **4b** Literature & Integrity | Nov 23–28 | 6 | Text extraction, source-linked discovery, saved survey library, comparison matrix, local similarity with matched passages, local originality check + authorship/AI-use declaration | Upload → extract → search → matrix → compare works; documents never leave the machine; tests + one live smoke. **✅ Done 2026-11-19 (v0.8.0, ahead of schedule)** |
 | **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored |
 | **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
 | **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
@@ -84,7 +84,7 @@ than quality.
 - Tests: routing/nav, sign-in, merge views render with empty data, no console
   errors; browser smoke once.
 
-### Phase 4b — Literature & Integrity
+### Phase 4b — Literature & Integrity — ✅ Done (v0.8.0, 2026-11-19)
 - Extract text locally from **DOCX/TXT/MD** with stdlib (`zipfile` + XML);
   **PDF** via `pypdf` only if it installs cleanly on this machine — otherwise
   show "PDF extraction unavailable" and accept pasted text (never fake it).
@@ -108,6 +108,13 @@ than quality.
 - Tests: extraction fixtures, mocked search, cache hit/miss, citation insert,
   similarity edge cases (identical = 100%, disjoint = 0%), declaration audit,
   access control.
+- **Shipped notes:** `pypdf 7.1.1` installed cleanly (pure Python, no native
+  DLLs), so PDF extraction is enabled. Shipped limits: 10 compared documents,
+  first 100,000 words per document, 25 stored passages, 24-hour search cache,
+  30 live calls/provider/user/day. Drafts remains an honest post-beta
+  placeholder. 74 tests pass; live smoke covered all five tabs, a real
+  Crossref+OpenAlex search, library save/delete, matrix edit/reload/delete,
+  with zero console errors.
 
 ### Phase 5 — ORCID portfolio import
 - Look up a public ORCID record by iD via the ORCID public API; import works

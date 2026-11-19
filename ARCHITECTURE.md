@@ -20,8 +20,16 @@ research_hub/
   db.py         research domain storage (separate SQLite file)
   documents.py  document library domain layer + version history (Phase 2)
   storage.py    validated file storage outside web root (Phase 2)
+  extract.py    local text extraction: DOCX/TXT-family (stdlib), PDF (pypdf);
+                paragraphs with character offsets; honest unsupported errors
+  textstore.py  extraction storage keyed to document version (stale detection)
   textproc.py   local lexical analysis: term + bigram ranking (stdlib, no AI)
   journals.py   journal recommendation engine (search -> merge -> score)
+  literature.py discovery (Crossref/OpenAlex), 24 h cache + per-user quotas,
+                saved library and comparison matrices (Phase 4b)
+  similarity.py local shingle Jaccard + token cosine + passage matches (4b)
+  writing.py    deterministic writing-quality indicators (4b)
+  integrity.py  append-only authorship / AI-use declarations (4b)
   sources/      verified data-source adapters (Phase 3): base.py (SourceError,
                 DOI cleaning, honest identification), crossref.py, openalex.py,
                 doaj.py — independent modules, one contract
@@ -30,11 +38,13 @@ research_hub/
     style.css   scholarly design system (warm paper, serif headings, light/dark,
                 responsive, print rules)
     app.js      merged Papers & Submissions workspace, Literature & Integrity
-                shell, forms, kanban, timeline, portfolio, verification,
-                journal finder, toasts
+                tabs (Discover/Library/Compare/Originality/Drafts), forms,
+                kanban, timeline, portfolio, verification, journal finder, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
                        document_versions, paper_sources, paper_references,
-                       journal_recommendations (isolation from hub tables)
+                       journal_recommendations, document_texts, literature_items,
+                       search_cache, api_usage, comparison_matrices,
+                       comparison_rows, similarity_runs, authorship_declarations
 data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
@@ -58,6 +68,24 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
 - `journal_recommendations` — one stored recommendation run per paper (terms,
   full payload with candidates/filters provenance, retrieval date; replaced on
   re-run, cascades with the paper; Phase 3).
+- `document_texts` — locally extracted text + paragraph offsets, primary key
+  `(document_id, version)`; a new version makes older text explicitly stale
+  (Phase 4b).
+- `literature_items` — saved sources with DOI/title/authors/year/venue/abstract,
+  provider, external id, retrieval date, tags, notes, optional paper link;
+  unique DOI index (Phase 4b).
+- `search_cache` — SHA-256 cache key over provider + normalized query + limit,
+  JSON payload, 24-hour expiry (Phase 4b).
+- `api_usage` — per user/day/provider call counter enforcing the daily quota
+  (Phase 4b).
+- `comparison_matrices` / `comparison_rows` — user-editable columns and row
+  payloads (`cell_values`, because `values` is reserved in SQLite); rows may
+  reference a saved source; empty cells are never auto-filled (Phase 4b).
+- `similarity_runs` — stored local comparison payload, compared document ids,
+  highest combined score, actor + timestamp (Phase 4b).
+- `authorship_declarations` — append-only statements with `ai_used`, tools,
+  scope, actor + timestamp; the latest supersedes without deleting history
+  (Phase 4b).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
@@ -72,6 +100,15 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
 5. **Uploaded files** are validated (extension whitelist + magic-byte sniffing +
    25 MB cap), stored under `data/documents/` outside any web-served directory,
    and reachable only via authenticated download endpoints.
+6. **Documents are processed locally (Phase 4b)**: text extraction, similarity,
+   writing indicators and declarations run in-process with no external AI or
+   storage service. Only a user-typed search phrase (Discover) or a DOI/ISSN
+   (verification) leaves the machine. Extracted text is version-keyed so a new
+   upload cannot silently reuse stale analysis.
+7. **External API budgets are bounded (Phase 4b)**: Discover responses are
+   cached for 24 hours in SQLite and live calls are capped per user per
+   provider per day. Provider failures are reported in the response — never
+   replaced with guessed results.
 
 ## Future-proofing (already in place)
 - Multi-tenant: `is_demo` pattern shows row-level flags; Phase 7 adds tenant/user

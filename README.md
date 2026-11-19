@@ -35,7 +35,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
 This creates `.venv`, installs the small dependency set (apscheduler, fastapi,
-uvicorn, pytest), creates the SQLite database, and copies `.env.example` to `.env`.
+uvicorn, pytest, pypdf), creates the SQLite database, and copies `.env.example` to `.env`.
 
 Manual alternative:
 ```powershell
@@ -68,7 +68,7 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 22 tests |
+| Tests | `.\scripts\run_tests.ps1` | 74 tests |
 
 Dashboard shows: module cards with run buttons, task history (with task names and
 success/error status), module events, and 7-day metric rollups.
@@ -83,7 +83,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.7.0)
+## 6. What works in this build (v0.8.0)
 
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
@@ -92,11 +92,20 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   tracking across 16 stages, submission kanban board, dashboard with deadlines +
   activity, paper status history with timestamps, demo-data system
   (`DEMO DATA — NOT REAL`), professional UI with light/dark themes.
+- **Literature & Integrity (Phase 4b)**: real **Discover** (Crossref +
+  OpenAlex, merged/deduped, source badges + retrieval dates, 24-hour local
+  cache, 30/provider/user/day cap), **Library** (save/dedupe/filter/tags/notes/
+  paper link/CSV), **Compare** (editable matrices prefilled only with real
+  stored fields), and **Originality** (local-only 5-word shingle Jaccard +
+  token cosine + paragraph matches with offsets, deterministic writing-quality
+  report, append-only authorship/AI-use declaration). Local DOCX/TXT/PDF text
+  extraction (`pypdf`, pure Python) is version-keyed and never transmitted.
+  **Drafts** is an honest post-beta placeholder. Similarity is an estimate,
+  not a plagiarism verdict.
 - **Scholarly UI + merged workspaces (Phase 4a)**: warm-paper/serif design,
   split sign-in page (username or email), **Papers & Submissions** in one
   workspace (manuscripts + submission board), and **Literature & Integrity**
-  as one section (Discover/Library/Compare/Originality/Drafts — honest
-  placeholders until Phase 4b). ORCID identity badge on the portfolio.
+  as one section. ORCID identity badge on the portfolio.
 - **Verified sources (Phase 3)**: one-click paper verification against Crossref +
   OpenAlex (+ DOAJ journal check) — stores the official record and indexed
   reference list with source + retrieval date; failures are reported honestly,
@@ -123,7 +132,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 22 passing tests with per-test temp databases (no live-DB pollution).
+- 74 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 

@@ -180,6 +180,95 @@ CREATE TABLE IF NOT EXISTS journal_recommendations (
     retrieved_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_jrec_paper ON journal_recommendations(paper_id);
+
+-- ---- Phase 4b: Literature & Integrity -------------------------------------
+CREATE TABLE IF NOT EXISTS document_texts (
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    method TEXT NOT NULL,
+    text TEXT NOT NULL DEFAULT '',
+    paragraphs TEXT NOT NULL DEFAULT '[]',
+    char_count INTEGER NOT NULL DEFAULT 0,
+    warnings TEXT NOT NULL DEFAULT '[]',
+    extracted_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(document_id, version)
+);
+CREATE TABLE IF NOT EXISTS literature_items (
+    id TEXT PRIMARY KEY,
+    doi TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL,
+    authors TEXT NOT NULL DEFAULT '',
+    year INTEGER,
+    venue TEXT NOT NULL DEFAULT '',
+    abstract TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'manual',
+    external_id TEXT NOT NULL DEFAULT '',
+    retrieved_at TEXT NOT NULL,
+    tags TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    paper_id TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lit_doi
+    ON literature_items(doi) WHERE doi <> '';
+CREATE INDEX IF NOT EXISTS idx_lit_paper ON literature_items(paper_id);
+CREATE TABLE IF NOT EXISTS search_cache (
+    key TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    retrieved_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS api_usage (
+    user_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    calls INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(user_id, day, provider)
+);
+CREATE TABLE IF NOT EXISTS comparison_matrices (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    columns TEXT NOT NULL DEFAULT '[]',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS comparison_rows (
+    id TEXT PRIMARY KEY,
+    matrix_id TEXT NOT NULL REFERENCES comparison_matrices(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL DEFAULT '',
+    label TEXT NOT NULL DEFAULT '',
+    cell_values TEXT NOT NULL DEFAULT '{}',
+    position INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_crow_matrix ON comparison_rows(matrix_id);
+CREATE TABLE IF NOT EXISTS similarity_runs (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    compared_ids TEXT NOT NULL DEFAULT '[]',
+    overall REAL NOT NULL DEFAULT 0,
+    payload TEXT NOT NULL,
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sim_doc ON similarity_runs(document_id);
+CREATE TABLE IF NOT EXISTS authorship_declarations (
+    id TEXT PRIMARY KEY,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    statement TEXT NOT NULL,
+    ai_used INTEGER NOT NULL DEFAULT 0,
+    tools TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_decl_paper ON authorship_declarations(paper_id);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the

@@ -19,14 +19,15 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from research_hub import auth, db, documents, journals, storage
+from research_hub import (auth, db, documents, extract, integrity, journals,
+                          literature, similarity, storage, textstore, writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.7.0")
+app = FastAPI(title="HAXNO Research Hub", version="0.8.0")
 db.init_db()
 
 
@@ -106,6 +107,69 @@ class PaperUpdate(BaseModel):
 class RecommendIn(BaseModel):
     """Optional extra text (user-provided) to sharpen recommendations."""
     extra_text: str = ""
+
+
+class LitSearchIn(BaseModel):
+    query: str
+    limit: int = 10
+
+
+class LitSaveIn(BaseModel):
+    title: str
+    authors: str = ""
+    year: Optional[int] = None
+    venue: str = ""
+    doi: str = ""
+    abstract: str = ""
+    url: str = ""
+    source: str = "manual"
+    external_id: str = ""
+    retrieved_at: str = ""
+    tags: str = ""
+    notes: str = ""
+    paper_id: str = ""
+
+
+class LitUpdateIn(BaseModel):
+    tags: Optional[str] = None
+    notes: Optional[str] = None
+    paper_id: Optional[str] = None
+
+
+class MatrixIn(BaseModel):
+    title: str
+    columns: Optional[list] = None
+
+
+class MatrixUpdateIn(BaseModel):
+    title: Optional[str] = None
+    columns: Optional[list] = None
+
+
+class RowIn(BaseModel):
+    source_id: str = ""
+    label: str = ""
+
+
+class RowUpdateIn(BaseModel):
+    values: dict
+
+
+class SimilarityIn(BaseModel):
+    document_id: str
+    target_ids: list
+
+
+class DeclarationIn(BaseModel):
+    statement: str
+    ai_used: bool = False
+    tools: str = ""
+    scope: str = ""
+
+
+class WritingIn(BaseModel):
+    text: str = ""
+    document_id: str = ""
 
 
 class StatusIn(BaseModel):
@@ -502,6 +566,238 @@ def recommend_journals(paper_id: str, body: Optional[RecommendIn] = None):
 def get_recommendations(paper_id: str):
     _require_paper(paper_id)
     return {"recommendation": db.get_recommendations(paper_id)}
+
+
+# ---------- Phase 4b: local extraction + writing report ----------
+
+def _require_document(user, doc_id: str):
+    doc = documents.get_document(user["id"], doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return doc
+
+
+@api.post("/documents/{doc_id}/extract")
+def extract_document_text(doc_id: str, user=Depends(current_user)):
+    """Extract text locally from the document's current version. The file is
+    read from private storage and never transmitted anywhere."""
+    _require_document(user, doc_id)
+    version = documents.storage_for(user["id"], doc_id)
+    path = storage.path_for(version["storage_name"])
+    if not path:
+        raise HTTPException(status_code=404,
+                            detail="The stored file is missing — upload a new version")
+    try:
+        result = extract.extract_document(version["filename"], path.read_bytes())
+    except extract.ExtractionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    stored = textstore.save_extraction(user["id"], doc_id, result, user["username"])
+    return {
+        "ok": True, "document_id": doc_id, "method": result["method"],
+        "char_count": result["char_count"],
+        "paragraph_count": len(result["paragraphs"]),
+        "warnings": result["warnings"], "encoding": result["encoding"],
+        "preview": result["text"][:1200],
+        "preview_truncated": result["char_count"] > 1200,
+        "extracted_at": stored["created_at"], "version": stored["version"],
+    }
+
+
+@api.get("/documents/{doc_id}/text")
+def document_text(doc_id: str, user=Depends(current_user)):
+    _require_document(user, doc_id)
+    ext = textstore.get_extraction(user["id"], doc_id)
+    if not ext:
+        raise HTTPException(status_code=404,
+                            detail="No extracted text for the current version yet")
+    return ext
+
+
+@api.get("/lit/extraction-status")
+def extraction_status(user=Depends(current_user)):
+    return {"documents": textstore.list_status(user["id"])}
+
+
+@api.post("/writing/report")
+def writing_report(body: WritingIn, user=Depends(current_user)):
+    """Deterministic writing-quality indicators. Never rewrites text."""
+    if body.document_id:
+        _require_document(user, body.document_id)
+        ext = textstore.get_extraction(user["id"], body.document_id)
+        if not ext:
+            raise HTTPException(
+                status_code=422,
+                detail="Extract the document text first (Documents → Extract text)")
+        text = ext["text"]
+        source = {"kind": "document", "id": body.document_id,
+                  "title": ext["document_title"], "version": ext["document_version"]}
+    else:
+        text = body.text or ""
+        source = {"kind": "pasted", "id": "", "title": "", "version": None}
+    try:
+        result = writing.analyze(text)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    result["source"] = source
+    return result
+
+
+# ---------- Phase 4b: literature discovery + saved library ----------
+
+@api.post("/lit/search")
+def lit_search(body: LitSearchIn, user=Depends(current_user)):
+    """Search Crossref + OpenAlex. Only the search phrase is transmitted;
+    results are cached locally for 24 h and capped per user per day."""
+    try:
+        return literature.search(user["id"], body.query, body.limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.get("/lit/usage")
+def lit_usage(user=Depends(current_user)):
+    return {"usage": literature.usage(user["id"]),
+            "cache_hours": literature.CACHE_HOURS}
+
+
+@api.get("/lit/library")
+def lit_library(q: str = "", paper_id: str = ""):
+    return {"items": literature.list_items(q=q.strip(), paper_id=paper_id)}
+
+
+@api.post("/lit/library")
+def lit_save(body: LitSaveIn, user=Depends(current_user)):
+    try:
+        item = literature.save_item(user["id"], body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return item
+
+
+@api.patch("/lit/library/{item_id}")
+def lit_update(item_id: str, body: LitUpdateIn):
+    try:
+        return literature.update_item(item_id, body.model_dump(exclude_unset=True))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Saved source not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.delete("/lit/library/{item_id}")
+def lit_delete(item_id: str):
+    if not literature.delete_item(item_id):
+        raise HTTPException(status_code=404, detail="Saved source not found")
+    return {"deleted": True}
+
+
+# ---------- Phase 4b: comparison matrices ----------
+
+@api.get("/comparisons")
+def comparison_list():
+    return {"matrices": literature.list_matrices()}
+
+
+@api.post("/comparisons")
+def comparison_create(body: MatrixIn, user=Depends(current_user)):
+    try:
+        return literature.create_matrix(body.title, body.columns,
+                                        user["username"])
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.get("/comparisons/{matrix_id}")
+def comparison_get(matrix_id: str):
+    matrix = literature.get_matrix(matrix_id)
+    if not matrix:
+        raise HTTPException(status_code=404, detail="Matrix not found")
+    return matrix
+
+
+@api.patch("/comparisons/{matrix_id}")
+def comparison_update(matrix_id: str, body: MatrixUpdateIn):
+    try:
+        return literature.update_matrix(matrix_id, body.title, body.columns)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Matrix not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.delete("/comparisons/{matrix_id}")
+def comparison_delete(matrix_id: str):
+    if not literature.delete_matrix(matrix_id):
+        raise HTTPException(status_code=404, detail="Matrix not found")
+    return {"deleted": True}
+
+
+@api.post("/comparisons/{matrix_id}/rows")
+def comparison_add_row(matrix_id: str, body: RowIn):
+    try:
+        return literature.add_row(matrix_id, body.source_id, body.label)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Matrix not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.patch("/comparisons/rows/{row_id}")
+def comparison_update_row(row_id: str, body: RowUpdateIn):
+    try:
+        return literature.update_row(row_id, body.values)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Row not found")
+
+
+@api.delete("/comparisons/rows/{row_id}")
+def comparison_delete_row(row_id: str):
+    if not literature.delete_row(row_id):
+        raise HTTPException(status_code=404, detail="Row not found")
+    return {"deleted": True}
+
+
+# ---------- Phase 4b: local similarity + authorship declaration ----------
+
+@api.post("/similarity/run")
+def similarity_run(body: SimilarityIn, user=Depends(current_user)):
+    """Compare one document against selected library documents — locally only."""
+    try:
+        return similarity.run(user["id"], body.document_id, body.target_ids,
+                              user["username"])
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Document not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.get("/similarity/{doc_id}")
+def similarity_result(doc_id: str, user=Depends(current_user)):
+    if not documents.get_document(user["id"], doc_id):
+        raise HTTPException(status_code=404, detail="Document not found")
+    return {"latest": similarity.latest(user["id"], doc_id),
+            "history": similarity.history(doc_id)}
+
+
+@api.get("/papers/{paper_id}/declaration")
+def get_declaration(paper_id: str):
+    _require_paper(paper_id)
+    return {"latest": integrity.latest_for_paper(paper_id),
+            "history": integrity.history_for_paper(paper_id)}
+
+
+@api.post("/papers/{paper_id}/declaration")
+def create_declaration(paper_id: str, body: DeclarationIn,
+                       user=Depends(current_user)):
+    _require_paper(paper_id)
+    try:
+        return integrity.create_declaration(
+            paper_id, body.statement, body.ai_used, body.tools, body.scope,
+            user["username"])
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Paper not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 # ---------- researcher portfolio ----------

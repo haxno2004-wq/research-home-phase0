@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.7.0 · 2026-11-19
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.8.0 · 2026-11-19
 
 ## Phase tracker
 
@@ -11,8 +11,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 2 | Auth foundation, user profiles, document library (upload/validation/versions) | ✅ Done |
 | 3 | Journal intelligence: source adapters (Crossref/OpenAlex/DOAJ), paper DOI verification + references, researcher portfolio, **journal recommendation engine** | ✅ Done |
 | 4a | UI refresh + merged navigation: scholarly visual language, sign-in, Papers+Submissions, Literature+Integrity | ✅ Done (2026-11-19) |
-| 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ⬜ Next (Nov 23–28) |
-| 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Planned (Nov 29–30) |
+| 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ✅ Done (2026-11-19, ahead of Nov 23–28) |
+| 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Next (Nov 29–30) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
@@ -20,13 +20,32 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 ## Working now (all verified by tests + live smoke + browser)
 
+- **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
+  the postponed Drafts tab:
+  - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
+    or title, source badges + retrieval dates, OpenAlex CC0 abstracts.
+    Identical searches hit a **24-hour local SQLite cache**; live calls are
+    capped at **30/provider/user/day** with visible usage.
+  - **Library**: save/dedupe (DOI or title+year), manual entry, filter, tags,
+    notes, paper link, CSV export — no guessed metadata.
+  - **Compare**: editable comparison matrices; rows from saved sources
+    prefill only real stored fields; empty cells stay "Not available".
+  - **Originality**: local-only similarity (5-word shingle Jaccard + token
+    cosine + paragraph matches with character offsets), stored runs, explicit
+    coverage disclaimer. Also a deterministic **writing-quality report**
+    (sentence length, estimated readability, passive indicators, citation
+    markers, overused words) and an append-only, timestamped
+    **authorship/AI-use declaration** with generated disclosure.
+  - **Drafts**: honest "not in the beta" placeholder (no fake editor).
+  - **Local extraction**: DOCX (stdlib), TXT/MD/TEX/CSV/BIB, PDF via pure-Python
+    `pypdf 7.1.1`; text is keyed to the document version and never transmitted.
+    `.doc`/`.rtf`/`.zip` and scanned PDFs fail with explicit instructions.
 - **Scholarly UI refresh + merged workspaces (Phase 4a)**: warm-paper/serif
   design, split sign-in page, **Papers & Submissions** in one workspace
   (manuscripts tab + submission-board tab), and **Literature & Integrity** in
   one section (Discover/Library/Compare/Originality/Drafts). `#/submissions`
   and `#/similarity` remain aliases. Sign-in accepts **username or email**
   (case-insensitive email). ORCID identity badge on the portfolio.
-  Literature/Integrity tabs are honest Phase 4b placeholders — no fake results.
 - **Journal Finder (Phase 3)**: candidate journals from DOAJ (CC0 open-access
   metadata) and OpenAlex, matched to a paper's title/abstract/keywords via
   local two-word-phrase search + keyword-overlap scoring. Cards show real
@@ -81,21 +100,24 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 3. Uploads use base64 JSON bodies (avoids a multipart dependency); fine for the
    25 MB cap, can be revisited for very large files.
 4. ORCID values are stored as entered; ORCID API verification is a later phase.
-5. **No document text extraction yet** — Journal Finder analyses the paper's
-   title/abstract/keywords plus any text pasted into the finder (PDF/DOCX
-   extraction lands with Phase 4/5).
+5. **Text extraction is text-layer only** — DOCX/TXT-family plus PDF via
+   pure-Python `pypdf`; scanned PDFs need OCR (not available), and legacy
+   `.doc`/`.rtf`/`.zip` are rejected with conversion instructions. Extraction
+   is local and version-keyed; it is never transmitted.
 6. **OpenAlex is usage-based freemium (2026)**: verification uses one list
-   call; a recommendation run uses up to two (~$0.002). Keyless daily budget
-   (~$0.10, shared per IP) covers typical single-user use; set
-   `OPENALEX_API_KEY` in `.env` for a 10× budget (free key). Citation totals
-   come from Crossref only.
+   call; a recommendation run uses up to two (~$0.002); each uncached Discover
+   search costs one small list call per provider. The 24-hour SQLite cache and
+   the 30/provider/user/day cap bound typical use; set `OPENALEX_API_KEY` in
+   `.env` for a 10× budget (free key). Citation totals come from Crossref only.
 7. Recommendation matching is **lexical** (phrase search + keyword overlap) —
    no semantic models, no AI; scores are estimates, not acceptance odds.
 8. Reference lists reflect OpenAlex indexing only; unindexed cited works are
    labelled "not indexed" (an absent entry is not evidence of an error).
-9. **Literature & Integrity** tabs are explicit Phase 4b placeholders; ORCID
-   profile import arrives in Phase 5. No AI humanizer by policy — originality
-   is local-library only, never a plagiarism verdict.
+9. **Literature & Integrity** ships real Discover/Library/Compare/Originality
+   tabs; **Drafts is postponed** until after the beta and shown as an honest
+   placeholder. Similarity compares only documents the user uploaded and
+   extracted — it is an estimate, not a plagiarism verdict and not web-scale.
+   ORCID profile import arrives in Phase 5. No AI humanizer by policy.
 10. `year` field clearing (setting to null via edit) is not supported in the
     paper edit form; kanban uses buttons/click (no drag-and-drop yet).
 
@@ -120,10 +142,18 @@ Scholarly visual refresh, working sign-in paths only, Papers+Submissions merged,
 Literature+Similarity+Originality merged into "Literature & Integrity", email
 login, 60 tests passing.
 
-**Next — Phase 4b (Nov 23–28)**: source-linked discovery, comparison matrix,
-local similarity and originality check, authorship/AI-use declaration, plus
-PDF/DOCX extraction and a local search cache/per-user quotas to protect
-external API budgets.
+**Phase 4b — Literature & Integrity: ✅ Done (v0.8.0, 2026-11-19).**
+Local DOCX/PDF/TXT extraction with version-keyed storage, source-linked
+discovery with a 24-hour cache and per-user quotas, saved library with dedupe,
+editable comparison matrices, local similarity with matched passages,
+deterministic writing-quality report, and append-only authorship/AI-use
+declarations. Drafts remains a post-beta placeholder. 74 tests passing.
+
+**Next — Phase 5 (Nov 29–30): ORCID public profile import.** Look up a public
+ORCID record by iD through the public API with explicit consent, import works
+(title/year/venue/DOI) with source + retrieval date, dedupe against existing
+papers, and fail honestly as "unavailable". No OAuth tokens; ORCID login stays
+post-beta.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

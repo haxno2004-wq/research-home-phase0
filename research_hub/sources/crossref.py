@@ -43,3 +43,27 @@ def _normalize(msg: dict) -> dict:
         "citations_crossref": msg.get("is-referenced-by-count"),
         "references_count": msg.get("references-count"),
     }
+
+
+def search_works(query: str, limit: int = 10):
+    """Search works by bibliographic query. ONE list call, cached by callers.
+
+    Provider terms: list calls stay in the polite pool (mailto supplied);
+    abstracts are deliberately not requested (publisher copyright).
+    """
+    q = (query or "").strip()
+    if not q:
+        return []
+    data = base.get_json(
+        f"{API}/works",
+        params={"query.bibliographic": q, "rows": min(limit, 20),
+                "select": "DOI,title,author,issued,container-title,URL,type,"
+                          "is-referenced-by-count",
+                "mailto": base.CONTACT_EMAIL})
+    out = []
+    for item in (data or {}).get("message", {}).get("items", [])[:limit]:
+        n = _normalize(item)
+        if n["title"] or n["doi"]:
+            out.append(n)
+    return out
+

@@ -951,64 +951,829 @@ const INTEGRITY_TABS = [
   ["drafts", "Drafts"],
 ];
 
-const INTEGRITY_COPY = {
-  discover: {
-    title: "Literature discovery",
-    body: "Search Crossref, OpenAlex and DOAJ, save sources with their retrieval date, and keep every result traceable.",
-    items: ["Source-linked search results", "Saved literature library", "Deduplication by DOI/title",
-            "Local search cache to protect API budgets"],
-  },
-  library: {
-    title: "Saved literature library",
-    body: "Your collected sources, metadata and notes in one place — no fabricated papers or citations.",
-    items: ["Source + retrieval date on every record", "Tags and folders", "Link sources to a paper",
-            "Unavailable fields stay labelled unavailable"],
-  },
-  compare: {
-    title: "Comparison matrix",
-    body: "Compare authors, methods, datasets and findings side by side. Empty cells stay empty — never guessed.",
-    items: ["Editable comparison columns", "Evidence links back to the saved source",
-            "Export-ready view", "Gap notes authored by you, not invented"],
-  },
-  originality: {
-    title: "Originality & authorship",
-    body: "A local similarity estimate against documents you uploaded, plus a timestamped authorship/AI-use declaration.",
-    items: ["Local-library similarity with matched passages", "Coverage limits stated on every result",
-            "Authorship/AI-use declaration for the submission pack",
-            "Writing-quality report: readability, sentence length, citation completeness"],
-    policy: "No AI humanizer or detector evasion. Similarity is an estimate, not a plagiarism verdict, and compares only uploaded documents.",
-  },
-  drafts: {
-    title: "Source-linked drafts",
-    body: "Draft sections that can only cite sources from your saved library. Unresolved citations stay explicit placeholders.",
-    items: ["Insert citations from saved sources", "Evidence panel beside the draft",
-            "Unresolved citation markers", "No generated claims presented as fact"],
-  },
+const SOURCE_LABELS = { crossref: "Crossref", openalex: "OpenAlex",
+  doaj: "DOAJ", manual: "User entry" };
+
+const litState = {
+  query: "", result: null,
+  libraryQ: "", library: [], papers: [],
+  matrixId: "", matrices: [], matrix: null,
+  docs: [], simDoc: "", simTargets: [], simResult: null, simError: "",
+  writing: null, paperId: "", declaration: null,
 };
 
-async function renderIntegrity(arg) {
-  const tab = INTEGRITY_TABS.some(([k]) => k === arg) ? arg : "discover";
-  const c = INTEGRITY_COPY[tab];
+function sourceBadges(src) {
+  return String(src || "manual").split("+").filter(Boolean).map(s =>
+    `<span class="source-badge src-${esc(s)}">${esc(SOURCE_LABELS[s] || s)}</span>`
+  ).join(" ");
+}
+
+function integrityShell(tab, inner) {
   $("#view").innerHTML = `
     <div class="page-head">
       <div><h2>Literature &amp; Integrity</h2>
         <p class="muted">Discovery, comparison, local similarity and authorship
-        declarations — one evidence-linked workspace.</p></div>
+        declarations — every record keeps its source and retrieval date.</p></div>
     </div>
     <div class="section-tabs">
-      ${INTEGRITY_TABS.map(([key, label]) => `
-        <a class="tab ${key === tab ? "active" : ""}" href="#/literature/${key}">${esc(label)}</a>`).join("")}
+      ${INTEGRITY_TABS.map(([key, name]) => `
+        <a class="tab ${key === tab ? "active" : ""}" href="#/literature/${key}">${esc(name)}</a>`).join("")}
     </div>
+    ${inner}`;
+}
+
+async function renderIntegrity(arg) {
+  const tab = INTEGRITY_TABS.some(([k]) => k === arg) ? arg : "discover";
+  if (tab === "library") return renderLitLibrary();
+  if (tab === "compare") return renderLitCompare();
+  if (tab === "originality") return renderLitOriginality();
+  if (tab === "drafts") return renderLitDrafts();
+  return renderLitDiscover();
+}
+
+/* ---------- Discover ---------- */
+
+function litEmptyHTML() {
+  return `
     <div class="card empty-state">
-      <span class="badge phase-badge2">Phase 4b — planned</span>
-      <h3>${esc(c.title)}</h3>
-      <p class="muted">${esc(c.body)}</p>
-      <ul>${c.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
-      ${c.policy ? `<p class="muted small notes-doc"><b>Integrity rule:</b>
-        ${esc(c.policy)}</p>` : ""}
-      <p class="muted small notes-doc">Build order and current status:
-      <b>PROJECT_STATUS.md</b> · source permissions: <b>DATA_SOURCES.md</b>.</p>
+      <h3>Search open scholarly metadata</h3>
+      <p class="muted">Results come from Crossref and OpenAlex and keep their
+      source and retrieval date. Nothing is invented; missing fields stay blank.</p>
+      <p class="muted small notes-doc">Your search phrase is the only thing sent to
+      providers. Uploaded manuscripts and documents are never transmitted.</p>
     </div>`;
+}
+
+async function renderLitDiscover() {
+  integrityShell("discover", `
+    <form id="litSearchForm" class="toolbar">
+      <input id="litQ" placeholder="Search titles, authors, topics — e.g. protein structure prediction"
+        value="${esc(litState.query)}">
+      <button class="btn btn-primary" type="submit">Search</button>
+      <span class="muted small" id="litUsage">Checking usage…</span>
+    </form>
+    <p class="muted small">Results are cached locally for 24 hours. Limit: 30 live
+    searches per provider per day; cached results stay available.</p>
+    <div id="litResults">${litState.result ? litResultsHTML(litState.result) : litEmptyHTML()}</div>`);
+  $("#litSearchForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await runLitSearch();
+  });
+  bindLitResultActions();
+  loadLitUsage();
+}
+
+async function loadLitUsage() {
+  try {
+    const r = await api("/api/lit/usage");
+    const u = r.usage || {};
+    const txt = Object.entries(u).map(([p, v]) =>
+      `${SOURCE_LABELS[p] || p} ${v.used}/${v.limit}`).join(" · ");
+    const el = $("#litUsage");
+    if (el) el.textContent = txt + " searches today";
+  } catch { /* usage is informational only */ }
+}
+
+async function runLitSearch() {
+  const q = ($("#litQ").value || "").trim();
+  if (q.length < 2) { toast("Enter at least two characters", "err"); return; }
+  litState.query = q;
+  $("#litResults").innerHTML = `<div class="loading">Searching Crossref and OpenAlex…</div>`;
+  try {
+    litState.result = await api("/api/lit/search",
+      { method: "POST", body: { query: q, limit: 10 } });
+    $("#litResults").innerHTML = litResultsHTML(litState.result);
+    bindLitResultActions();
+    loadLitUsage();
+  } catch (e) {
+    $("#litResults").innerHTML = errBox(e.message);
+  }
+}
+
+function litResultsHTML(r) {
+  const errs = Object.entries(r.errors || {});
+  const errorsHTML = errs.length ? `<div class="notice bad">
+    ${errs.map(([p, m]) => `<b>${esc(SOURCE_LABELS[p] || p)}:</b> ${esc(m)}`).join("<br>")}
+  </div>` : "";
+  if (!r.results.length) {
+    return errorsHTML + `<div class="card empty-state">
+      <h3>No results for “${esc(r.query)}”</h3>
+      <p class="muted">${errs.length
+        ? "The remaining sources returned nothing for this phrase."
+        : "Try a shorter phrase, an author name or a known title."}</p></div>`;
+  }
+  return errorsHTML + `<div class="lit-list">
+    ${r.results.map((x, i) => `
+      <article class="lit-item">
+        <div class="lit-item-head">
+          <div>
+            <h3>${esc(x.title || "Title unavailable in source")}</h3>
+            <p class="muted small">${esc(x.authors || "Authors not available")}${x.year ? " · " + esc(x.year) : ""}${x.venue ? " · " + esc(x.venue) : ""}</p>
+          </div>
+          <div class="lit-item-side">${sourceBadges(x.source)}</div>
+        </div>
+        ${x.abstract ? `<details class="lit-abstract"><summary>Abstract (from OpenAlex, CC0)</summary><p>${esc(x.abstract)}</p></details>` : ""}
+        <div class="lit-item-foot">
+          <span class="muted small">Retrieved ${esc(fmtDate(x.retrieved_at))}
+            ${x.cited_by_count != null ? ` · cited ${esc(x.cited_by_count)}× (provider count)` : ""}
+            ${x.open_access ? " · open access" : ""}</span>
+          <span class="row-set">
+            ${x.doi ? `<a class="btn btn-mini" href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">DOI</a>` : ""}
+            <button class="btn btn-mini btn-primary" data-save="${i}">Save to library</button>
+          </span>
+        </div>
+      </article>`).join("")}</div>
+    <p class="muted small notes-doc">${r.cached && Object.values(r.cached).some(Boolean)
+      ? "Some results came from the local 24-hour cache." : ""}
+      Citation counts are provider counts, not independently verified totals.</p>`;
+}
+
+function bindLitResultActions() {
+  const host = $("#litResults");
+  if (!host || host.dataset.bound) return;
+  host.dataset.bound = "1";
+  host.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-save]");
+    if (!btn) return;
+    const item = litState.result.results[Number(btn.dataset.save)];
+    btn.disabled = true;
+    try {
+      const saved = await api("/api/lit/library", { method: "POST", body: item });
+      if (saved.duplicate) { toast("Already in your library"); btn.textContent = "In library"; }
+      else { toast("Saved to library"); btn.textContent = "Saved ✓"; }
+    } catch (err) { toast(err.message, "err"); btn.disabled = false; }
+  });
+}
+
+/* ---------- Library ---------- */
+
+async function renderLitLibrary() {
+  integrityShell("library", `<div class="loading">Loading library…</div>`);
+  try {
+    const [lib, papers] = await Promise.all([api("/api/lit/library"), api("/api/papers")]);
+    litState.library = lib.items;
+    litState.papers = papers;
+    integrityShell("library", libraryHTML());
+    bindLibrary();
+  } catch (e) {
+    integrityShell("library", errBox(e.message));
+  }
+}
+
+function libraryHTML() {
+  return `
+    <div class="toolbar">
+      <input id="libQ" placeholder="Filter by title, author, venue, DOI, tag or note…"
+        value="${esc(litState.libraryQ)}">
+      <button class="btn" id="libAdd">+ Add manually</button>
+      <button class="btn" id="libCsv">Export CSV</button>
+    </div>
+    <p class="muted small">Duplicates are blocked by DOI or title + year. Every
+    record keeps its provider and retrieval date.</p>
+    <div id="libList">${libItemsHTML()}</div>`;
+}
+
+function libItemsHTML() {
+  const q = (litState.libraryQ || "").toLowerCase();
+  const items = litState.library.filter(i => !q || [
+    i.title, i.authors, i.venue, i.doi, i.tags, i.notes, i.paper_title
+  ].some(v => String(v || "").toLowerCase().includes(q)));
+  if (!items.length) {
+    return `<div class="card empty-state">
+      <h3>${litState.library.length ? "No match" : "No saved sources yet"}</h3>
+      <p class="muted">${litState.library.length
+        ? "No saved source matches this filter."
+        : "Save results from Discover, or add a source you found elsewhere with its real metadata."}</p></div>`;
+  }
+  return `<div class="lit-list">${items.map(i => `
+    <article class="lit-item">
+      <div class="lit-item-head">
+        <div>
+          <h3>${esc(i.title)}</h3>
+          <p class="muted small">${esc(i.authors || "Authors not available")}${i.year ? " · " + esc(i.year) : ""}${i.venue ? " · " + esc(i.venue) : ""}</p>
+        </div>
+        <div class="lit-item-side">${sourceBadges(i.source)}</div>
+      </div>
+      <div class="lit-item-foot">
+        <span class="muted small">Retrieved ${esc(fmtDate(i.retrieved_at))}
+          ${i.paper_title ? ` · linked to ${esc(i.paper_title)}` : ""}
+          ${i.tags ? ` · ${esc(i.tags)}` : ""}</span>
+        <span class="row-set">
+          ${i.doi ? `<a class="btn btn-mini" href="https://doi.org/${esc(i.doi)}" target="_blank" rel="noopener">DOI</a>` : ""}
+          <button class="btn btn-mini" data-edit="${i.id}">Notes &amp; link</button>
+          <button class="btn btn-mini btn-danger" data-del="${i.id}">Delete</button>
+        </span>
+      </div>
+      ${i.notes ? `<p class="small notes-doc">${esc(i.notes)}</p>` : ""}
+    </article>`).join("")}</div>`;
+}
+
+function bindLibrary() {
+  $("#libQ").addEventListener("input", (e) => {
+    litState.libraryQ = e.target.value.trim();
+    $("#libList").innerHTML = libItemsHTML();
+    bindLibraryItemActions();
+  });
+  bindLibraryItemActions();
+  $("#libAdd").addEventListener("click", litManualForm);
+  $("#libCsv").addEventListener("click", exportLibraryCsv);
+}
+
+function bindLibraryItemActions() {
+  const host = $("#libList");
+  if (!host || host.dataset.bound) return;
+  host.dataset.bound = "1";
+  host.addEventListener("click", async (e) => {
+    const edit = e.target.closest("[data-edit]");
+    const del = e.target.closest("[data-del]");
+    if (edit) {
+      litItemForm(litState.library.find(i => i.id === edit.dataset.edit));
+    } else if (del) {
+      const item = litState.library.find(i => i.id === del.dataset.del);
+      if (!confirm(`Remove "${item.title}" from your saved library?`)) return;
+      try {
+        await api("/api/lit/library/" + item.id, { method: "DELETE" });
+        toast("Removed from library");
+        await renderLitLibrary();
+      } catch (err) { toast(err.message, "err"); }
+    }
+  });
+}
+
+function litManualForm() {
+  openModal(`
+    <h3>Add a source manually</h3>
+    <p class="muted small">Only enter metadata you can verify. Empty fields stay
+    empty — they are never guessed.</p>
+    <form id="manualLitForm" class="form">
+      <label>Title *<input name="title" required></label>
+      <label>Authors<input name="authors" placeholder="A. Author, B. Author"></label>
+      <div class="row">
+        <label>Year<input name="year" type="number" min="1900" max="2100"></label>
+        <label>Venue<input name="venue" placeholder="Journal or conference"></label>
+      </div>
+      <label>DOI<input name="doi" placeholder="10.xxxx/xxxxx"></label>
+      <label>URL<input name="url" type="url" placeholder="https://…"></label>
+      <label>Tags<input name="tags" placeholder="methods, review"></label>
+      <label>Notes<textarea name="notes" rows="3"></textarea></label>
+      <div class="form-actions">
+        <button type="button" class="btn" id="manualCancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save source</button>
+      </div>
+    </form>`);
+  $("#manualCancel").addEventListener("click", closeModal);
+  $("#manualLitForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const val = (k) => (f.get(k) || "").toString().trim();
+    const year = val("year") ? Number(val("year")) : null;
+    try {
+      const saved = await api("/api/lit/library", { method: "POST", body: {
+        title: val("title"), authors: val("authors"), year, venue: val("venue"),
+        doi: val("doi"), url: val("url"), tags: val("tags"), notes: val("notes"),
+        source: "manual" } });
+      closeModal();
+      toast(saved.duplicate ? "That source is already saved" : "Source saved");
+      await renderLitLibrary();
+    } catch (err) { toast(err.message, "err"); }
+  });
+}
+
+function litItemForm(item) {
+  if (!item) return;
+  openModal(`
+    <h3>Notes &amp; link</h3>
+    <p class="muted small">${esc(item.title)}</p>
+    <form id="litItemForm" class="form">
+      <label>Tags<input name="tags" value="${esc(item.tags || "")}"></label>
+      <label>Notes<textarea name="notes" rows="4">${esc(item.notes || "")}</textarea></label>
+      <label>Linked paper<select name="paper_id">
+        <option value="">— not linked —</option>
+        ${litState.papers.map(p => `<option value="${p.id}" ${p.id === item.paper_id ? "selected" : ""}>${esc(p.title)}</option>`).join("")}
+      </select></label>
+      <div class="form-actions">
+        <button type="button" class="btn" id="litCancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>`);
+  $("#litCancel").addEventListener("click", closeModal);
+  $("#litItemForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      await api("/api/lit/library/" + item.id, { method: "PATCH", body: {
+        tags: (f.get("tags") || "").toString(),
+        notes: (f.get("notes") || "").toString(),
+        paper_id: (f.get("paper_id") || "").toString() } });
+      closeModal();
+      toast("Saved");
+      await renderLitLibrary();
+    } catch (err) { toast(err.message, "err"); }
+  });
+}
+
+function exportLibraryCsv() {
+  if (!litState.library.length) { toast("Nothing to export yet", "err"); return; }
+  const cols = ["title", "authors", "year", "venue", "doi", "url", "source",
+    "retrieved_at", "tags", "notes"];
+  const cell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const csv = [cols.join(",")].concat(
+    litState.library.map(i => cols.map(c => cell(i[c])).join(","))).join("\r\n");
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "haxno-literature-library.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---------- Compare ---------- */
+
+async function renderLitCompare() {
+  integrityShell("compare", `<div class="loading">Loading matrices…</div>`);
+  try {
+    const [m, lib] = await Promise.all([api("/api/comparisons"), api("/api/lit/library")]);
+    litState.matrices = m.matrices;
+    litState.library = lib.items;
+    if (litState.matrixId) {
+      try { litState.matrix = await api("/api/comparisons/" + litState.matrixId); }
+      catch { litState.matrixId = ""; litState.matrix = null; }
+    }
+    drawCompare();
+  } catch (e) { integrityShell("compare", errBox(e.message)); }
+}
+
+function drawCompare() {
+  integrityShell("compare", litState.matrixId ? matrixViewHTML() : compareListHTML());
+  bindCompare();
+}
+
+function compareListHTML() {
+  return `
+    <div class="card">
+      <h3>New comparison matrix</h3>
+      <p class="muted small">Columns are yours to edit. Cells only contain text you
+      enter or real stored metadata — nothing is auto-filled as a guess.</p>
+      <form id="matrixForm" class="form">
+        <label>Title *<input name="title" required placeholder="Methods comparison for the review"></label>
+        <label>Columns (comma-separated, optional)
+          <input name="columns" placeholder="Authors, Year, Venue, Method, Dataset, Key finding, Limitations, Relevance / gap"></label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Create matrix</button></div>
+      </form>
+    </div>
+    ${litState.matrices.length ? `<div class="lit-list" id="matrixList">
+      ${litState.matrices.map(m => `
+        <article class="lit-item">
+          <div class="lit-item-head">
+            <div><h3>${esc(m.title)}</h3>
+              <p class="muted small">${m.row_count} row(s) · updated ${esc(fmtDate(m.updated_at))}</p></div>
+            <div class="lit-item-side"><button class="btn btn-mini btn-primary" data-open="${m.id}">Open matrix</button></div>
+          </div>
+        </article>`).join("")}</div>`
+      : `<div class="card empty-state" id="matrixList"><h3>No matrices yet</h3>
+         <p class="muted">Create one above, then add rows from your saved library.</p></div>`}`;
+}
+
+function matrixViewHTML() {
+  const m = litState.matrix;
+  return `
+    <div class="row-set page-actions">
+      <button class="btn btn-mini" id="matrixBack">← All matrices</button>
+      <button class="btn btn-mini" id="matrixCols">Edit columns</button>
+      <button class="btn btn-mini btn-danger" id="matrixDelete">Delete matrix</button>
+    </div>
+    <h3 style="margin-top:12px">${esc(m.title)}</h3>
+    <p class="muted small">Edited ${esc(fmtDate(m.updated_at))}. Empty cells render
+    as “Not available”; they are never filled automatically.</p>
+    <div class="toolbar">
+      <select id="rowSource">
+        <option value="">— manual row —</option>
+        ${litState.library.map(i => `<option value="${i.id}">${esc(i.title)}</option>`).join("")}
+      </select>
+      <input id="rowLabel" placeholder="Row label (required for a manual row)">
+      <button class="btn btn-primary" id="rowAdd">Add row</button>
+    </div>
+    <div class="table-wrap"><table class="data matrix-table">
+      <thead><tr>
+        <th>Source</th>
+        ${m.columns.map(c => `<th>${esc(c)}</th>`).join("")}
+        <th></th>
+      </tr></thead>
+      <tbody>
+        ${m.rows.length ? m.rows.map(row => `
+          <tr>
+            <td><b>${esc(row.label)}</b>${row.source_id ? `<div class="muted small">from library</div>` : `<div class="muted small">manual row</div>`}</td>
+            ${m.columns.map(c => `<td><textarea class="cell-input" rows="2"
+              data-row="${row.id}" data-col="${esc(c)}"
+              data-orig="${esc(row.values[c] || "")}"
+              placeholder="Not available">${esc(row.values[c] || "")}</textarea></td>`).join("")}
+            <td><button class="btn btn-mini btn-danger" data-delrow="${row.id}">✕</button></td>
+          </tr>`).join("")
+          : `<tr><td colspan="${m.columns.length + 2}" class="muted">No rows yet — add one from your library or create a manual row.</td></tr>`}
+      </tbody>
+    </table></div>`;
+}
+
+function bindCompare() {
+  if (litState.matrixId) {
+    $("#matrixBack").addEventListener("click", () => {
+      litState.matrixId = ""; litState.matrix = null; renderLitCompare();
+    });
+    $("#matrixCols").addEventListener("click", matrixColumnsModal);
+    $("#matrixDelete").addEventListener("click", async () => {
+      if (!confirm("Delete this matrix and all its rows?")) return;
+      try {
+        await api("/api/comparisons/" + litState.matrixId, { method: "DELETE" });
+        litState.matrixId = ""; litState.matrix = null;
+        toast("Matrix deleted"); await renderLitCompare();
+      } catch (e) { toast(e.message, "err"); }
+    });
+    $("#rowAdd").addEventListener("click", async () => {
+      const sourceId = $("#rowSource").value;
+      const label = $("#rowLabel").value.trim();
+      if (!sourceId && !label) { toast("Choose a saved source or enter a row label", "err"); return; }
+      try {
+        litState.matrix = await api(`/api/comparisons/${litState.matrixId}/rows`,
+          { method: "POST", body: { source_id: sourceId, label } });
+        toast("Row added");
+        drawCompare();
+      } catch (e) { toast(e.message, "err"); }
+    });
+    const table = $(".matrix-table");
+    table.addEventListener("change", async (e) => {
+      const cell = e.target.closest(".cell-input");
+      if (!cell || cell.value === cell.dataset.orig) return;
+      try {
+        litState.matrix = await api("/api/comparisons/rows/" + cell.dataset.row,
+          { method: "PATCH", body: { values: { [cell.dataset.col]: cell.value } } });
+        cell.dataset.orig = cell.value;
+        toast("Cell saved");
+      } catch (err) { toast(err.message, "err"); }
+    });
+    table.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-delrow]");
+      if (!btn) return;
+      if (!confirm("Delete this row?")) return;
+      try {
+        await api("/api/comparisons/rows/" + btn.dataset.delrow, { method: "DELETE" });
+        litState.matrix = await api("/api/comparisons/" + litState.matrixId);
+        drawCompare();
+      } catch (err) { toast(err.message, "err"); }
+    });
+    return;
+  }
+  $("#matrixForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const cols = (f.get("columns") || "").toString().split(",").map(s => s.trim()).filter(Boolean);
+    try {
+      const m = await api("/api/comparisons", { method: "POST", body: {
+        title: (f.get("title") || "").toString().trim(),
+        columns: cols.length ? cols : null } });
+      litState.matrixId = m.id;
+      litState.matrix = m;
+      toast("Matrix created");
+      drawCompare();
+    } catch (err) { toast(err.message, "err"); }
+  });
+  const list = $("#matrixList");
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-open]");
+    if (!btn) return;
+    litState.matrixId = btn.dataset.open;
+    renderLitCompare();
+  });
+}
+
+function matrixColumnsModal() {
+  const m = litState.matrix;
+  openModal(`
+    <h3>Comparison columns</h3>
+    <p class="muted small">One label per line. Existing cell text is preserved
+    but only visible for columns that still exist.</p>
+    <form id="colsForm" class="form">
+      <label>Columns<textarea name="columns" rows="8">${esc(m.columns.join("\n"))}</textarea></label>
+      <div class="form-actions">
+        <button type="button" class="btn" id="colsCancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save columns</button>
+      </div>
+    </form>`);
+  $("#colsCancel").addEventListener("click", closeModal);
+  $("#colsForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = new FormData(e.target).get("columns").toString();
+    const cols = raw.split("\n").map(s => s.trim()).filter(Boolean);
+    try {
+      litState.matrix = await api("/api/comparisons/" + litState.matrixId,
+        { method: "PATCH", body: { columns: cols } });
+      closeModal(); toast("Columns updated"); drawCompare();
+    } catch (err) { toast(err.message, "err"); }
+  });
+}
+
+/* ---------- Originality ---------- */
+
+async function renderLitOriginality() {
+  integrityShell("originality", `<div class="loading">Checking extracted text…</div>`);
+  try {
+    const [status, papers] = await Promise.all([
+      api("/api/lit/extraction-status"), api("/api/papers")]);
+    litState.docs = status.documents;
+    litState.papers = papers;
+    if (!litState.simDoc || !litState.docs.some(d => d.id === litState.simDoc)) {
+      litState.simDoc = ((litState.docs.find(d => d.extracted) || litState.docs[0]) || {}).id || "";
+    }
+    litState.simTargets = litState.simTargets.filter(id =>
+      id !== litState.simDoc && litState.docs.some(d => d.id === id && d.extracted));
+    if (!litState.paperId && papers.length) litState.paperId = papers[0].id;
+    drawOriginality();
+  } catch (e) { integrityShell("originality", errBox(e.message)); }
+}
+
+function targetListHTML() {
+  const candidates = litState.docs.filter(d => d.id !== litState.simDoc);
+  if (!candidates.length) {
+    return `<p class="muted small">Upload at least two documents in Documents to compare.</p>`;
+  }
+  return `<div class="check-list" id="simTargets">
+    ${candidates.map(d => `
+      <label class="${d.extracted ? "" : "muted"}">
+        <input type="checkbox" value="${d.id}"
+          ${litState.simTargets.includes(d.id) ? "checked" : ""}
+          ${d.extracted ? "" : "disabled"}>
+        <span>${esc(d.title)}
+          <span class="muted small">${d.extracted
+            ? `v${d.extracted_version} · ${d.char_count.toLocaleString()} chars`
+            : "extract text first"}</span></span>
+      </label>`).join("")}</div>`;
+}
+
+function simResultHTML() {
+  if (litState.simError) {
+    return `<div class="card error-box"><h3>Comparison not run</h3>
+      <p>${esc(litState.simError)}</p></div>`;
+  }
+  if (!litState.simResult) return "";
+  const r = litState.simResult;
+  const tone = r.overall_pct >= 25 ? "s-bad" : r.overall_pct >= 10 ? "s-rev" : "s-ok";
+  return `
+    <div class="card">
+      <div class="detail-head">
+        <div><h3>Similarity estimate</h3>
+          <p class="muted small">${esc(r.document.title)} · compared
+          ${r.compared.length} document(s) locally · ${esc(fmtDate(r.created_at))}</p></div>
+        <span class="badge ${tone}">${r.overall_pct}% highest</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span>Highest combined</span><b>${r.overall_pct}%</b>
+          <small>${esc(r.closest_document || "—")}</small></div>
+        <div class="stat"><span>5-word shingle Jaccard</span><b>${r.jaccard_pct}%</b></div>
+        <div class="stat"><span>Token cosine</span><b>${r.cosine_pct}%</b></div>
+        <div class="stat"><span>Matched passages</span><b>${r.passage_total}</b></div>
+      </div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Compared document</th><th>Jaccard</th><th>Cosine</th>
+          <th>Combined</th><th>Passages</th></tr></thead>
+        <tbody>${r.compared.map(c => `
+          <tr><td><b>${esc(c.title)}</b>${c.note ? `<div class="muted small">${esc(c.note)}</div>` : ""}</td>
+            <td>${c.jaccard_pct}%</td><td>${c.cosine_pct}%</td>
+            <td><b>${c.combined_pct}%</b></td><td>${c.matched_passages}</td></tr>`).join("")}
+        </tbody></table></div>
+      ${r.warnings.length ? `<div class="notice">${r.warnings.map(esc).join("<br>")}</div>` : ""}
+      ${Object.keys(r.errors || {}).length ? `<div class="notice bad">
+        ${Object.entries(r.errors).map(([id, msg]) => `<b>${esc(id)}:</b> ${esc(msg)}`).join("<br>")}
+      </div>` : ""}
+      <h4>Matched passages</h4>
+      ${r.passages.length ? r.passages.map(p => `
+        <div class="passage"><span class="pct">${p.score_pct}%</span>
+          <p class="small"><b>Your text</b> · paragraph ${p.source_paragraph ?? "—"}
+            ${p.source_start != null ? ` · offset ${p.source_start}` : ""}</p>
+          <p>${esc(p.source_text)}</p>
+          <p class="small"><b>${esc(p.document_title)}</b> · paragraph ${p.target_paragraph ?? "—"}</p>
+          <p class="muted">${esc(p.target_text)}</p>
+        </div>`).join("")
+        : `<p class="muted small">No paragraph-level matches above the reporting threshold.</p>`}
+      <p class="muted small notes-doc"><b>Method:</b> ${esc(r.method)}<br>
+        <b>Coverage limit:</b> ${esc(r.disclaimer)}</p>
+    </div>`;
+}
+
+function writingHTML(w) {
+  return `
+    <div class="stat-row">
+      <div class="stat"><span>Words</span><b>${w.words}</b></div>
+      <div class="stat"><span>Sentences</span><b>${w.sentences}</b></div>
+      <div class="stat"><span>Avg sentence</span><b>${w.avg_sentence_words}</b><small>words</small></div>
+      <div class="stat"><span>Readability estimate</span><b>${w.flesch_reading_ease}</b>
+        <small>${esc(w.readability_level)}</small></div>
+      <div class="stat"><span>Passive indicators</span><b>${w.passive_pct}%</b>
+        <small>of sentences</small></div>
+      <div class="stat"><span>Citation markers</span><b>${w.citation_markers}</b></div>
+    </div>
+    <h4>Suggestions</h4>
+    <ul>${w.suggestions.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+    ${w.passive_examples.length ? `<details><summary>Passive-voice examples</summary>
+      <ul>${w.passive_examples.map(s => `<li>${esc(s)}</li>`).join("")}</ul></details>` : ""}
+    ${w.overused_words.length ? `<p class="muted small">Overused:
+      ${w.overused_words.map(o => `${esc(o.word)} (${o.count})`).join(", ")}</p>` : ""}
+    <p class="muted small notes-doc">${esc(w.readability_note)} ${esc(w.disclaimer)}</p>`;
+}
+
+function declarationStateHTML() {
+  if (!litState.papers.length) {
+    return `<p class="muted small">Create a paper first — declarations are attached
+      to a specific manuscript.</p>`;
+  }
+  if (!litState.declaration) return `<p class="muted small">Loading declaration state…</p>`;
+  const d = litState.declaration;
+  if (!d.latest) return `<p class="muted small">No declaration signed for this paper
+    yet.</p>`;
+  return `
+    <div class="disclosure">${esc(d.latest.disclosure)}</div>
+    <p class="muted small">Signed by <b>${esc(d.latest.created_by)}</b> on
+      ${esc(d.latest.created_at)}. ${esc(d.latest.attestation)}</p>
+    ${d.history.length > 1 ? `<details><summary>Earlier declarations
+      (${d.history.length - 1})</summary><ul>
+      ${d.history.slice(1).map(h => `<li><span class="muted small">${esc(h.created_at)}
+        · ${esc(h.created_by)}</span><br>${esc(h.disclosure)}</li>`).join("")}
+      </ul></details>` : ""}`;
+}
+
+function drawOriginality() {
+  const doc = litState.docs.find(d => d.id === litState.simDoc);
+  const extracted = litState.docs.filter(d => d.extracted);
+  integrityShell("originality", `
+    <div class="two-col">
+      <div class="card">
+        <h3>1 · Manuscript</h3>
+        <p class="muted small">Choose the document to check. Text extraction runs
+        locally — the file never leaves this machine.</p>
+        <label class="field-label">Document
+          <select id="simDoc">${litState.docs.length
+            ? litState.docs.map(d => `<option value="${d.id}" ${d.id === litState.simDoc ? "selected" : ""}>${esc(d.title)}${d.extracted ? "" : " — no extracted text"}</option>`).join("")
+            : `<option value="">No documents yet</option>`}</select>
+        </label>
+        ${doc && !doc.extracted ? `<div class="notice">No text extracted for the
+          current version. <button class="btn btn-mini" id="extractSelected">Extract text now</button></div>` : ""}
+        ${doc && doc.extracted ? `<p class="muted small">${esc(doc.method)} ·
+          ${doc.char_count.toLocaleString()} characters · version ${doc.extracted_version}
+          · extracted ${esc(fmtDate(doc.extracted_at))}</p>` : ""}
+        ${!litState.docs.length ? `<p class="muted small">Upload a DOCX, PDF, TXT or
+          Markdown file in <a href="#/documents">Documents</a> first.</p>` : ""}
+      </div>
+      <div class="card">
+        <h3>2 · Compare against</h3>
+        <p class="muted small">Only documents you uploaded and extracted can be
+        compared. The check never searches the web.</p>
+        ${targetListHTML()}
+        <button class="btn btn-primary" id="simRun"
+          ${!doc || !doc.extracted ? "disabled" : ""}>Run local comparison</button>
+      </div>
+    </div>
+    ${simResultHTML()}
+    <div class="card">
+      <div class="detail-head">
+        <div><h3>Writing-quality report</h3>
+          <p class="muted small">Deterministic indicators from the extracted text.
+          Not an AI detector; nothing is rewritten.</p></div>
+        <button class="btn" id="writingRun"
+          ${!doc || !doc.extracted ? "disabled" : ""}>Run report</button>
+      </div>
+      <div id="writingOut">${litState.writing ? writingHTML(litState.writing)
+        : `<p class="muted small">Run the report to see sentence length, estimated
+           readability, passive-voice indicators and citation markers.</p>`}</div>
+    </div>
+    <div class="card">
+      <h3>Authorship &amp; AI-use declaration</h3>
+      <p class="muted small">A timestamped author attestation for the submission
+      pack. It is not automated detection, and this product contains no
+      AI “humanizer”.</p>
+      <label class="field-label">Paper
+        <select id="declPaper">${litState.papers.length
+          ? litState.papers.map(p => `<option value="${p.id}" ${p.id === litState.paperId ? "selected" : ""}>${esc(p.title)}</option>`).join("")
+          : `<option value="">No papers yet</option>`}</select>
+      </label>
+      <form id="declForm" class="form">
+        <label>Declaration statement *<textarea name="statement" rows="3"
+          required minlength="20" placeholder="e.g. I used [tool] for language editing of Sections 2–3; I reviewed and verified all content."></textarea></label>
+        <label class="check-line"><input type="checkbox" name="ai_used" id="declAi">
+          Generative AI tools were used</label>
+        <div id="declAiFields" class="hidden">
+          <label>Tools (name and version) *<input name="tools"
+            placeholder="e.g. Example LLM, version 2.1"></label>
+          <label>What they were used for *<input name="scope"
+            placeholder="e.g. grammar and clarity editing"></label>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit"
+          ${!litState.papers.length ? "disabled" : ""}>Sign declaration</button></div>
+      </form>
+      <div id="declState">${declarationStateHTML()}</div>
+    </div>`);
+  bindOriginality();
+  if (litState.paperId) refreshDeclaration();
+}
+
+function bindOriginality() {
+  $("#simDoc")?.addEventListener("change", (e) => {
+    litState.simDoc = e.target.value;
+    litState.simTargets = [];
+    litState.simResult = null;
+    litState.simError = "";
+    litState.writing = null;
+    drawOriginality();
+  });
+  $("#extractSelected")?.addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    try {
+      const r = await api(`/api/documents/${litState.simDoc}/extract`, { method: "POST" });
+      toast(`Extracted ${r.char_count.toLocaleString()} characters`);
+      await renderLitOriginality();
+    } catch (err) { toast(err.message, "err"); e.target.disabled = false; }
+  });
+  $("#simTargets")?.addEventListener("change", () => {
+    litState.simTargets = $$("#simTargets input:checked").map(i => i.value);
+  });
+  $("#simRun")?.addEventListener("click", async (e) => {
+    if (!litState.simTargets.length) {
+      toast("Select at least one document to compare against", "err"); return;
+    }
+    e.target.disabled = true;
+    e.target.textContent = "Comparing locally…";
+    try {
+      litState.simResult = await api("/api/similarity/run", { method: "POST",
+        body: { document_id: litState.simDoc, target_ids: litState.simTargets } });
+      litState.simError = "";
+      toast("Comparison complete");
+    } catch (err) {
+      litState.simError = err.message;
+    }
+    drawOriginality();
+  });
+  $("#writingRun")?.addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    try {
+      litState.writing = await api("/api/writing/report", { method: "POST",
+        body: { document_id: litState.simDoc } });
+      $("#writingOut").innerHTML = writingHTML(litState.writing);
+    } catch (err) {
+      $("#writingOut").innerHTML = `<div class="notice bad">${esc(err.message)}</div>`;
+    } finally {
+      e.target.disabled = false;
+    }
+  });
+  $("#declAi")?.addEventListener("change", (e) => {
+    $("#declAiFields").classList.toggle("hidden", !e.target.checked);
+  });
+  $("#declPaper")?.addEventListener("change", async (e) => {
+    litState.paperId = e.target.value;
+    litState.declaration = null;
+    $("#declState").innerHTML = `<p class="muted small">Loading…</p>`;
+    await refreshDeclaration();
+  });
+  $("#declForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!litState.paperId) { toast("Select a paper first", "err"); return; }
+    const f = new FormData(e.target);
+    try {
+      await api(`/api/papers/${litState.paperId}/declaration`, { method: "POST",
+        body: {
+          statement: (f.get("statement") || "").toString().trim(),
+          ai_used: !!f.get("ai_used"),
+          tools: (f.get("tools") || "").toString().trim(),
+          scope: (f.get("scope") || "").toString().trim() } });
+      toast("Declaration signed and timestamped");
+      e.target.reset();
+      $("#declAiFields").classList.add("hidden");
+      await refreshDeclaration();
+    } catch (err) { toast(err.message, "err"); }
+  });
+}
+
+async function refreshDeclaration() {
+  if (!litState.paperId) return;
+  try {
+    litState.declaration = await api(`/api/papers/${litState.paperId}/declaration`);
+  } catch (e) {
+    litState.declaration = { latest: null, history: [], error: e.message };
+  }
+  const el = $("#declState");
+  if (el) el.innerHTML = declarationStateHTML();
+}
+
+/* ---------- Drafts ---------- */
+
+async function renderLitDrafts() {
+  integrityShell("drafts", `
+    <div class="card empty-state">
+      <span class="badge phase-badge2">Not in the beta</span>
+      <h3>Source-linked drafts</h3>
+      <p class="muted">The draft editor is postponed until after the beta. When it
+      ships, citations can only come from your saved library and unresolved
+      citations will stay explicit placeholders.</p>
+      <p class="muted small notes-doc">Honest scope: no generated claims and no
+      fabricated references. The Library and Compare tabs already provide the
+      evidence base for writing.</p>
+    </div>`);
 }
 
 async function renderSettings() {
