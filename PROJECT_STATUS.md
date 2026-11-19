@@ -96,8 +96,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 **invite-only accounts**, **free-tier Linux VPS** (fallback: paid small VPS),
 **focused UI refresh**, **ORCID public import now / OAuth login post-beta**,
 **originality check against uploaded library only**, **no AI humanizer**
-(rejected; proposed replacement: authorship/AI-use declaration +
-deterministic writing-quality report). Owner action items: start the free-tier VPS account by Nov 23, domain
+(rejected; approved replacement: authorship/AI-use declaration + deterministic
+writing-quality report). Owner action items: start the free-tier VPS account by Nov 23, domain
 by Nov 30, free OpenAlex key before >5 active testers. Phase 8 is deferred.
 Beta cost: domain only if the free-tier VPS holds, otherwise ~₹500/month. No
 separate database server is needed — SQLite + WAL + nightly backups is

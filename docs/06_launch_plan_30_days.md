@@ -299,10 +299,10 @@ testers. Never auto-register it — you create it.
    plagiarism corpus (paid/licensed) and no claim of global plagiarism detection.
 8. **"Human written" — REJECTED as a humanizer/detector-evasion feature.**
    Rewriting AI text to appear human-written misrepresents authorship and
-   conflicts with journal AI-disclosure policies. Proposed substitute (pending
-   confirmation): authorship/AI-use declaration (attestation, timestamped) +
-   deterministic writing-quality report (readability, sentence length,
-   passive-voice indicators). No automatic rewriting in the beta.
+   conflicts with journal AI-disclosure policies. **APPROVED substitute:**
+   authorship/AI-use declaration (attestation, timestamped) + deterministic
+   writing-quality report (readability, sentence length, passive-voice
+   indicators). No automatic rewriting in the beta.
 9. **Web of Science — NOT AVAILABLE FREE.** Clarivate API requires an
    institutional entitlement; ORCID + Crossref + OpenAlex are used instead.
 
