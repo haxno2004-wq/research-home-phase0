@@ -53,6 +53,15 @@ Honest current state — do not claim production compliance until Phase 9 review
 - **No AI detector / humanizer pipeline (Phase 4b)**: the writing report is
   deterministic and contains no model inference; the product does not rewrite
   text to evade detection. Drafts remains a post-beta placeholder.
+- **Research Home + private follows (Phase 4c)**: Latest-in-field queries send
+  only up to two locally derived two-word phrases to OpenAlex; Following sends
+  only the stable OpenAlex author IDs on the user's private list. No papers,
+  abstracts, library records or files are transmitted. Follow rows are local,
+  user-scoped and capped at 20; there are no public profiles, follower counts,
+  likes, comments or posting in the beta. Google Scholar and ResearchGate are
+  not scraped. Feed records are provider metadata with source + retrieval date;
+  impossible dates, retractions, datasets and non-articles are dropped rather
+  than displayed as "latest".
 
 ## Research-integrity policy (product rule)
 

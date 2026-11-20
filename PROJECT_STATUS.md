@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.8.0 · 2026-11-19
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.0 · 2026-11-20
 
 ## Phase tracker
 
@@ -12,6 +12,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 3 | Journal intelligence: source adapters (Crossref/OpenAlex/DOAJ), paper DOI verification + references, researcher portfolio, **journal recommendation engine** | ✅ Done |
 | 4a | UI refresh + merged navigation: scholarly visual language, sign-in, Papers+Submissions, Literature+Integrity | ✅ Done (2026-11-19) |
 | 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ✅ Done (2026-11-19, ahead of Nov 23–28) |
+| 4c | Research Home: latest papers feed + private local researcher follows | ✅ Done (v0.9.0, 2026-11-20) |
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Next (Nov 29–30) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
@@ -20,6 +21,29 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 ## Working now (all verified by tests + live smoke + browser)
 
+- **Research Home (Phase 4c, v0.9.0)** — the landing page is now a scholarly
+  feed instead of a dashboard:
+  - **Latest in my field**: recent OpenAlex works (CC0 metadata), personalized
+    with up to two phrases derived locally from the user's **real** papers
+    (demo records excluded) or saved sources; 60-day window, 14-day broad
+    fallback that says why it is broad.
+  - **Following**: recent works (180 days) from researchers the user follows by
+    stable OpenAlex author ID. Follows are **private and local**, capped at 20;
+    no public profiles, follower counts, likes, comments or posting in beta.
+  - **Guardrails**: date bounds, 1900→today sanity, `type:article|review`,
+    `is_retracted:false`, DOI/title dedupe; impossible provider records are
+    dropped and counted, never shown as latest. Google Scholar and
+    ResearchGate are not scraped.
+  - **Budgets**: 6-hour SQLite cache, 15-minute manual-refresh cooldown, shared
+    30/provider/user/day OpenAlex quota. Save-to-library keeps source + DOI +
+    retrieval date.
+  - **Rail**: workspace stats, upcoming deadlines, researcher suggestions from
+    the current page, and an explicit provider/caching disclaimer.
+- **Top masthead navigation (v0.9.0)** — the left sidebar is replaced by a
+  sticky top header: brand, horizontal primary nav, global scholarly search
+  (real Crossref + OpenAlex Discover query), notification and mail buttons with
+  honest invite-only-beta placeholders, theme toggle, settings, profile dropdown
+  and Add paper. Responsive menu at narrow widths; no fake badges or messages.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -79,12 +103,13 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   served only through authenticated downloads; deletion removes all version files.
 - **Researcher profile**: display name, email, affiliation, ORCID (stored as
   entered — verification arrives later), bio.
-- Research Hub web app: professional sidebar UI, light/dark themes, responsive,
+- Research Hub web app: professional top-masthead UI, light/dark themes, responsive,
   on `http://127.0.0.1:8001` — behind the session layer.
 - Paper lifecycle tracking: 16-stage lifecycle, create/edit/delete papers, every
   status change recorded with from→to, timestamp and the authenticated actor.
 - Submission board (kanban, Level-1 manual tracking per the legal workflow).
-- Dashboard: live stat cards, upcoming deadlines, recent activity timeline.
+- Research Home: live latest-papers feed, private follows, workspace stats,
+  deadlines, recent activity via the rail/portfolio, and provider disclaimers.
 - Demonstration data system: flagged `DEMO DATA — NOT REAL`, isolated flag,
   one-click load/clear (6 demo papers currently loaded).
 - Command Center integration: Research Hub card + "Open ↗" link, real stats via
@@ -120,6 +145,12 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    ORCID profile import arrives in Phase 5. No AI humanizer by policy.
 10. `year` field clearing (setting to null via edit) is not supported in the
     paper edit form; kanban uses buttons/click (no drag-and-drop yet).
+11. **Research Home is provider-indexed, not exhaustive or real-time.**
+    OpenAlex coverage varies by field/publisher; Google Scholar and ResearchGate
+    are not scraped. Personalization is a two-phrase lexical match, not topic
+    modelling or AI. Follows are a private local list (max 20) — no public
+    profiles, follower counts, likes, comments or posting until Phase 7.
+    Author identity/ORCID comes from OpenAlex and is not independently verified.
 
 ## Next task
 
@@ -147,7 +178,18 @@ Local DOCX/PDF/TXT extraction with version-keyed storage, source-linked
 discovery with a 24-hour cache and per-user quotas, saved library with dedupe,
 editable comparison matrices, local similarity with matched passages,
 deterministic writing-quality report, and append-only authorship/AI-use
-declarations. Drafts remains a post-beta placeholder. 74 tests passing.
+declarations. Drafts remains a post-beta placeholder. 74 tests passed at the
+time.
+
+**Phase 4c — Research Home feed + private follows: ✅ Done (v0.9.0, 2026-11-20).**
+Dashboard replaced by an OpenAlex-indexed latest-papers feed with personalized
+and Following tabs, private local follows (max 20), author suggestions,
+date/type/retraction validation, 6-hour cache, 15-minute refresh cooldown,
+shared daily quota, save-to-library, and a compact workspace/deadline rail.
+The left sidebar became a top masthead with global scholarly search, settings,
+profile menu and honest notification/mail beta panels. Demo papers never steer
+personalization. 82 tests passing; live smoke covered follow/unfollow, Following
+feed, save-to-library, cooldown, header search and zero console errors.
 
 **Next — Phase 5 (Nov 29–30): ORCID public profile import.** Look up a public
 ORCID record by iD through the public API with explicit consent, import works

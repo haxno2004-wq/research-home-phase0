@@ -19,15 +19,16 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from research_hub import (auth, db, documents, extract, integrity, journals,
-                          literature, similarity, storage, textstore, writing)
+from research_hub import (auth, db, documents, extract, homefeed, integrity,
+                          journals, literature, similarity, storage, textstore,
+                          writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.8.0")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.0")
 db.init_db()
 
 
@@ -170,6 +171,13 @@ class DeclarationIn(BaseModel):
 class WritingIn(BaseModel):
     text: str = ""
     document_id: str = ""
+
+
+class FollowIn(BaseModel):
+    openalex_id: str
+    display_name: str
+    orcid: str = ""
+    institution: str = ""
 
 
 class StatusIn(BaseModel):
@@ -688,6 +696,50 @@ def lit_update(item_id: str, body: LitUpdateIn):
 def lit_delete(item_id: str):
     if not literature.delete_item(item_id):
         raise HTTPException(status_code=404, detail="Saved source not found")
+    return {"deleted": True}
+
+
+# ---------- Phase 4c: research home feed + private follows ----------
+
+@api.get("/feed")
+def research_feed(user=Depends(current_user)):
+    return homefeed.latest(user)
+
+
+@api.post("/feed/refresh")
+def research_feed_refresh(user=Depends(current_user)):
+    return homefeed.latest(user, refresh=True)
+
+
+@api.get("/feed/following")
+def research_feed_following(user=Depends(current_user)):
+    return homefeed.following(user)
+
+
+@api.post("/feed/following/refresh")
+def research_feed_following_refresh(user=Depends(current_user)):
+    return homefeed.following(user, refresh=True)
+
+
+@api.get("/feed/follows")
+def research_feed_follows(user=Depends(current_user)):
+    return {"follows": homefeed.list_follows(user["id"]),
+            "limit": homefeed.MAX_FOLLOWS}
+
+
+@api.post("/feed/follows")
+def research_feed_follow(body: FollowIn, user=Depends(current_user)):
+    try:
+        return homefeed.follow(user, body.openalex_id, body.display_name,
+                               body.orcid, body.institution)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.delete("/feed/follows/{follow_id}")
+def research_feed_unfollow(follow_id: str, user=Depends(current_user)):
+    if not homefeed.unfollow(user["id"], follow_id):
+        raise HTTPException(status_code=404, detail="Follow not found")
     return {"deleted": True}
 
 

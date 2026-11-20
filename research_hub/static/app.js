@@ -69,30 +69,139 @@ const fmtDate = (d) => d ? String(d).slice(0, 10) : "—";
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem("rh_theme", t);
+  const icon = $("#themeIcon");
+  if (icon) icon.textContent = t === "dark" ? "☀" : "☾";
   const b = $("#themeToggle");
-  if (b) b.textContent = t === "dark" ? "☀️" : "🌙";
+  if (b) b.title = t === "dark" ? "Switch to light theme" : "Switch to dark theme";
 }
 $("#themeToggle").addEventListener("click", () =>
   applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 applyTheme(localStorage.getItem("rh_theme") || "light");
 
-/* ---------- sidebar (mobile) ---------- */
+/* ---------- masthead: profile, navigation, global search ---------- */
 
-$("#menuBtn").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+function profileInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "R";
+  return (parts.length === 1 ? parts[0].slice(0, 2)
+    : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function updateProfileUI() {
+  const u = AUTH.user || {};
+  const name = u.display_name || u.username || "Signed in";
+  const meta = u.username ? "@" + u.username : "Local account";
+  ["#profileName", "#profileMenuName"].forEach(sel => {
+    const el = $(sel); if (el) el.textContent = name;
+  });
+  ["#avatarInitials", "#profileAvatar"].forEach(sel => {
+    const el = $(sel); if (el) el.textContent = profileInitials(u.display_name || u.username);
+  });
+  const metaEl = $("#profileMenuMeta");
+  if (metaEl) metaEl.textContent = u.affiliation || meta;
+}
+
+function closeProfileMenu() {
+  const menu = $("#profileMenu");
+  if (!menu) return;
+  menu.classList.add("hidden");
+  const btn = $("#profileBtn");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+function closeMobileNav() {
+  const nav = $("#topnav");
+  if (!nav) return;
+  nav.classList.remove("open");
+  const btn = $("#navToggle");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+$("#profileBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const hidden = $("#profileMenu").classList.toggle("hidden");
+  $("#profileBtn").setAttribute("aria-expanded", hidden ? "false" : "true");
+});
+$$("#profileMenu a").forEach(a => a.addEventListener("click", closeProfileMenu));
 
 $("#logoutBtn").addEventListener("click", async () => {
+  closeProfileMenu();
   try { await api("/api/auth/logout", { method: "POST" }); } catch { /* already out */ }
   AUTH = { setup_required: false, authenticated: false, user: null };
   showAuth();
 });
-document.addEventListener("click", (e) => {
-  if (window.innerWidth <= 940 && $("#sidebar").classList.contains("open") &&
-      !e.target.closest("#sidebar") && !e.target.closest("#menuBtn")) {
-    $("#sidebar").classList.remove("open");
-  }
+
+$("#navToggle").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = $("#topnav").classList.toggle("open");
+  $("#navToggle").setAttribute("aria-expanded", open ? "true" : "false");
 });
-$$("#sidebar nav a").forEach(a => a.addEventListener("click", () =>
-  $("#sidebar").classList.remove("open")));
+$$("#topnav a").forEach(a => a.addEventListener("click", closeMobileNav));
+
+$("#addPaperBtn").addEventListener("click", () => paperForm());
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".profile-menu")) closeProfileMenu();
+  if (!e.target.closest("#topnav") && !e.target.closest("#navToggle")) closeMobileNav();
+});
+
+/* Header search hands the phrase to Literature → Discover, which runs a real
+   Crossref + OpenAlex query. Nothing else is transmitted. */
+$("#globalSearchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = ($("#globalSearchInput").value || "").trim();
+  if (q.length < 2) { toast("Enter at least two characters to search", "err"); return; }
+  try { sessionStorage.setItem("rh_pending_search", q); }
+  catch { litState.query = q; }
+  const target = "#/literature/discover";
+  if (location.hash === target) render();
+  else location.hash = target;
+});
+
+$("#notifBtn").addEventListener("click", () => {
+  closeProfileMenu();
+  openModal(`
+    <div class="modal-head"><h3>Notifications</h3>
+      <span class="beta-pill">INVITE-ONLY BETA</span></div>
+    <p class="muted">There are no notifications to show — and none are simulated.</p>
+    <div class="placeholder-note">
+      <p><b>Social notifications arrive in Phase 7.</b> Follows, likes, comments and
+      mentions are not enabled during the invite-only beta, so this panel never shows
+      an unread count or invented activity.</p>
+      <p class="muted small">The only social feature right now is a private follow list,
+      visible only to you, under Research Home → Following.</p>
+    </div>
+    <div class="row-set">
+      <button class="btn btn-primary" type="button" id="notifFollowing">Open Following feed</button>
+      <button class="btn" type="button" id="notifClose">Close</button>
+    </div>`);
+  $("#notifFollowing").addEventListener("click", () => {
+    closeModal();
+    homeState.pendingTab = "following";
+    if (!location.hash || location.hash === "#/home") render();
+    else location.hash = "#/home";
+  });
+  $("#notifClose").addEventListener("click", closeModal);
+});
+
+$("#mailBtn").addEventListener("click", () => {
+  closeProfileMenu();
+  openModal(`
+    <div class="modal-head"><h3>Messages</h3>
+      <span class="beta-pill">INVITE-ONLY BETA</span></div>
+    <p class="muted">There is no inbox and no message count.</p>
+    <div class="placeholder-note">
+      <p><b>Direct messages are not enabled during the invite-only beta.</b> HAXNO
+      Research Hub does not invent messages or unread badges. Messaging is planned
+      for Phase 7 together with public researcher profiles.</p>
+      <p class="muted small">To discuss a paper, use your own email or institutional
+      channels. Research Hub never sends your files anywhere.</p>
+    </div>
+    <div class="row-set">
+      <button class="btn" type="button" id="mailClose">Close</button>
+    </div>`);
+  $("#mailClose").addEventListener("click", closeModal);
+});
 
 /* ---------- toasts & modals ---------- */
 
@@ -113,7 +222,9 @@ function openModal(html) {
   return $("#modalBack");
 }
 function closeModal() { $("#modalHost").innerHTML = ""; }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeModal(); closeProfileMenu(); closeMobileNav(); }
+});
 
 /* ---------- auth screen (setup on first run, then sign-in) ---------- */
 
@@ -209,8 +320,7 @@ function showAuth() {
 async function enterApp() {
   $("#authView").classList.add("hidden");
   $("#appShell").classList.remove("hidden");
-  $("#userChip").textContent =
-    (AUTH.user && (AUTH.user.display_name || AUTH.user.username)) || "Signed in";
+  updateProfileUI();
   await loadLifecycle();
   await render();
 }
@@ -324,52 +434,450 @@ function errBox(msg) {
     reload this page.</p></div>`;
 }
 
-async function renderDashboard() {
-  const s = await api("/api/summary");
-  const cards = [
-    ["Total papers", s.total_papers, "across the full research lifecycle"],
-    ["In preparation", s.buckets.preparing, "idea → journal selection"],
-    ["Submitted / In review", s.buckets.submitted + s.buckets.revision, "currently with journals"],
-    ["Decided / Published", s.buckets.decided + s.buckets.published, "outcomes recorded"],
-  ];
+/* ---------- research home feed (Phase 4c) ---------- */
+
+const homeState = {
+  tab: "latest",
+  pendingTab: "",
+  latest: null,
+  following: null,
+  followingStale: false,
+  summary: null,
+};
+
+function fmtDateTime(iso) {
+  if (!iso) return "time unavailable";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+  return d.toLocaleString(undefined, {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function homeFeed() {
+  return homeState.tab === "following" ? homeState.following : homeState.latest;
+}
+
+function homeFollowSet() {
+  const r = homeFeed();
+  return new Set(((r && r.follows) || []).map(f => f.openalex_id));
+}
+
+function homeAuthorChip(author, feedKey, itemIndex, authorIndex) {
+  const followed = homeFollowSet().has(author.openalex_id);
+  return `<span class="author-chip">
+    <span class="author-chip-name">${esc(author.name)}</span>
+    ${author.institution ? `<span class="author-chip-inst">${esc(author.institution)}</span>` : ""}
+    ${author.orcid ? `<a class="chip-orcid" href="https://orcid.org/${esc(author.orcid)}"
+      target="_blank" rel="noopener" title="ORCID iD">iD</a>` : ""}
+    ${followed
+      ? `<span class="chip-following">Following</span>`
+      : author.openalex_id
+        ? `<button class="chip-follow" data-feed-follow="${feedKey}:${itemIndex}:${authorIndex}"
+            title="Follow this researcher — private to this installation">+ Follow</button>`
+        : `<span class="chip-noid" title="OpenAlex has no stable author ID for this authorship, so it cannot be followed">no author ID</span>`}
+  </span>`;
+}
+
+function homeFeedCard(item, index, feedKey) {
+  const details = item.author_details || [];
+  const names = details.map(a => a.name).filter(Boolean);
+  const authorLine = names.length
+    ? names.slice(0, 10).join(", ") + (names.length > 10 ? " et al." : "")
+    : (item.authors || "Authors unavailable");
+  const doi = item.doi || "";
+  const link = item.url || (doi ? "https://doi.org/" + encodeURIComponent(doi) : item.oa_id || "");
+  const date = item.publication_date || item.year || "";
+  const typeLabel = item.type === "review" ? "Review"
+    : item.type === "article" ? "Article" : (item.type || "Work");
+  return `<article class="feed-item">
+    <div class="feed-item-top">
+      <span class="feed-type">${esc(typeLabel)}</span>
+      ${item.open_access ? `<span class="feed-oa">Open access</span>` : ""}
+      <span class="muted small">${esc(item.venue || "Venue unavailable")}
+        ${date ? ` · ${esc(fmtDate(date))}` : ""}
+        ${item.citations_openalex != null
+          ? ` · cited ${esc(item.citations_openalex)}× (provider count)` : ""}</span>
+    </div>
+    <h3 class="feed-title">${link
+      ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(item.title || "Title unavailable")}</a>`
+      : esc(item.title || "Title unavailable")}</h3>
+    <p class="feed-authors">${esc(authorLine)}</p>
+    ${item.abstract ? `<details class="lit-abstract"><summary>Abstract (from OpenAlex, CC0)</summary>
+      <p>${esc(item.abstract)}</p></details>` : ""}
+    ${details.length ? `<div class="author-strip">
+      ${details.slice(0, 4).map((a, ai) => homeAuthorChip(a, feedKey, index, ai)).join("")}
+      ${details.length > 4 ? `<span class="muted small author-more">+${details.length - 4} more</span>` : ""}
+    </div>` : ""}
+    <div class="feed-foot">
+      <span class="muted small">Source: OpenAlex · retrieved ${esc(fmtDateTime(item.retrieved_at))}</span>
+      <span class="row-set">
+        ${doi ? `<a class="btn btn-mini" href="https://doi.org/${esc(doi)}" target="_blank"
+          rel="noopener">DOI</a>` : ""}
+        <button class="btn btn-mini btn-primary" data-feed-save="${feedKey}:${index}">Save to library</button>
+      </span>
+    </div>
+  </article>`;
+}
+
+function homeLatestMeta(r) {
+  if (r.mode === "personalized") {
+    const terms = (r.queries || []).map(q => `“${q}”`).join(", ");
+    return `Matched to your research terms${terms ? ": " + terms : ""}. Works from
+      the last ${r.window_days} days, ranked by OpenAlex relevance.`;
+  }
+  if (r.mode === "broad-fallback") {
+    return `No recent works matched your saved research terms, so this is a broad
+      recent-articles feed (last ${r.window_days} days). Nothing is hidden — use
+      Literature Discover to search directly.`;
+  }
+  return `No research signal yet (no real papers or saved sources), so this is a
+    broad feed of recent articles across all fields (last ${r.window_days} days).
+    Add a paper or save a source to personalize it.`;
+}
+
+function homeFreshness(r) {
+  if (!r || !r.retrieved_at) return "";
+  const age = (Date.now() - new Date(r.retrieved_at).getTime()) / 60000;
+  const cool = Math.max(0, Math.round((r.refresh_cooldown_minutes || 15) - age));
+  return `Retrieved ${fmtDateTime(r.retrieved_at)}${r.cached ? " (cached)" : ""}`
+    + ` · ${cool > 0 ? `refresh available in ${cool} min` : "refresh available now"}`
+    + ` · results cached up to ${r.cache_hours || 6} h`;
+}
+
+function homeErrorsHTML(r) {
+  const errs = Object.entries((r && r.errors) || {});
+  if (!errs.length) return "";
+  return `<div class="notice bad">
+    ${r.stale ? "Live data could not be loaded, so the last cached results are shown. "
+              : "Live data could not be loaded — nothing is simulated. "}
+    ${errs.map(([p, m]) => `<b>${esc(p === "openalex" ? "OpenAlex" : p)}:</b> ${esc(m)}`).join("<br>")}
+  </div>`;
+}
+
+function homeLatestHTML() {
+  const r = homeState.latest;
+  if (!r) return `<div class="card"><div class="loading">Loading research feed…</div></div>`;
+  const items = r.items || [];
+  const empty = `<div class="card empty-state"><h3>No recent works to show</h3>
+    <p class="muted">${Object.keys(r.errors || {}).length
+      ? "The provider did not return data, so there is nothing to display — no placeholder papers are created."
+      : "No recent articles or reviews matched in the current window."}</p>
+    <p class="muted small">Try Literature Discover for a direct search, or add your
+    own paper so the feed can follow your field.</p></div>`;
+  return `<div class="feed-status">
+      <p class="muted small">${esc(homeLatestMeta(r))}</p>
+      <p class="muted small">${esc(homeFreshness(r))}</p>
+    </div>
+    ${homeErrorsHTML(r)}
+    ${items.length
+      ? `<div class="feed-list">${items.map((it, i) => homeFeedCard(it, i, "latest")).join("")}</div>`
+      : empty}
+    <p class="notice home-disclaimer">${esc(r.disclaimer || "")}</p>`;
+}
+
+function homeFollowingHTML() {
+  const r = homeState.following;
+  if (!r) return `<div class="card"><div class="loading">Loading followed researchers…</div></div>`;
+  const follows = r.follows || [];
+  if (!follows.length) {
+    return `<div class="card empty-state"><h3>No researchers followed yet</h3>
+      <p class="muted">Follow authors from the Latest tab or from the suggestions in
+      the right rail. Follows are private and local to this installation — no public
+      profile, follower count, likes or comments in the beta.</p>
+      <div class="row-set"><a class="btn btn-primary" href="#/home"
+        data-home-tab-link="latest">Browse latest works</a></div></div>`;
+  }
+  const followRows = follows.map(f => `<span class="follow-chip">
+      <span><b>${esc(f.display_name)}</b>
+        ${f.institution ? ` <span class="muted small">· ${esc(f.institution)}</span>` : ""}
+        ${f.orcid ? ` <a class="small" href="https://orcid.org/${esc(f.orcid)}"
+          target="_blank" rel="noopener">ORCID</a>` : ""}</span>
+      <button class="btn btn-mini btn-danger" data-unfollow="${esc(f.id)}"
+        title="Stop following — affects only your private local list">Unfollow</button>
+    </span>`).join("");
+  const items = r.items || [];
+  const empty = `<div class="card empty-state"><h3>No recent works from your followed researchers</h3>
+    <p class="muted">${Object.keys(r.errors || {}).length
+      ? "The provider did not return data — nothing is simulated."
+      : `No articles or reviews found in the last ${r.window_days || 180} days for the researchers you follow.`}</p></div>`;
+  return `<div class="card follow-manage">
+      <div class="rail-head"><h3>Researchers you follow</h3>
+        <span class="muted small">${follows.length} of ${r.follow_limit || 20}</span></div>
+      <div class="follow-chip-list">${followRows}</div>
+    </div>
+    ${homeState.followingStale ? `<div class="notice">
+      Your follow list changed since these results were loaded.
+      <button class="btn btn-mini" id="followStaleRefresh">Refresh following feed</button>
+    </div>` : ""}
+    <div class="feed-status">
+      <p class="muted small">Recent works from the researchers you follow,
+      newest first, across the last ${r.window_days || 180} days. ${esc(homeFreshness(r))}</p>
+    </div>
+    ${homeErrorsHTML(r)}
+    ${items.length
+      ? `<div class="feed-list">${items.map((it, i) => homeFeedCard(it, i, "following")).join("")}</div>`
+      : empty}
+    <p class="notice home-disclaimer">${esc(r.disclaimer || "")}</p>`;
+}
+
+function homeRailHTML() {
+  const s = homeState.summary;
+  const r = homeState.latest;
+  const suggestions = (r && r.suggested_authors) || [];
+  const upcoming = (s && s.upcoming_deadlines) || [];
+  return `
+    ${s ? `<div class="card rail-card">
+      <div class="rail-head"><h3>Your workspace</h3>
+        <a class="small" href="#/papers">Open →</a></div>
+      <div class="rail-stats">
+        <div><b>${s.total_papers}</b><span>papers</span></div>
+        <div><b>${s.buckets.submitted + s.buckets.revision}</b><span>in review</span></div>
+        <div><b>${s.buckets.decided + s.buckets.published}</b><span>decided</span></div>
+      </div>
+      <a class="btn btn-mini" href="#/papers">Manage papers</a>
+    </div>` : ""}
+    <div class="card rail-card">
+      <div class="rail-head"><h3>Upcoming deadlines</h3>
+        <a class="small" href="#/portfolio">Portfolio →</a></div>
+      ${upcoming.length ? upcoming.slice(0, 3).map(d => `
+        <a class="rail-deadline" href="#/papers/${esc(d.id)}">
+          <span>${esc(d.title)}</span><b>${esc(fmtDate(d.revision_deadline))}</b></a>`).join("")
+        : `<p class="muted small">No recorded deadlines. Add a revision deadline to a
+           submission and it will appear here.</p>`}
+    </div>
+    <div class="card rail-card">
+      <div class="rail-head"><h3>Researchers to follow</h3></div>
+      <p class="muted small">Suggested from authors of the works on this page.
+      Follows are private and local — no public profile or follower count.</p>
+      ${suggestions.length ? `<div class="suggest-list">${suggestions.map((a, i) => `
+        <div class="suggest-row">
+          <span class="avatar avatar-sm">${esc(initialsOf(a.display_name))}</span>
+          <div class="suggest-name"><b>${esc(a.display_name)}</b>
+            ${a.institution ? `<span class="muted small">${esc(a.institution)}</span>` : ""}</div>
+          <button class="btn btn-mini" data-suggest-follow="${i}">Follow</button>
+        </div>`).join("")}</div>`
+        : `<p class="muted small">${homeState.tab === "following"
+            ? "Follow more researchers from the Latest tab to see suggestions here."
+            : "No suggestions right now — follow an author from a card, or add a paper to sharpen the feed."}</p>`}
+    </div>
+    ${r ? `<div class="card rail-card rail-source">
+      <h4>About this feed</h4>
+      <p class="muted small">OpenAlex open metadata (CC0), cached ${r.cache_hours || 6} h;
+      manual refresh every ${r.refresh_cooldown_minutes || 15} min. “Latest” means
+      recently published or indexed by the provider — coverage varies by field and
+      publisher. Google Scholar and ResearchGate are not scraped.</p>
+      <p class="muted small">${r.usage
+        ? `OpenAlex calls today: ${esc(r.usage.used)} / ${esc(r.usage.limit)}`
+        : "OpenAlex quota usage is shown on the Latest tab."}</p>
+    </div>` : ""}`;
+}
+
+function homeRefreshToast(r) {
+  if (r.errors && Object.keys(r.errors).length) {
+    toast(r.stale ? "OpenAlex unavailable — showing cached results"
+                  : "OpenAlex unavailable — nothing was simulated", "err");
+  } else if (r.cooldown_seconds > 0) {
+    toast(`Refresh limit: try again in ${Math.max(1, Math.ceil(r.cooldown_seconds / 60))} min`);
+  } else {
+    toast("Feed refreshed from OpenAlex");
+  }
+}
+
+function paintHome() {
+  const area = $("#homeFeedArea");
+  if (!area) return;
+  $$("#homeTabs [data-home-tab]").forEach(a =>
+    a.classList.toggle("active", a.dataset.homeTab === homeState.tab));
+  const followCount = (homeState.following && (homeState.following.follows || []).length)
+    || (homeState.latest && homeState.latest.followed_count) || 0;
+  const countEl = $("#homeFollowCount");
+  if (countEl) countEl.textContent = followCount ? ` (${followCount})` : "";
+  const btn = $("#homeRefresh");
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = homeState.tab === "following" ? "Refresh following" : "Refresh feed";
+  }
+  area.innerHTML = homeState.tab === "following" ? homeFollowingHTML() : homeLatestHTML();
+  $("#homeRail").innerHTML = homeRailHTML();
+  bindHomeDynamic();
+}
+
+async function homeSwitchTab(tab) {
+  if (tab === homeState.tab) return;
+  homeState.tab = tab;
+  paintHome();
+  if (tab === "following" && !homeState.following) {
+    if (await ensureFollowingLoaded() && homeState.tab === "following") paintHome();
+  }
+}
+
+async function ensureFollowingLoaded() {
+  if (homeState.following) return true;
+  try {
+    homeState.following = await api("/api/feed/following");
+    return true;
+  } catch (e) {
+    const area = $("#homeFeedArea");
+    if (area && homeState.tab === "following") area.innerHTML = errBox(e.message);
+    return false;
+  }
+}
+
+async function homeRefresh() {
+  const btn = $("#homeRefresh");
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Refreshing…"; }
+  const tab = homeState.tab;
+  try {
+    const r = await api(tab === "following" ? "/api/feed/following/refresh" : "/api/feed/refresh",
+      { method: "POST" });
+    homeState[tab] = r;
+    if (tab === "following") homeState.followingStale = false;
+    homeRefreshToast(r);
+  } catch (e) {
+    toast(e.message, "err");
+  }
+  paintHome();
+}
+
+async function homeSave(btn) {
+  const [feedKey, idxRaw] = btn.dataset.feedSave.split(":");
+  const r = feedKey === "following" ? homeState.following : homeState.latest;
+  const item = r && (r.items || [])[Number(idxRaw)];
+  if (!item) return;
+  btn.disabled = true;
+  try {
+    const saved = await api("/api/lit/library", { method: "POST", body: {
+      title: item.title, doi: item.doi, authors: item.authors, year: item.year,
+      venue: item.venue, abstract: item.abstract, url: item.url,
+      source: "openalex", external_id: item.external_id,
+      retrieved_at: item.retrieved_at,
+    }});
+    if (saved.duplicate) { toast("Already in your library"); btn.textContent = "In library"; }
+    else { toast("Saved to library"); btn.textContent = "Saved ✓"; }
+  } catch (e) { toast(e.message, "err"); btn.disabled = false; }
+}
+
+function homeApplyFollow(f) {
+  for (const key of ["latest", "following"]) {
+    const r = homeState[key];
+    if (!r) continue;
+    if (!(r.follows || []).some(x => x.id === f.id)) {
+      r.follows = [f, ...(r.follows || [])];
+      r.followed_count = (r.followed_count || 0) + 1;
+      if (key === "following") homeState.followingStale = true;
+    }
+  }
+  if (homeState.latest) {
+    homeState.latest.suggested_authors = (homeState.latest.suggested_authors || [])
+      .filter(a => a.openalex_id !== f.openalex_id);
+  }
+}
+
+async function homeFollow(author, btn) {
+  if (!author || !author.openalex_id) { toast("This author has no stable OpenAlex ID", "err"); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("/api/feed/follows", { method: "POST", body: {
+      openalex_id: author.openalex_id, display_name: author.name,
+      orcid: author.orcid || "", institution: author.institution || "",
+    }});
+    toast(r.duplicate ? "Already following this researcher"
+                      : `Following ${author.name} — private to you`);
+    homeApplyFollow(r);
+    paintHome();
+  } catch (e) {
+    toast(e.message, "err");
+    if (btn) btn.disabled = false;
+  }
+}
+
+function homeFollowSuggestion(btn) {
+  const r = homeState.latest;
+  const author = r && (r.suggested_authors || [])[Number(btn.dataset.suggestFollow)];
+  homeFollow(author, btn);
+}
+
+function homeFollowFeedAuthor(btn) {
+  const [feedKey, itemIdx, authorIdx] = btn.dataset.feedFollow.split(":");
+  const r = feedKey === "following" ? homeState.following : homeState.latest;
+  const item = r && (r.items || [])[Number(itemIdx)];
+  const author = item && (item.author_details || [])[Number(authorIdx)];
+  homeFollow(author, btn);
+}
+
+async function homeUnfollow(btn) {
+  const id = btn.dataset.unfollow;
+  if (!confirm("Stop following this researcher? This affects only your private local list.")) return;
+  btn.disabled = true;
+  try {
+    await api("/api/feed/follows/" + encodeURIComponent(id), { method: "DELETE" });
+    for (const key of ["latest", "following"]) {
+      const r = homeState[key];
+      if (!r) continue;
+      const hit = (r.follows || []).find(f => f.id === id);
+      r.follows = (r.follows || []).filter(f => f.id !== id);
+      if (hit) r.followed_count = Math.max(0, (r.followed_count || 1) - 1);
+      if (key === "following") homeState.followingStale = true;
+    }
+    toast("Unfollowed — private list updated");
+    paintHome();
+  } catch (e) { toast(e.message, "err"); btn.disabled = false; }
+}
+
+function bindHomeDynamic() {
+  $$("#homeFeedArea [data-feed-save]").forEach(btn =>
+    btn.addEventListener("click", () => homeSave(btn)));
+  $$("#homeFeedArea [data-feed-follow]").forEach(btn =>
+    btn.addEventListener("click", () => homeFollowFeedAuthor(btn)));
+  $$("#homeFeedArea [data-unfollow]").forEach(btn =>
+    btn.addEventListener("click", () => homeUnfollow(btn)));
+  $$("[data-suggest-follow]").forEach(btn =>
+    btn.addEventListener("click", () => homeFollowSuggestion(btn)));
+  $$("[data-home-tab-link]").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    homeSwitchTab(a.dataset.homeTabLink);
+  }));
+  const stale = $("#followStaleRefresh");
+  if (stale) stale.addEventListener("click", homeRefresh);
+}
+
+async function renderHome() {
+  homeState.tab = homeState.pendingTab || "latest";
+  homeState.pendingTab = "";
+  homeState.following = null;
+  homeState.followingStale = false;
+  const [summary, feed] = await Promise.all([api("/api/summary"), api("/api/feed")]);
+  homeState.summary = summary;
+  homeState.latest = feed;
   $("#view").innerHTML = `
     <div class="page-head">
-      <div><h2>Welcome back</h2>
-        <p class="muted">Your research command center ·
-          ${new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</p>
-      </div>
+      <div><h2>What’s new in research</h2>
+        <p class="muted">Latest work in your field from open bibliographic metadata,
+        plus updates from researchers you follow. Private by design.</p></div>
       <div class="head-actions">
-        <a class="btn btn-primary" href="#/papers">Manage papers</a>
+        <button class="btn" id="homeRefresh">Refresh feed</button>
       </div>
     </div>
-    <div class="stat-grid">
-      ${cards.map(c => `<div class="card stat"><span>${esc(c[0])}</span><b>${c[1]}</b>
-        <p class="muted small">${esc(c[2])}</p></div>`).join("")}
+    <div class="section-tabs home-tabs" id="homeTabs">
+      <a href="#/home" data-home-tab="latest">Latest in my field</a>
+      <a href="#/home" data-home-tab="following">Following<span id="homeFollowCount"></span></a>
     </div>
-    <div class="two-col">
-      <div class="card"><h3>Upcoming deadlines</h3>
-        ${s.upcoming_deadlines.length ? `<div class="deadline-list">
-          ${s.upcoming_deadlines.map(d => `
-            <a class="deadline" href="#/papers/${d.id}">
-              <div><b>${esc(d.title)}</b>
-                <div class="muted small">${esc(d.journal_name || "Journal not set")}</div></div>
-              <span class="due">${esc(fmtDate(d.revision_deadline))}</span>
-            </a>`).join("")}</div>`
-          : `<p class="empty">No recorded deadlines. Set a revision deadline on a paper
-             and it will appear here.</p>`}
-      </div>
-      <div class="card"><h3>Recent activity</h3>
-        ${s.recent_activity.length ? `<div class="timeline">
-          ${s.recent_activity.map(e => `
-            <div class="tl-item"><div class="tl-dot t-${esc(e.event_type)}"></div>
-              <div><b>${esc(e.title || "(deleted paper)")}</b> —
-                <span class="muted">${esc(e.note || e.event_type)}</span>
-                <div class="muted small">${esc(fmtDate(e.created_at))} · by ${esc(e.actor)}</div>
-                ${e.from_status ? `<div class="small">${badge(e.from_status)} → ${badge(e.to_status)}</div>` : ""}
-              </div></div>`).join("")}</div>`
-          : `<p class="empty">No activity yet.</p>`}
-      </div>
+    <div class="home-grid">
+      <div id="homeFeedArea"></div>
+      <aside class="home-rail" id="homeRail"></aside>
     </div>`;
+  $("#homeRefresh").addEventListener("click", homeRefresh);
+  $$("#homeTabs [data-home-tab]").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    homeSwitchTab(a.dataset.homeTab);
+  }));
+  paintHome();
+  if (homeState.tab === "following" && !homeState.following) {
+    if (await ensureFollowingLoaded()) paintHome();
+  }
 }
 
 /* ---------- researcher portfolio (presentation view) ---------- */
@@ -1005,6 +1513,12 @@ function litEmptyHTML() {
 }
 
 async function renderLitDiscover() {
+  let pending = "";
+  try { pending = sessionStorage.getItem("rh_pending_search") || ""; } catch { /* storage blocked */ }
+  if (pending) {
+    try { sessionStorage.removeItem("rh_pending_search"); } catch { /* ignore */ }
+    litState.query = pending;
+  }
   integrityShell("discover", `
     <form id="litSearchForm" class="toolbar">
       <input id="litQ" placeholder="Search titles, authors, topics — e.g. protein structure prediction"
@@ -1021,6 +1535,7 @@ async function renderLitDiscover() {
   });
   bindLitResultActions();
   loadLitUsage();
+  if (pending) await runLitSearch();
 }
 
 async function loadLitUsage() {
@@ -1852,7 +2367,7 @@ async function renderSettings() {
         orcid: (f.get("orcid") || "").toString().trim(),
         bio: (f.get("bio") || "").toString().trim() } });
       AUTH.user = updated;
-      $("#userChip").textContent = updated.display_name || updated.username;
+      updateProfileUI();
       toast("Profile saved");
     } catch (err) { toast(err.message, "err"); }
   });
@@ -2067,7 +2582,7 @@ function renderJResults() {
 /* ---------- router ---------- */
 
 const titles = {
-  dashboard: "Dashboard", portfolio: "Portfolio",
+  home: "Research Home", dashboard: "Research Home", portfolio: "Portfolio",
   papers: "Papers & Submissions", submissions: "Papers & Submissions",
   documents: "Documents", literature: "Literature & Integrity",
   journals: "Journal Finder", similarity: "Literature & Integrity",
@@ -2075,7 +2590,8 @@ const titles = {
 };
 
 const routes = {
-  dashboard: renderDashboard,
+  home: renderHome,
+  dashboard: renderHome,
   portfolio: renderPortfolio,
   papers: renderPapers,
   submissions: () => renderPapers("submissions"),
@@ -2088,16 +2604,21 @@ const routes = {
 
 function setActiveNav(page) {
   const key = page === "submissions" ? "papers"
-    : page === "similarity" ? "literature" : page;
-  $$("#sidebar nav a").forEach(a =>
+    : page === "similarity" ? "literature"
+    : page === "dashboard" ? "home" : page;
+  $$("#topnav a").forEach(a =>
     a.classList.toggle("active", a.dataset.nav === key));
+  const settingsLink = $("#settingsBtn");
+  if (settingsLink) settingsLink.classList.toggle("active", key === "settings");
 }
 
 async function render() {
   if (!AUTH.authenticated) return;   // hashchange while signed out: auth screen decides
+  closeProfileMenu();
+  closeMobileNav();
   const hash = location.hash.replace(/^#\/?/, "");
   const [page, arg] = hash.split("/");
-  const current = routes[page] ? page : "dashboard";
+  const current = routes[page] ? page : "home";
   setActiveNav(current);
   $("#pageTitle").textContent = titles[current] || "HAXNO Research Hub";
   $("#view").dataset.page = current;

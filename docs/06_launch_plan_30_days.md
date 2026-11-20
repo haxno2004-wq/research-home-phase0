@@ -53,6 +53,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 |---|---|---|---|---|
 | **4a** UI refresh + merged navigation | Nov 19–22 | 4 | Scholarly visual refresh (typography, restrained palette, ORCID/institution identity), sign-in page (invite/email; ORCID import visible), merge **Papers + Submissions** into one workspace, merge **Literature + Similarity + Originality** into one section | Navigation reduced; no fake/non-working auth buttons; tests + browser smoke |
 | **4b** Literature & Integrity | Nov 23–28 | 6 | Text extraction, source-linked discovery, saved survey library, comparison matrix, local similarity with matched passages, local originality check + authorship/AI-use declaration | Upload → extract → search → matrix → compare works; documents never leave the machine; tests + one live smoke. **✅ Done 2026-11-19 (v0.8.0, ahead of schedule)** |
+| **4c** Research Home + top navigation | Nov 20–22 | 2 | OpenAlex-only Research Home feed (Latest/Following), up to two real local signals, private follows capped at 20, source/date guardrails, caching + quota; top masthead with global scholarly search, settings, profile menu and honest notification/mail placeholders | Real provider data only; demo records never personalize; no fake badges/messages; tests + live smoke. **✅ Done 2026-11-20 (v0.9.0, ahead of schedule)** |
 | **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored |
 | **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
 | **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
@@ -115,6 +116,38 @@ than quality.
   placeholder. 74 tests pass; live smoke covered all five tabs, a real
   Crossref+OpenAlex search, library save/delete, matrix edit/reload/delete,
   with zero console errors.
+
+### Phase 4c — Research Home + top navigation — ✅ Done (v0.9.0, 2026-11-20)
+- **Research Home replaces Dashboard** as the landing page. Feed data comes only
+  from **OpenAlex open metadata**; Google Scholar and ResearchGate are never
+  scraped. "Latest" means provider-indexed, not exhaustive or real-time.
+- **Latest in my field** uses at most **two** locally derived two-word phrases
+  from the user's real papers (demo records excluded) or saved sources. With no
+  signal, or when personalized queries return nothing, it falls back to a broad
+  recent-articles feed and says why.
+- **Following** queries works from followed researchers by stable OpenAlex
+  author ID. Follows are **private and local**, capped at 20. No public
+  profiles, follower counts, likes, comments or posting until Phase 7. Authors
+  without a stable ID show an honest "no author ID" marker instead of a dead
+  follow button.
+- **Guardrails:** 60/14/180-day windows, sane years (1900 → today),
+  `type:article|review`, `is_retracted:false`, title required, DOI/title dedupe.
+  Invalid provider records are dropped and counted, never displayed as newest.
+- **Budgets:** 6-hour SQLite cache, 15-minute manual-refresh cooldown, shared
+  30/provider/user/day OpenAlex quota. Stale cache is labelled with the live
+  provider error.
+- **Top masthead navigation** (replaces the left sidebar): brand, global
+  scholarly search that runs a real Crossref + OpenAlex Discover query,
+  notifications and mail buttons with **honest beta placeholders** (no fake
+  counts or messages), theme toggle, settings, profile menu and Add paper.
+  Responsive menu at narrow widths. Settings is reachable from both the gear and
+  the profile menu; `#pageTitle` remains as an accessible route label.
+- **Tests:** **82 passing** (74 → 82): validation, dedupe, demo exclusion,
+  personalization/fallback, cache/cooldown/quota, stale-cache honesty, follow
+  CRUD/dedupe/cap/scoping, following feed and auth. Live smoke: real broad feed
+  (20 items), follow → Following → save-to-library → cooldown → unfollow,
+  header search → real Discover results, profile menu, notification/mail
+  placeholders, Add paper, theme and settings with zero console errors.
 
 ### Phase 5 — ORCID portfolio import
 - Look up a public ORCID record by iD via the ORCID public API; import works

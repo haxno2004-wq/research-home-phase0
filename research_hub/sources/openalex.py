@@ -180,3 +180,87 @@ def search_works(query: str, limit: int = 10):
             out.append(n)
     return out
 
+
+_SELECT_FEED = ("id,doi,title,publication_date,publication_year,authorships,"
+                "primary_location,type,cited_by_count,open_access,"
+                "abstract_inverted_index,is_retracted")
+
+
+def author_details(authorships):
+    """Stable OpenAlex author IDs, ORCID and first institution per author."""
+    out = []
+    for a in authorships or []:
+        auth = a.get("author") or {}
+        orcid = (auth.get("orcid") or "").strip()
+        if orcid.lower().startswith("https://orcid.org/"):
+            orcid = orcid[len("https://orcid.org/"):]
+        institution = ""
+        for inst in a.get("institutions") or []:
+            if inst.get("display_name"):
+                institution = inst["display_name"]
+                break
+        out.append({
+            "openalex_id": auth.get("id") or "",
+            "name": auth.get("display_name") or a.get("raw_author_name") or "",
+            "orcid": orcid,
+            "institution": institution,
+        })
+    return out
+
+
+def _normalize_feed_work(w: dict) -> dict:
+    n = _normalize_work(w)
+    details = author_details(w.get("authorships"))
+    names = [d["name"] for d in details if d["name"]]
+    doi = n.get("doi") or ""
+    n.update({
+        "authors": ", ".join(names[:6]) + (" et al." if len(names) > 6 else ""),
+        "publication_date": (w.get("publication_date") or "")[:10],
+        "abstract": _abstract_from_index(w.get("abstract_inverted_index"))[:6000],
+        "author_details": details,
+        "is_retracted": bool(w.get("is_retracted")),
+        "url": (f"https://doi.org/{doi}" if doi
+                else (n.get("oa_url") or n.get("oa_id") or "")),
+        "external_id": n.get("oa_id", ""),
+    })
+    return n
+
+
+def recent_works(search="", from_date="", to_date="", author_ids=None,
+                 limit=20, types="article|review", newest_first=True):
+    """Fetch recent works for the Research Home feed.
+
+    ONE list call per invocation. Only metadata is fetched (CC0). When
+    `search` is supplied, OpenAlex relevance ranking is used; otherwise
+    results are newest-first. Provider data can contain future-dated or
+    non-article records — the caller validates dates and types.
+    """
+    parts = []
+    if from_date:
+        parts.append(f"from_publication_date:{from_date}")
+    if to_date:
+        parts.append(f"to_publication_date:{to_date}")
+    if types:
+        parts.append(f"type:{types}")
+    parts.append("is_retracted:false")
+    ids = [i for i in (author_ids or []) if i][:20]
+    if ids:
+        parts.append("authorships.author.id:" + "|".join(ids))
+    q = (search or "").strip()
+    if q:
+        parts.append("title_and_abstract.search:" + q)
+    params = {
+        "filter": ",".join(parts),
+        "select": _SELECT_FEED,
+        "per-page": max(1, min(int(limit or 20), 25)),
+    }
+    if newest_first and not q:
+        params["sort"] = "publication_date:desc"
+    data = base.get_json(f"{API}/works", params=_params(params))
+    out = []
+    for w in (data or {}).get("results", [])[:limit]:
+        item = _normalize_feed_work(w)
+        if item["title"] or item["doi"]:
+            out.append(item)
+    return out
+

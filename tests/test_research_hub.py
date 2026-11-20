@@ -14,13 +14,14 @@ import base64
 import io
 import json
 import zipfile
+from datetime import date, timedelta
 from xml.sax.saxutils import escape
 
 import pytest
 from fastapi.testclient import TestClient
 
-from research_hub import (auth, db, extract, literature, storage, textproc,
-                          writing)
+from research_hub import (auth, db, extract, homefeed, literature, storage,
+                          textproc, writing)
 from research_hub import similarity as simlib
 from research_hub.app import app
 from research_hub.sources import base as source_base
@@ -1017,3 +1018,215 @@ def test_authorship_declaration_is_signed_and_append_only(authed):
                            ).fetchone()[0] == 0
     finally:
         con.close()
+
+
+# ---------------- Phase 4c: research home feed + private follows ----------------
+
+def _feed_item(**overrides):
+    """A realistic normalized OpenAlex feed item (no network)."""
+    today = date.today()
+    item = {
+        "oa_id": "https://openalex.org/W100",
+        "doi": "10.1000/feed-one",
+        "title": "A real recent article on wing aeroelasticity",
+        "authors": "Ada Real, Bob Real",
+        "year": today.year,
+        "venue": "Journal of Real Results",
+        "type": "article",
+        "publication_date": (today - timedelta(days=2)).isoformat(),
+        "citations_openalex": 3,
+        "open_access": True,
+        "url": "https://doi.org/10.1000/feed-one",
+        "external_id": "https://openalex.org/W100",
+        "author_details": [
+            {"openalex_id": "https://openalex.org/A1", "name": "Ada Real",
+             "orcid": "0000-0002-1234-5678", "institution": "Real University"},
+            {"openalex_id": "https://openalex.org/A2", "name": "Bob Real",
+             "orcid": "", "institution": ""},
+        ],
+        "is_retracted": False,
+    }
+    item.update(overrides)
+    return item
+
+
+def _mock_feed(monkeypatch, items=None, error=None):
+    calls = []
+
+    def fake_recent(**kwargs):
+        calls.append(kwargs)
+        if error:
+            raise source_base.SourceError(error)
+        return [dict(i) for i in (items or [])]
+
+    monkeypatch.setattr(openalex, "recent_works", fake_recent)
+    return calls
+
+
+def test_feed_validation_drops_future_retracted_and_non_articles():
+    today = date.today()
+    assert homefeed._sane(_feed_item(), today)
+    assert not homefeed._sane(
+        _feed_item(publication_date=(today + timedelta(days=1)).isoformat()), today)
+    assert not homefeed._sane(_feed_item(publication_date="2203-01-01"), today)
+    assert not homefeed._sane(_feed_item(type="dataset"), today)
+    assert not homefeed._sane(_feed_item(is_retracted=True), today)
+    assert not homefeed._sane(_feed_item(title="   "), today)
+    assert not homefeed._sane(_feed_item(publication_date="not-a-date"), today)
+
+    dupes = [_feed_item(),
+             _feed_item(title="Retitled duplicate", doi="10.1000/FEED-ONE"),
+             _feed_item(doi="", title="Same   title"),
+             _feed_item(doi="", title="same title!")]
+    assert len(homefeed._dedupe(dupes)) == 2   # DOI and normalized-title dedupe
+
+
+def test_feed_never_personalizes_from_demo_papers(authed, monkeypatch):
+    assert authed.post("/api/demo/load").status_code == 200
+    calls = _mock_feed(monkeypatch, [_feed_item()])
+    r = authed.get("/api/feed").json()
+    assert r["mode"] == "broad"          # demo records must not steer the feed
+    assert r["queries"] == []
+    assert calls[0]["search"] == ""
+    assert len(r["items"]) == 1
+    assert r["follow_limit"] == 20
+    assert "not a complete or real-time record" in r["disclaimer"]
+
+
+def test_feed_personalizes_from_real_papers_and_filters_bad_records(authed, monkeypatch):
+    authed.post("/api/demo/load")
+    _create(authed, title="Deep learning for protein structure prediction",
+            abstract="Neural networks predict protein structure from sequence.",
+            keywords="deep learning protein structure")
+    future = _feed_item(doi="10.1000/future", title="Future work",
+                        publication_date=(date.today() + timedelta(days=30)).isoformat())
+    dataset = _feed_item(doi="10.1000/data", title="A dataset", type="dataset")
+    retracted = _feed_item(doi="10.1000/retracted", title="Retracted work",
+                           is_retracted=True)
+    calls = _mock_feed(monkeypatch, [_feed_item(), future, dataset, retracted])
+
+    r = authed.get("/api/feed").json()
+    assert r["mode"] == "personalized"
+    assert r["queries"]
+    assert all("demo" not in q for q in r["queries"])
+    assert all(c["search"] for c in calls)      # no broad query was used
+    assert [i["doi"] for i in r["items"]] == ["10.1000/feed-one"]
+    assert r["filtered_out"] == 3
+    assert [a["display_name"] for a in r["suggested_authors"]] == ["Ada Real", "Bob Real"]
+    assert r["suggested_authors"][0]["institution"] == "Real University"
+
+    # follows are excluded from suggestions on the next (cached) read
+    authed.post("/api/feed/follows", json={
+        "openalex_id": "A1", "display_name": "Ada Real"})
+    r2 = authed.get("/api/feed").json()
+    assert [a["openalex_id"] for a in r2["suggested_authors"]] == ["https://openalex.org/A2"]
+
+
+def test_feed_cache_refresh_cooldown_and_quota(authed, monkeypatch):
+    calls = _mock_feed(monkeypatch, [_feed_item()])
+    first = authed.get("/api/feed").json()
+    assert first["mode"] == "broad" and first["cached"] is False
+    assert len(calls) == 1 and first["usage"]["used"] == 1
+
+    second = authed.get("/api/feed").json()
+    assert second["cached"] is True and len(calls) == 1
+    assert second["items"][0]["doi"] == "10.1000/feed-one"
+
+    cooled = authed.post("/api/feed/refresh").json()
+    assert cooled["cached"] is True and cooled["cooldown_seconds"] > 0
+    assert len(calls) == 1                   # cooldown blocks the live call
+
+    monkeypatch.setattr(homefeed, "REFRESH_COOLDOWN_MINUTES", 0)
+    refreshed = authed.post("/api/feed/refresh").json()
+    assert refreshed["cached"] is False and len(calls) == 2
+    assert refreshed["usage"]["used"] == 2
+
+
+def test_feed_provider_failure_is_honest_and_labels_stale_cache(authed, monkeypatch):
+    _mock_feed(monkeypatch, [_feed_item()])
+    assert authed.get("/api/feed").json()["items"]
+
+    monkeypatch.setattr(homefeed, "REFRESH_COOLDOWN_MINUTES", 0)
+
+    def boom(**kwargs):
+        raise source_base.SourceError("HTTP 503")
+
+    monkeypatch.setattr(openalex, "recent_works", boom)
+    stale = authed.post("/api/feed/refresh").json()
+    assert stale["stale"] is True and stale["cached"] is True
+    assert stale["items"][0]["doi"] == "10.1000/feed-one"
+    assert "HTTP 503" in stale["errors"]["openalex"]
+
+    con = db.connect()
+    try:
+        with con:
+            con.execute("DELETE FROM search_cache")
+    finally:
+        con.close()
+    fresh = authed.get("/api/feed").json()
+    assert fresh["cached"] is False and fresh["stale"] is False
+    assert fresh["items"] == []              # nothing simulated on failure
+    assert "HTTP 503" in fresh["errors"]["openalex"]
+
+
+def test_private_follows_crud_dedupe_limit_and_scoping(authed, monkeypatch):
+    res = authed.post("/api/feed/follows", json={
+        "openalex_id": "a123", "display_name": "Ada Real",
+        "orcid": "https://orcid.org/0000-0002-1234-5678",
+        "institution": "Real University"})
+    assert res.status_code == 200
+    f1 = res.json()
+    assert f1["openalex_id"] == "https://openalex.org/A123"   # normalized
+    assert f1["orcid"] == "0000-0002-1234-5678"
+    assert f1["user_id"] and f1["duplicate"] is False
+
+    dup = authed.post("/api/feed/follows", json={
+        "openalex_id": "https://openalex.org/A123",
+        "display_name": "Ada Real"}).json()
+    assert dup["duplicate"] is True and dup["id"] == f1["id"]
+    assert len(authed.get("/api/feed/follows").json()["follows"]) == 1
+
+    assert authed.post("/api/feed/follows", json={
+        "openalex_id": "not-an-id", "display_name": "X"}).status_code == 422
+    assert authed.post("/api/feed/follows", json={
+        "openalex_id": "A9", "display_name": "   "}).status_code == 422
+
+    # follows are scoped to the signed-in user
+    assert homefeed.unfollow("someone-else", f1["id"]) is False
+
+    monkeypatch.setattr(homefeed, "MAX_FOLLOWS", 2)
+    authed.post("/api/feed/follows", json={"openalex_id": "A2", "display_name": "Bob"})
+    over = authed.post("/api/feed/follows", json={
+        "openalex_id": "A3", "display_name": "Cara"})
+    assert over.status_code == 422 and "up to 2" in over.json()["detail"]
+
+    assert authed.delete("/api/feed/follows/" + f1["id"]).status_code == 200
+    assert authed.delete("/api/feed/follows/" + f1["id"]).status_code == 404
+
+
+def test_following_feed_queries_only_followed_author_ids(authed, monkeypatch):
+    empty = authed.get("/api/feed/following").json()
+    assert empty["items"] == [] and "not following" in empty["message"]
+
+    authed.post("/api/feed/follows", json={
+        "openalex_id": "A1", "display_name": "Ada Real"})
+    calls = _mock_feed(monkeypatch, [_feed_item()])
+    r = authed.get("/api/feed/following").json()
+    assert calls[0]["author_ids"] == ["https://openalex.org/A1"]
+    assert len(r["follows"]) == 1 and len(r["items"]) == 1
+    assert r["follow_limit"] == 20
+    assert "not a complete or real-time record" in r["disclaimer"]
+
+    cached = authed.get("/api/feed/following").json()
+    assert cached["cached"] is True and len(calls) == 1
+
+
+def test_feed_endpoints_require_authentication(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "research.db")
+    monkeypatch.setattr(storage, "DOCS_DIR", tmp_path / "docs")
+    db.init_db()
+    anon = TestClient(app)
+    assert anon.get("/api/feed").status_code == 401
+    assert anon.get("/api/feed/following").status_code == 401
+    assert anon.post("/api/feed/refresh").status_code == 401
+    assert anon.get("/api/feed/follows").status_code == 401

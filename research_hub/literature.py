@@ -93,7 +93,7 @@ def usage(user_id: str) -> dict:
             for p in ("crossref", "openalex")}
 
 
-def _consume_quota(user_id: str, provider: str):
+def consume_quota(user_id: str, provider: str):
     """Atomically count one external call; raise when the daily cap is hit."""
     con = db.connect()
     try:
@@ -164,7 +164,7 @@ def search(user_id: str, query: str, limit: int = 10) -> dict:
                 candidates.append(dict(item))
             continue
         try:
-            _consume_quota(user_id, provider)
+            consume_quota(user_id, provider)
         except QuotaExceeded as exc:
             result["cached"][provider] = False
             result["errors"][provider] = str(exc)

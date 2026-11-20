@@ -83,15 +83,31 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.8.0)
+## 6. What works in this build (v0.9.0)
 
+- **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
+  feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
+  ResearchGate scraping. **Latest in my field** is personalized from the user's
+  real papers (demo records excluded) or saved sources, with a labelled broad
+  fallback; **Following** shows recent work from researchers the user follows.
+  Follows are **private and local** (max 20) — no public profiles, follower
+  counts, likes or comments in beta. Guardrails drop future-dated, retracted,
+  dataset/paratext and non-article records; results are cached 6 hours with a
+  15-minute refresh cooldown and the shared 30/provider/user/day quota.
+  Save-to-library keeps source + DOI + retrieval date. Workspace stats,
+  deadlines and researcher suggestions sit in a compact rail.
+- **Top masthead (v0.9.0)**: the sidebar is now a sticky top header with the
+  primary sections, **global scholarly search** (real Discover query),
+  notifications and mail panels that say plainly they are beta placeholders
+  (no invented counts), theme toggle, settings, profile menu and Add paper.
+  Responsive menu on narrow screens.
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
   sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version
   tracking with per-version downloads, researcher profile; paper lifecycle
-  tracking across 16 stages, submission kanban board, dashboard with deadlines +
-  activity, paper status history with timestamps, demo-data system
-  (`DEMO DATA — NOT REAL`), professional UI with light/dark themes.
+  tracking across 16 stages, submission kanban board, Research Home with
+  deadlines + suggestions, paper status history with timestamps, demo-data
+  system (`DEMO DATA — NOT REAL`), professional UI with light/dark themes.
 - **Literature & Integrity (Phase 4b)**: real **Discover** (Crossref +
   OpenAlex, merged/deduped, source badges + retrieval dates, 24-hour local
   cache, 30/provider/user/day cap), **Library** (save/dedupe/filter/tags/notes/
@@ -132,7 +148,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 74 passing tests with per-test temp databases (no live-DB pollution).
+- 82 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 

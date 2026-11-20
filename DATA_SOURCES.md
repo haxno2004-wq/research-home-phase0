@@ -48,6 +48,33 @@ under **CC0**; Crossref abstracts are deliberately not requested because they
 may carry publisher copyright. Citation counts are displayed as provider
 counts, not independently verified totals.
 
+**Research Home feed + private follows policy (Phase 4c, v0.9.0):** the feed is
+built from **OpenAlex only**, because OpenAlex exposes date/type filters and
+stable author IDs needed for following; Crossref recent-works probes returned
+implausible dates (e.g. year 2203) and no equivalent author identifiers, so
+Crossref remains a verification/Discover source. Each feed query is **one list
+call**: a broad feed costs ≈ $0.0001, a personalized feed uses at most two
+calls (≈ $0.001 each), and Following uses one call for up to 20 followee IDs.
+Responses are cached for **6 hours** in `search_cache` (provider
+`openalex_feed`); manual refresh has a **15-minute cooldown**; live calls share
+the same **30/provider/user/day** cap as Discover.
+
+Every record is validated before display: publication date within the query
+window, sane year (1900 → today), `type:article|review`, `is_retracted:false`,
+non-empty title, then DOI/title dedupe. Future-dated, retracted, dataset or
+paratext records exposed by the provider are dropped and counted
+(`filtered_out`) — never shown as "latest". The UI states that "latest" means
+**recently published or indexed by the provider**, coverage varies by field and
+publisher, and the feed is not exhaustive or real-time. Personalization uses
+only the user's own real papers (demo rows excluded) and saved library sources,
+reduced locally to at most two two-word phrases; only those phrases (or
+followed OpenAlex author IDs) are transmitted. **Google Scholar and
+ResearchGate are not scraped** — neither offers a permitted public feed API and
+both prohibit crawling. Follows are private local rows (max 20) with no public
+profiles, follower counts, likes, comments or posting in the beta; ORCID and
+institution on an author chip are OpenAlex metadata, not independently
+verified.
+
 ## Standing rules for every adapter (non-negotiable)
 
 1. Check the provider's current terms **before** first call; record retrieval date
@@ -69,7 +96,8 @@ counts, not independently verified totals.
 research_hub/sources/
   base.py       # honest identification (UA + mailto), SourceError, DOI cleaning
   crossref.py   # work-by-DOI + bibliographic works search (no abstracts, per policy)
-  openalex.py   # work-by-DOI + references + source search + works search
+  openalex.py   # work-by-DOI + references + source search + works search +
+                # recent-works feed with date/type/author filters (4c)
   doaj.py       # journal-by-ISSN (CC0 metadata)
 ```
 

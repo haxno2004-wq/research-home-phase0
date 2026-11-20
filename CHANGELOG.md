@@ -1,5 +1,85 @@
 # CHANGELOG
 
+## v0.9.0 — 2026-11-20 — Research Home feed + private follows (Phase 4c)
+
+### Added
+- **Research Home** replaces the Dashboard as the landing page. It shows a
+  Google Scholar / ResearchGate-style feed of recent works, built only from
+  **OpenAlex open metadata (CC0)** — Google Scholar and ResearchGate are not
+  scraped (neither offers a permitted public feed API).
+- **Latest in my field**: personalized with up to **two** locally derived
+  two-word phrases from the user's **real** papers (demo records are excluded)
+  or saved library sources. Window: 60 days personalized, 14 days broad.
+  When there is no signal or no match, the feed falls back to a broad
+  recent-articles feed and says so.
+- **Following tab**: recent works (180 days) from researchers the user follows,
+  queried by stable OpenAlex author IDs. Follows are **private and local** —
+  no public profiles, follower counts, likes, comments or posting in the beta.
+  Cap: **20** researchers per user.
+- **Researcher suggestions**: authors of the works currently shown, with
+  institution and ORCID (provider metadata), follow/unfollow actions, and an
+  honest "no author ID" marker when OpenAlex has no stable author ID.
+- **Feed guardrails**: date bounds, sane-year validation (1900 → today),
+  `type:article|review`, `is_retracted:false`, title required, dedupe by DOI or
+  normalized title. Future-dated/retracted/dataset/paratext records from the
+  provider are dropped and counted, never displayed as "latest".
+- **Caching and budgets**: 6-hour SQLite cache (`search_cache`, provider
+  `openalex_feed`), manual refresh cooldown of **15 minutes**, and the shared
+  **30/provider/user/day** OpenAlex quota. Broad feed ≈ $0.0001; personalized
+  feed uses at most two calls (≈ $0.001 each); Following uses one call.
+- **Save to library** from any feed card, preserving DOI, authors, venue,
+  abstract, source and retrieval date.
+- **API**: `GET /api/feed`, `POST /api/feed/refresh`,
+  `GET /api/feed/following`, `POST /api/feed/following/refresh`,
+  `GET|POST /api/feed/follows`, `DELETE /api/feed/follows/{id}`.
+- **Database**: `followed_authors` (per-user, unique OpenAlex author index).
+- **UI**: Latest/Following tabs, scholarly feed cards, author follow chips,
+  compact workspace/deadline/suggestion rail, provider/caching disclaimer.
+- **Top masthead navigation** replaces the left sidebar: brand, horizontal
+  primary navigation, global scholarly search (runs a real Crossref + OpenAlex
+  Discover query via a `sessionStorage` handoff), notification and mail buttons
+  with honest invite-only-beta placeholders (no fake counts or messages), theme
+  toggle, settings, profile dropdown and Add paper. Responsive menu at narrow
+  widths; Settings is highlighted from the gear and profile menu.
+
+### Changed
+- The left sidebar is replaced by a sticky top masthead; Research Home
+  (`#/home`) remains the landing/default route and `#/dashboard` an alias.
+  Workspace stats and deadlines live in the Home rail instead of a separate
+  landing page.
+- `literature._consume_quota` is now the public `literature.consume_quota`,
+  shared by Discover and the Home feed.
+
+### Fixed
+- Provider result sets are deduplicated **before** counting records dropped by
+  validation, so `filtered_out` reflects invalid records rather than repeated
+  hits across personalized queries.
+- Stale-cache fallback now carries the live provider error
+  (`errors.openalex`) instead of silently showing cached results with no reason.
+- Authors without a stable OpenAlex ID show "no author ID" instead of a
+  follow button that cannot work.
+
+### Tests
+- **82 passing** (74 → 82): impossible-date/type/retraction filtering, DOI and
+  title dedupe, demo papers never personalizing, personalized vs broad
+  fallback, cache hit + refresh cooldown + quota counting, honest provider
+  failure with labelled stale fallback, follow CRUD/dedupe/cap/user scoping,
+  following feed author-ID query, and feed endpoint authentication.
+- Live browser smoke: real OpenAlex feed (20 items), follow → Following tab →
+  save to library → refresh cooldown → unfollow → library delete, header search
+  → real Discover results, notification/mail beta panels, Add paper, theme and
+  settings, with zero console errors.
+
+### Limitations
+- The feed is **provider-indexed**, not exhaustive or real-time. OpenAlex
+  coverage varies by field and publisher; "latest" never claims completeness.
+- Feed source is OpenAlex only; Crossref remains the verification/Discover
+  source because its recent-works data exposed implausible dates and lacks
+  stable author IDs for follow queries.
+- Author identity and ORCID are OpenAlex metadata, not independently verified.
+- No public researcher profiles, follower counts, likes, comments or posting
+  until Phase 7. ORCID profile import remains Phase 5.
+
 ## v0.8.0 — 2026-11-19 — Literature & Integrity (Phase 4b)
 
 ### Added

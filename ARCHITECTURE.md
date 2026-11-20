@@ -27,6 +27,8 @@ research_hub/
   journals.py   journal recommendation engine (search -> merge -> score)
   literature.py discovery (Crossref/OpenAlex), 24 h cache + per-user quotas,
                 saved library and comparison matrices (Phase 4b)
+  homefeed.py   Research Home: OpenAlex recent-works feed, 6 h cache + refresh
+                cooldown, validation/dedupe, private local follows (Phase 4c)
   similarity.py local shingle Jaccard + token cosine + passage matches (4b)
   writing.py    deterministic writing-quality indicators (4b)
   integrity.py  append-only authorship / AI-use declarations (4b)
@@ -34,17 +36,20 @@ research_hub/
                 DOI cleaning, honest identification), crossref.py, openalex.py,
                 doaj.py — independent modules, one contract
   static/
-    index.html  SPA shell (merged sidebar nav, topbar, hash router, auth screen)
+    index.html  SPA shell (sticky top masthead, global search, hash router, auth screen)
     style.css   scholarly design system (warm paper, serif headings, light/dark,
                 responsive, print rules)
-    app.js      merged Papers & Submissions workspace, Literature & Integrity
+    app.js      Research Home feed (Latest/Following, private follows, rail),
+                top-nav/search/profile/mail/notification bindings,
+                merged Papers & Submissions workspace, Literature & Integrity
                 tabs (Discover/Library/Compare/Originality/Drafts), forms,
                 kanban, timeline, portfolio, verification, journal finder, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
                        document_versions, paper_sources, paper_references,
                        journal_recommendations, document_texts, literature_items,
                        search_cache, api_usage, comparison_matrices,
-                       comparison_rows, similarity_runs, authorship_declarations
+                       comparison_rows, similarity_runs, authorship_declarations,
+                       followed_authors
 data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
@@ -86,6 +91,10 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
 - `authorship_declarations` — append-only statements with `ai_used`, tools,
   scope, actor + timestamp; the latest supersedes without deleting history
   (Phase 4b).
+- `followed_authors` — private per-user list of OpenAlex author IDs with
+  display name/ORCID/institution, unique `(user_id, openalex_id)`, max 20
+  enforced in the feed layer; no public profile or follower-count tables
+  (Phase 4c).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
@@ -105,10 +114,17 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
    storage service. Only a user-typed search phrase (Discover) or a DOI/ISSN
    (verification) leaves the machine. Extracted text is version-keyed so a new
    upload cannot silently reuse stale analysis.
-7. **External API budgets are bounded (Phase 4b)**: Discover responses are
-   cached for 24 hours in SQLite and live calls are capped per user per
-   provider per day. Provider failures are reported in the response — never
-   replaced with guessed results.
+7. **External API budgets are bounded (Phase 4b/4c)**: Discover responses are
+   cached for 24 hours and the Research Home feed for 6 hours in SQLite; live
+   calls are capped per user per provider per day, and the feed adds a
+   15-minute manual-refresh cooldown. Provider failures are reported in the
+   response — never replaced with guessed results.
+8. **Feed data is validated before display (Phase 4c)**: OpenAlex records must
+   pass date bounds, a 1900→today sanity check, `type:article|review`,
+   `is_retracted:false` and a title check, then DOI/title dedupe. Future-dated
+   or non-article provider records are dropped and counted. The UI labels
+   "latest" as provider-indexed, not exhaustive or real-time. Google Scholar
+   and ResearchGate are never scraped.
 
 ## Future-proofing (already in place)
 - Multi-tenant: `is_demo` pattern shows row-level flags; Phase 7 adds tenant/user

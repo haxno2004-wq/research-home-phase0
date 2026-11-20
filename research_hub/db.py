@@ -269,6 +269,20 @@ CREATE TABLE IF NOT EXISTS authorship_declarations (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_decl_paper ON authorship_declarations(paper_id);
+
+-- ---- Phase 4c: private researcher follows (local only) --------------------
+CREATE TABLE IF NOT EXISTS followed_authors (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    openalex_id TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    orcid TEXT NOT NULL DEFAULT '',
+    institution TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_follow_user_author
+    ON followed_authors(user_id, openalex_id);
+CREATE INDEX IF NOT EXISTS idx_follow_user ON followed_authors(user_id);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
