@@ -99,6 +99,8 @@ function updateProfileUI() {
   });
   const metaEl = $("#profileMenuMeta");
   if (metaEl) metaEl.textContent = u.affiliation || meta;
+  const subEl = $("#profileSub");
+  if (subEl) subEl.textContent = u.affiliation || meta;
 }
 
 function closeProfileMenu() {
@@ -116,6 +118,21 @@ function closeMobileNav() {
   const btn = $("#navToggle");
   if (btn) btn.setAttribute("aria-expanded", "false");
 }
+
+function closeSearch() {
+  const mast = $("#masthead");
+  if (!mast) return;
+  mast.classList.remove("search-open");
+  const btn = $("#searchToggle");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+$("#searchToggle").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = $("#masthead").classList.toggle("search-open");
+  $("#searchToggle").setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) $("#globalSearchInput").focus();
+});
 
 $("#profileBtn").addEventListener("click", (e) => {
   e.stopPropagation();
@@ -143,6 +160,7 @@ $("#addPaperBtn").addEventListener("click", () => paperForm());
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".profile-menu")) closeProfileMenu();
   if (!e.target.closest("#topnav") && !e.target.closest("#navToggle")) closeMobileNav();
+  if (!e.target.closest("#globalSearchForm") && !e.target.closest("#searchToggle")) closeSearch();
 });
 
 /* Header search hands the phrase to Literature → Discover, which runs a real
@@ -153,6 +171,7 @@ $("#globalSearchForm").addEventListener("submit", (e) => {
   if (q.length < 2) { toast("Enter at least two characters to search", "err"); return; }
   try { sessionStorage.setItem("rh_pending_search", q); }
   catch { litState.query = q; }
+  closeSearch();
   const target = "#/literature/discover";
   if (location.hash === target) render();
   else location.hash = target;
@@ -213,17 +232,62 @@ function toast(msg, kind = "ok") {
   setTimeout(() => { el.classList.add("gone"); setTimeout(() => el.remove(), 350); }, 3200);
 }
 
+let modalReturnFocus = null;
+
 function openModal(html) {
+  modalReturnFocus = document.activeElement;
   $("#modalHost").innerHTML =
-    `<div class="modal" id="modalBack"><div class="panel">${html}</div></div>`;
-  $("#modalBack").addEventListener("mousedown", (e) => {
+    `<div class="modal" id="modalBack" role="dialog" aria-modal="true">
+      <div class="panel" tabindex="-1">${html}</div></div>`;
+  const back = $("#modalBack");
+  const heading = back.querySelector(".modal-head h2, .modal-head h3, h2, h3");
+  if (heading) {
+    if (!heading.id) heading.id = "modalTitle";
+    back.setAttribute("aria-labelledby", heading.id);
+  }
+  document.body.classList.add("modal-open");
+  back.addEventListener("mousedown", (e) => {
     if (e.target.id === "modalBack") closeModal();
   });
-  return $("#modalBack");
+  back.addEventListener("keydown", trapModalFocus);
+  const panel = back.querySelector(".panel");
+  const first = panel.querySelector(
+    "input:not([disabled]),select:not([disabled]),textarea:not([disabled])," +
+    "button:not([disabled]),a[href]");
+  (first || panel).focus();
+  return back;
 }
-function closeModal() { $("#modalHost").innerHTML = ""; }
+
+function trapModalFocus(e) {
+  if (e.key !== "Tab") return;
+  const back = e.currentTarget;
+  const nodes = [...back.querySelectorAll(
+    "a[href],button:not([disabled]),input:not([disabled])," +
+    "select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")]
+    .filter(el => el.offsetParent !== null);
+  if (!nodes.length) return;
+  const first = nodes[0], last = nodes[nodes.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault(); last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault(); first.focus();
+  }
+}
+
+function closeModal() {
+  const host = $("#modalHost");
+  if (!host || !host.firstChild) return;
+  host.innerHTML = "";
+  document.body.classList.remove("modal-open");
+  if (modalReturnFocus && document.contains(modalReturnFocus)) {
+    modalReturnFocus.focus();
+  }
+  modalReturnFocus = null;
+}
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeModal(); closeProfileMenu(); closeMobileNav(); }
+  if (e.key === "Escape") {
+    closeModal(); closeProfileMenu(); closeMobileNav(); closeSearch();
+  }
 });
 
 /* ---------- auth screen (setup on first run, then sign-in) ---------- */
@@ -432,6 +496,20 @@ function errBox(msg) {
   return `<div class="card error-box"><h3>Something went wrong</h3>
     <p>${esc(msg)}</p><p class="muted small">If a service was just restarted,
     reload this page.</p></div>`;
+}
+
+/* Rows that navigate on click must also work from the keyboard. */
+function bindRowLinks(selector) {
+  $$(selector).forEach(tr => {
+    tr.tabIndex = 0;
+    tr.setAttribute("role", "link");
+    tr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        tr.click();
+      }
+    });
+  });
 }
 
 /* ---------- research home feed (Phase 4c) ---------- */
@@ -979,6 +1057,7 @@ async function renderPortfolio() {
   $("#printPortfolio").addEventListener("click", () => window.print());
   $$("#view .row-link").forEach(tr => tr.addEventListener("click",
     () => { location.hash = "#/papers/" + tr.dataset.id; }));
+  bindRowLinks("#view .row-link");
 }
 
 async function updatePaperTable() {
@@ -1001,6 +1080,7 @@ async function updatePaperTable() {
        <p class="muted">Try clearing the search or add a new paper.</p></div>`;
   $$(".row-link").forEach(tr => tr.addEventListener("click",
     () => { location.hash = "#/papers/" + tr.dataset.id; }));
+  bindRowLinks("#tableArea .row-link");
 }
 
 async function renderPapers(arg) {
@@ -1028,7 +1108,7 @@ async function renderPapers(arg) {
   }
   $("#papersBody").innerHTML = `
     <div class="toolbar">
-      <input id="q" placeholder="Search title, authors, journal, DOI…" value="${esc(papersState.q)}">
+      <input id="q" aria-label="Search papers" placeholder="Search title, authors, journal, DOI…" value="${esc(papersState.q)}">
       <select id="statusFilter">${options}</select>
     </div>
     <div id="tableArea"></div>`;
@@ -1263,6 +1343,7 @@ async function updateDocTable() {
        Files are validated, stored privately and version-tracked.</p></div>`;
   $$("#docTableArea .row-link").forEach(tr => tr.addEventListener("click",
     () => { location.hash = "#/documents/" + tr.dataset.id; }));
+  bindRowLinks("#docTableArea .row-link");
 }
 
 async function renderDocuments(arg) {
@@ -1276,7 +1357,7 @@ async function renderDocuments(arg) {
         your account, stored and version-tracked on this machine.</p></div>
         <button class="btn btn-primary" id="uploadDoc">+ Upload document</button></div>
       <div class="toolbar">
-        <input id="dq" placeholder="Search title, file, tags, notes…" value="${esc(docState.q)}">
+        <input id="dq" aria-label="Search documents" placeholder="Search title, file, tags, notes…" value="${esc(docState.q)}">
         <select id="dtype"><option value="">All types</option>${DOC_TYPES.map(t =>
           `<option value="${t}" ${docState.type === t ? "selected" : ""}>${typeLabel(t)}</option>`).join("")}</select>
         <select id="dfolder"><option value="">All folders</option>${facets.folders.map(f =>
@@ -1521,7 +1602,7 @@ async function renderLitDiscover() {
   }
   integrityShell("discover", `
     <form id="litSearchForm" class="toolbar">
-      <input id="litQ" placeholder="Search titles, authors, topics — e.g. protein structure prediction"
+      <input id="litQ" aria-label="Search scholarly literature" placeholder="Search titles, authors, topics — e.g. protein structure prediction"
         value="${esc(litState.query)}">
       <button class="btn btn-primary" type="submit">Search</button>
       <span class="muted small" id="litUsage">Checking usage…</span>
@@ -1638,7 +1719,7 @@ async function renderLitLibrary() {
 function libraryHTML() {
   return `
     <div class="toolbar">
-      <input id="libQ" placeholder="Filter by title, author, venue, DOI, tag or note…"
+      <input id="libQ" aria-label="Filter saved library" placeholder="Filter by title, author, venue, DOI, tag or note…"
         value="${esc(litState.libraryQ)}">
       <button class="btn" id="libAdd">+ Add manually</button>
       <button class="btn" id="libCsv">Export CSV</button>
@@ -1865,7 +1946,7 @@ function matrixViewHTML() {
         <option value="">— manual row —</option>
         ${litState.library.map(i => `<option value="${i.id}">${esc(i.title)}</option>`).join("")}
       </select>
-      <input id="rowLabel" placeholder="Row label (required for a manual row)">
+      <input id="rowLabel" aria-label="Comparison row label" placeholder="Row label (required for a manual row)">
       <button class="btn btn-primary" id="rowAdd">Add row</button>
     </div>
     <div class="table-wrap"><table class="data matrix-table">
@@ -2339,22 +2420,29 @@ async function renderSettings() {
       </div>
     </div>
     <div class="card"><h3>Services</h3>
+      <p class="muted small">This Research Hub address is detected from the current
+      browser session. Command Center links are local development defaults and may
+      not exist on a deployed server.</p>
       <div class="table-wrap"><table class="data"><tbody>
-        <tr><td>Research Hub (this app)</td><td>http://127.0.0.1:8001</td></tr>
+        <tr><td>Research Hub (this app)</td><td>${esc(location.origin)}</td></tr>
         <tr><td>Command Center dashboard</td><td>
-          <a href="http://127.0.0.1:8501" target="_blank" rel="noopener">http://127.0.0.1:8501</a></td></tr>
+          <a href="http://127.0.0.1:8501" target="_blank" rel="noopener">http://127.0.0.1:8501</a>
+          <span class="muted small">(local default)</span></td></tr>
         <tr><td>Command Center API</td><td>
-          <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a></td></tr>
+          <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a>
+          <span class="muted small">(local default)</span></td></tr>
       </tbody></table></div>
     </div>
     <div class="card"><h3>Data &amp; privacy</h3>
-      <p class="muted small">All research data is stored locally: papers and history
-      in <b>data/research_hub.db</b>, uploaded files in <b>data/documents/</b>.
-      Uploaded files are outside every web-served directory and reachable only
-      through authenticated downloads. Nothing leaves this machine. When AI-assisted
-      features arrive (Phase 3+), manuscripts will never be sent to an external
-      provider without your explicit consent, and organisation-level AI restrictions
-      are planned. See <b>SECURITY_AND_COMPLIANCE.md</b> for the full posture.</p>
+      <p class="muted small">Research data is stored on this installation: papers and
+      history in <b>data/research_hub.db</b>, uploaded files in <b>data/documents/</b>.
+      Uploaded files sit outside every web-served directory and are served only
+      through authenticated downloads. Literature discovery sends <b>only your
+      search phrase</b> to Crossref, OpenAlex or DOAJ and stores the returned
+      metadata with its source and retrieval date; manuscripts, notes, profile
+      details and uploaded files are never sent to those providers. No
+      third-party analytics or advertising scripts are loaded. See
+      <b>SECURITY_AND_COMPLIANCE.md</b> for the full posture.</p>
     </div>`;
   $("#profileForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2606,29 +2694,43 @@ function setActiveNav(page) {
   const key = page === "submissions" ? "papers"
     : page === "similarity" ? "literature"
     : page === "dashboard" ? "home" : page;
-  $$("#topnav a").forEach(a =>
-    a.classList.toggle("active", a.dataset.nav === key));
+  $$("#topnav a").forEach(a => {
+    const on = a.dataset.nav === key;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
   const settingsLink = $("#settingsBtn");
-  if (settingsLink) settingsLink.classList.toggle("active", key === "settings");
+  if (settingsLink) {
+    const on = key === "settings";
+    settingsLink.classList.toggle("active", on);
+    if (on) settingsLink.setAttribute("aria-current", "page");
+    else settingsLink.removeAttribute("aria-current");
+  }
 }
 
 async function render() {
   if (!AUTH.authenticated) return;   // hashchange while signed out: auth screen decides
   closeProfileMenu();
   closeMobileNav();
+  closeSearch();
   const hash = location.hash.replace(/^#\/?/, "");
   const [page, arg] = hash.split("/");
   const current = routes[page] ? page : "home";
   setActiveNav(current);
   $("#pageTitle").textContent = titles[current] || "HAXNO Research Hub";
-  $("#view").dataset.page = current;
-  $("#view").innerHTML = `<div class="loading">Loading…</div>`;
+  const view = $("#view");
+  view.dataset.page = current;
+  view.setAttribute("aria-busy", "true");
+  view.innerHTML = `<div class="loading">Loading…</div>`;
   try {
     const s = await api("/api/summary");
     $("#demoBanner").classList.toggle("hidden", !s.has_demo);
     await routes[current](arg);
   } catch (e) {
-    $("#view").innerHTML = errBox(e.message);
+    view.innerHTML = errBox(e.message);
+  } finally {
+    view.setAttribute("aria-busy", "false");
   }
 }
 

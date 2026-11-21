@@ -83,7 +83,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.0)
+## 6. What works in this build (v0.9.1)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -101,6 +101,12 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   notifications and mail panels that say plainly they are beta placeholders
   (no invented counts), theme toggle, settings, profile menu and Add paper.
   Responsive menu on narrow screens.
+- **UI/UX audit (v0.9.1)**: every route checked at 360/768/1024/1440 px with no
+  page-level overflow; compact 109 px tablet header with search overlay; rail
+  above the feed on narrow screens; accessible dialogs (focus trap, scroll lock,
+  focus return), keyboard table rows, skip link, `aria-current`/`aria-busy`,
+  labelled searches, wrapping metadata and honest data-egress wording in
+  Settings. Lighthouse 1.00 accessibility, best practices and SEO.
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
   sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version

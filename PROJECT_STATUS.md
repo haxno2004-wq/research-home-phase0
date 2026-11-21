@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.0 · 2026-11-20
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.1 · 2026-11-21
 
 ## Phase tracker
 
@@ -13,6 +13,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 4a | UI refresh + merged navigation: scholarly visual language, sign-in, Papers+Submissions, Literature+Integrity | ✅ Done (2026-11-19) |
 | 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ✅ Done (2026-11-19, ahead of Nov 23–28) |
 | 4c | Research Home: latest papers feed + private local researcher follows | ✅ Done (v0.9.0, 2026-11-20) |
+| 4d | Full UI/UX audit at 360/768/1024/1440 px + accessibility hardening | ✅ Done (v0.9.1, 2026-11-21) |
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Next (Nov 29–30) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
@@ -44,6 +45,13 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   (real Crossref + OpenAlex Discover query), notification and mail buttons with
   honest invite-only-beta placeholders, theme toggle, settings, profile dropdown
   and Add paper. Responsive menu at narrow widths; no fake badges or messages.
+- **UI/UX audit (v0.9.1)** — all 11 routes verified at 360/768/1024/1440 px:
+  no page-level horizontal overflow, compact 109 px tablet header with a
+  search overlay, rail above the feed on narrow screens, 32 px header avatar,
+  and honest Settings privacy/service wording. Accessibility: skip link,
+  `aria-current`, `aria-busy`, dialog focus trap + scroll lock + focus return,
+  keyboard-operable table rows, labelled search inputs, disabled states,
+  wrapping long metadata, and Lighthouse 1.00 accessibility/best-practices/SEO.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -190,6 +198,16 @@ The left sidebar became a top masthead with global scholarly search, settings,
 profile menu and honest notification/mail beta panels. Demo papers never steer
 personalization. 82 tests passing; live smoke covered follow/unfollow, Following
 feed, save-to-library, cooldown, header search and zero console errors.
+
+**Phase 4d — Full UI/UX audit + accessibility: ✅ Done (v0.9.1, 2026-11-21).**
+Audited all 11 routes at 360, 768, 1024 and 1440 px on an isolated test instance.
+Fixed the 64 px avatar leak, reduced the tablet masthead from ~200 px to 109 px
+with a floating search overlay, moved the home rail above the feed on narrow
+screens, fixed a same-second asset-cache bug, and made Settings describe data
+egress truthfully. Added skip navigation, `aria-current`/`aria-busy`, accessible
+dialogs with focus trap and return, keyboard-operable table rows, labelled
+search fields, disabled states and long-text wrapping. Lighthouse 1.00 on
+accessibility, best practices and SEO; zero console errors; 82 tests passing.
 
 **Next — Phase 5 (Nov 29–30): ORCID public profile import.** Look up a public
 ORCID record by iD through the public API with explicit consent, import works

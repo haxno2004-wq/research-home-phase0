@@ -28,7 +28,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.0")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.1")
 db.init_db()
 
 
@@ -301,7 +301,7 @@ def _asset_version() -> str:
     stamps = []
     for name in ("index.html", "app.js", "style.css"):
         try:
-            stamps.append(int((STATIC_DIR / name).stat().st_mtime))
+            stamps.append((STATIC_DIR / name).stat().st_mtime_ns)
         except OSError:
             continue
     return str(max(stamps) if stamps else 0)

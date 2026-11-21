@@ -54,6 +54,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 | **4a** UI refresh + merged navigation | Nov 19–22 | 4 | Scholarly visual refresh (typography, restrained palette, ORCID/institution identity), sign-in page (invite/email; ORCID import visible), merge **Papers + Submissions** into one workspace, merge **Literature + Similarity + Originality** into one section | Navigation reduced; no fake/non-working auth buttons; tests + browser smoke |
 | **4b** Literature & Integrity | Nov 23–28 | 6 | Text extraction, source-linked discovery, saved survey library, comparison matrix, local similarity with matched passages, local originality check + authorship/AI-use declaration | Upload → extract → search → matrix → compare works; documents never leave the machine; tests + one live smoke. **✅ Done 2026-11-19 (v0.8.0, ahead of schedule)** |
 | **4c** Research Home + top navigation | Nov 20–22 | 2 | OpenAlex-only Research Home feed (Latest/Following), up to two real local signals, private follows capped at 20, source/date guardrails, caching + quota; top masthead with global scholarly search, settings, profile menu and honest notification/mail placeholders | Real provider data only; demo records never personalize; no fake badges/messages; tests + live smoke. **✅ Done 2026-11-20 (v0.9.0, ahead of schedule)** |
+| **4d** UI/UX audit + accessibility | Nov 21 | 1 | All routes at 360/768/1024/1440 px; header/rail responsiveness, avatar scoping, modal focus/scroll behaviour, keyboard rows, ARIA state, long-text wrapping, honest Settings data-egress wording | No page-level overflow at any tested width; Lighthouse 1.00 accessibility/best-practices/SEO; zero console errors; tests pass. **✅ Done 2026-11-21 (v0.9.1)** |
 | **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored |
 | **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
 | **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
@@ -148,6 +149,24 @@ than quality.
   (20 items), follow → Following → save-to-library → cooldown → unfollow,
   header search → real Discover results, profile menu, notification/mail
   placeholders, Add paper, theme and settings with zero console errors.
+
+### Phase 4d — UI/UX audit + accessibility — ✅ Done (v0.9.1, 2026-11-21)
+- Audited **all 11 routes** at **360, 768, 1024 and 1440 px** on an isolated
+  test instance (separate DB on port 8002); the live database was untouched.
+- No page-level horizontal overflow anywhere. The Kanban board scrolls inside
+  its own container by design.
+- Fixed the global 64 px avatar leak, the ~200 px tablet masthead (now 109 px
+  with a floating search overlay), desktop search-toggle visibility, and rail
+  ordering (rail above feed at ≤1080 px).
+- Fixed the asset cache-buster to use nanosecond mtimes, so same-second edits
+  cannot serve stale CSS/JS.
+- Accessibility: skip link, `aria-current`, `aria-busy`, labelled dialogs with
+  focus trap/scroll lock/focus return, keyboard table rows, labelled searches,
+  live toasts, disabled styling and wrapping metadata.
+- Settings now states exactly what leaves the machine (search phrases only) and
+  derives the Research Hub URL from the browser.
+- **Lighthouse 1.00 accessibility, 1.00 best practices, 1.00 SEO**; zero console
+  errors; 82 backend tests and `node --check` pass.
 
 ### Phase 5 — ORCID portfolio import
 - Look up a public ORCID record by iD via the ORCID public API; import works

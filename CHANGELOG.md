@@ -1,5 +1,57 @@
 # CHANGELOG
 
+## v0.9.1 — 2026-11-21 — UI/UX audit + accessibility hardening
+
+### Fixed
+- **Masthead avatar size**: the portfolio's 64 px avatar rule leaked into the
+  global `.avatar` class, making the header avatar 64 px and pushing the profile
+  control out of shape. The portfolio rule is now scoped to `.p-identity .avatar`;
+  header avatars are 32 px and the profile-dropdown avatar is 38 px.
+- **Tablet header height**: at 800 px the masthead was ~200 px tall because the
+  search field occupied a second row while sticky. Search now collapses to a
+  toggle and opens as a floating overlay, bringing the header to **109 px**.
+- **Desktop-only search toggle**: the toggle was still visible at desktop width
+  because `.masthead .icon-btn` outranked `.search-toggle`. It now appears only
+  at ≤1040 px.
+- **Home rail order**: on ≤1080 px the workspace/deadline rail now appears above
+  the feed instead of after every card.
+- **Asset cache-buster**: the version query used whole-second mtimes, so two
+  edits in the same second could reuse a stale CSS/JS URL. It now uses
+  nanosecond mtimes, so every edit invalidates the browser cache.
+- **Settings truthfulness**: the privacy card claimed "nothing leaves this
+  machine" even though discovery sends search phrases to public metadata
+  providers. It now states exactly what is sent (search phrase only), what is
+  stored locally, and that no analytics/ad scripts are loaded. The Research Hub
+  service URL is detected from the browser instead of hard-coded to port 8001.
+
+### Accessibility
+- Skip-to-content link and visible `:focus-visible` treatment on main content.
+- `aria-current="page"` on the active primary nav item and Settings gear.
+- `aria-busy` on the routed view while pages load.
+- Modals now use `role="dialog"`, `aria-modal`, a labelled heading, initial
+  focus, a Tab focus trap, body scroll lock, Escape to close, and focus
+  restoration to the trigger.
+- Clickable table rows are keyboard-operable (`role="link"`, `tabindex="0"`,
+  Enter/Space) on the portfolio, papers and documents tables.
+- Search inputs in Papers, Documents, Discover, Library and Compare have
+  explicit accessible names.
+- Toast region is a polite live region; notification/mail buttons declare
+  `aria-haspopup="dialog"`.
+- Disabled buttons and inputs have a visible disabled style.
+- Long DOIs, URLs and author strings wrap instead of widening cards.
+- Rail "Open →" links meet the 24 px touch-target minimum.
+- Added a truthful meta description.
+
+### Verified
+- Responsive audit of **all 11 routes** at **360, 768, 1024 and 1440 px** using
+  an isolated test instance (port 8002, separate DB): no page-level horizontal
+  overflow; nav menu, search overlay and profile dropdown stay inside the
+  viewport.
+- **Lighthouse 1.00 accessibility, 1.00 best practices, 1.00 SEO** on Research
+  Home after fixes; zero console errors.
+- 82 backend tests still pass; `node --check` passes.
+- The live 8001 database was never used for destructive audit steps.
+
 ## v0.9.0 — 2026-11-20 — Research Home feed + private follows (Phase 4c)
 
 ### Added
