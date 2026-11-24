@@ -1,5 +1,56 @@
 # CHANGELOG
 
+## v0.9.2 — 2026-11-24 — Sentinel Layer 1 watchdog
+
+### Added
+- **Sentinel Layer 1** (`research_hub/sentinel.py`): a free, stdlib-only
+  operations watchdog that runs outside the web process. It checks the service
+  over HTTP, runs SQLite `PRAGMA quick_check` read-only, warns on low disk
+  space, verifies backup freshness, deletes **only expired** sessions and
+  search-cache rows, and rotates the application log past a size limit.
+- **Verified backups**: missing/stale backups are created with `sqlite3`
+  `.backup()` into `data/backups/research_hub_<UTC>.db` and verified with
+  `quick_check`. Old backups are never deleted automatically.
+- **Bounded restart**: an operator-supplied JSON command can restart the
+  service after **3 consecutive** health failures, with a **30-minute
+  cooldown** and **2 restarts/day** cap. The command is never run through a
+  shell. With no command configured, failures are reported for a human.
+- **`GET /healthz`**: unauthenticated, `Cache-Control: no-store`, returns only
+  service status, version, database check, disk free space, uptime and time.
+  No user data, paths, tokens or counts. Returns 503 when degraded.
+- **`GET /api/sentinel/status`** (authenticated) and a read-only
+  **Settings → System health** card showing the last run, disk free, latest
+  backup age, recent incidents/actions and the exact command to run.
+- **`SENTINEL.md`**: safety contract, checks, CLI, configuration, systemd
+  timer and Windows Task Scheduler examples, privacy and Layers 2/3 plan.
+- **`RH_RESTART_CMD`** (plus all `RH_SENTINEL_*` settings) documented in
+  `.env.example`; `core.config` loads `.env` before Sentinel starts.
+- **10 Sentinel tests** (`tests/test_sentinel.py`): health endpoint contract,
+  auth requirement, pre-first-run status, expired-only purge, honest cleanup
+  failure on an uninitialised database, verified backup, restart
+  threshold/cooldown/cap, healthy run actions, one restart per failure streak,
+  and cooldown after a failed restart.
+
+### Safety
+- Sentinel never edits code, configuration, schema, papers, documents, users
+  or notes; never deletes real research data or old backups; never calls an AI
+  provider; never transmits manuscripts, emails, names or tokens; and never
+  auto-deploys or applies patches.
+- The Settings panel is read-only — it cannot trigger a check or a restart
+  from the browser.
+- Sentinel state is stored separately in `data/sentinel.db`.
+
+### Verified
+- Isolated-instance CLI run: first run **WARN** (created and verified a
+  backup, purged one expired cache row), second run **OK**; Settings card
+  rendered with incidents and zero console errors.
+- Full suite **92 passed**; `node --check research_hub/static/app.js` passes.
+- First live run on 8001: DB quick check OK, verified backup created, 5 expired
+  cache rows purged; second run **OK**. Live research data was not touched
+  beyond expired cache rows.
+- Layer 1 scheduling on the production VPS is not installed yet; Layers 2/3
+  remain disabled.
+
 ## v0.9.1 — 2026-11-21 — UI/UX audit + accessibility hardening
 
 ### Fixed

@@ -68,7 +68,8 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 74 tests |
+| Tests | `.\scripts\run_tests.ps1` | 92 tests |
+| Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
 
 Dashboard shows: module cards with run buttons, task history (with task names and
 success/error status), module events, and 7-day metric rollups.
@@ -83,7 +84,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.1)
+## 6. What works in this build (v0.9.2)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -107,6 +108,14 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   focus return), keyboard table rows, skip link, `aria-current`/`aria-busy`,
   labelled searches, wrapping metadata and honest data-egress wording in
   Settings. Lighthouse 1.00 accessibility, best practices and SEO.
+- **Sentinel watchdog (v0.9.2)**: a free, stdlib-only local watchdog outside the
+  web process. `GET /healthz` checks service + SQLite + disk; stale/missing
+  backups are created and verified; only **expired** sessions and cache rows are
+  purged; logs rotate past a size cap. Restart is optional, operator-supplied,
+  shell-free, and capped at 3 failures / 30-minute cooldown / 2 per day.
+  Settings → **System health** is read-only (last run, disk, backup age,
+  incidents). No AI calls, no manuscript or user-data transmission. See
+  `SENTINEL.md`.
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
   sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version
@@ -154,7 +163,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 82 passing tests with per-test temp databases (no live-DB pollution).
+- 92 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 
@@ -192,6 +201,7 @@ HAXNO_AI_Command_Center/
   outputs/     generated drafts and reports    (git-ignored)
   logs/        application logs                (git-ignored)
   docs/        master blueprint + machine-reality notes
+  SENTINEL.md  watchdog safety contract, commands, scheduling
 ```
 
 ## 10. Next milestones

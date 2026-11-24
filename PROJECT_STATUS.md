@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.1 · 2026-11-21
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.2 · 2026-11-24
 
 ## Phase tracker
 
@@ -14,6 +14,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 4b | Literature & Integrity: extraction, source-linked discovery, comparison matrix, local similarity/originality, authorship/AI-use declaration | ✅ Done (2026-11-19, ahead of Nov 23–28) |
 | 4c | Research Home: latest papers feed + private local researcher follows | ✅ Done (v0.9.0, 2026-11-20) |
 | 4d | Full UI/UX audit at 360/768/1024/1440 px + accessibility hardening | ✅ Done (v0.9.1, 2026-11-21) |
+| 4e | Sentinel Layer 1: deterministic local watchdog, health probe, verified backups, bounded restart | ✅ Done (v0.9.2, 2026-11-24) |
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Next (Nov 29–30) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
@@ -52,6 +53,15 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   `aria-current`, `aria-busy`, dialog focus trap + scroll lock + focus return,
   keyboard-operable table rows, labelled search inputs, disabled states,
   wrapping long metadata, and Lighthouse 1.00 accessibility/best-practices/SEO.
+- **Sentinel Layer 1 (v0.9.2)** — a free, local, deterministic watchdog runs
+  outside the web process: `GET /healthz` probe, SQLite `quick_check`, disk
+  space, verified `sqlite3` backups with freshness checks, expired
+  session/cache cleanup and log rotation. A restart command is optional,
+  operator-supplied, never shell-interpreted, and bounded by 3 consecutive
+  failures, a 30-minute cooldown and 2 restarts/day. Settings → System health
+  is **read-only** and shows the last run, disk, backup age and recent
+  incidents. Run state lives in `data/sentinel.db`; no AI calls and no
+  manuscript/user-data transmission. Layers 2/3 are designed but not enabled.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -208,6 +218,22 @@ egress truthfully. Added skip navigation, `aria-current`/`aria-busy`, accessible
 dialogs with focus trap and return, keyboard-operable table rows, labelled
 search fields, disabled states and long-text wrapping. Lighthouse 1.00 on
 accessibility, best practices and SEO; zero console errors; 82 tests passing.
+
+**Phase 4e — Sentinel Layer 1 watchdog: ✅ Done (v0.9.2, 2026-11-24).**
+Added a stdlib-only operations watchdog that runs outside the web process:
+health probe against `/healthz`, read-only SQLite `quick_check`, disk-space
+warning, verified backup creation with a 48-hour freshness window, deletion of
+expired sessions and search-cache rows only, and log rotation. Restart is
+optional, requires an operator-supplied JSON command, is never run through a
+shell, and is bounded by a 3-failure threshold, 30-minute cooldown and 2/day
+cap. Added a read-only Settings → System health card and authenticated
+`/api/sentinel/status`. Documented in `SENTINEL.md` with systemd and Windows
+Task Scheduler examples. Verified on an isolated instance: first run WARN
+(created and verified a backup, purged one cache row), second run OK, zero
+console errors. 92 tests passing (10 new Sentinel tests). The first live run on
+8001 created a verified backup and purged 5 expired cache rows; the second run
+was OK. Scheduling on the real deployment waits for the VPS; Layers 2/3 remain
+disabled.
 
 **Next — Phase 5 (Nov 29–30): ORCID public profile import.** Look up a public
 ORCID record by iD through the public API with explicit consent, import works

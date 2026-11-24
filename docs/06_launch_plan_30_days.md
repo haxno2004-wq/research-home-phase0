@@ -55,6 +55,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 | **4b** Literature & Integrity | Nov 23–28 | 6 | Text extraction, source-linked discovery, saved survey library, comparison matrix, local similarity with matched passages, local originality check + authorship/AI-use declaration | Upload → extract → search → matrix → compare works; documents never leave the machine; tests + one live smoke. **✅ Done 2026-11-19 (v0.8.0, ahead of schedule)** |
 | **4c** Research Home + top navigation | Nov 20–22 | 2 | OpenAlex-only Research Home feed (Latest/Following), up to two real local signals, private follows capped at 20, source/date guardrails, caching + quota; top masthead with global scholarly search, settings, profile menu and honest notification/mail placeholders | Real provider data only; demo records never personalize; no fake badges/messages; tests + live smoke. **✅ Done 2026-11-20 (v0.9.0, ahead of schedule)** |
 | **4d** UI/UX audit + accessibility | Nov 21 | 1 | All routes at 360/768/1024/1440 px; header/rail responsiveness, avatar scoping, modal focus/scroll behaviour, keyboard rows, ARIA state, long-text wrapping, honest Settings data-egress wording | No page-level overflow at any tested width; Lighthouse 1.00 accessibility/best-practices/SEO; zero console errors; tests pass. **✅ Done 2026-11-21 (v0.9.1)** |
+| **4e** Sentinel Layer 1 watchdog | Nov 21 (tagged Nov 24) | 1 | Deterministic local watchdog outside the web process: `/healthz`, DB quick check, disk, verified backups, expired-only cleanup, log rotation, bounded restart; read-only Settings card | First run WARN then OK on isolated instance; 3-failure/30-min/2-per-day restart limits tested; no AI or manuscript transmission; tests pass. **✅ Done 2026-11-24 (v0.9.2)** |
 | **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored |
 | **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
 | **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
@@ -168,6 +169,24 @@ than quality.
 - **Lighthouse 1.00 accessibility, 1.00 best practices, 1.00 SEO**; zero console
   errors; 82 backend tests and `node --check` pass.
 
+### Phase 4e — Sentinel Layer 1 watchdog — ✅ Done (v0.9.2, 2026-11-24)
+- Deterministic, stdlib-only watchdog in `research_hub/sentinel.py`, run
+  outside the web process.
+- `/healthz` reports service/version/database/disk/uptime only, with
+  `Cache-Control: no-store`; no user data, paths or counts.
+- Checks: HTTP health, SQLite `quick_check`, disk free, backup freshness and
+  verification, expired sessions/cache, log size.
+- Automatic actions are limited to: verified backup creation, expired-only
+  purge, log rotation, and an **operator-supplied** restart command after 3
+  consecutive failures (30-minute cooldown, 2/day cap, no shell).
+- Run/incident history lives in `data/sentinel.db`; Settings → System health is
+  read-only. No AI calls and no manuscript/user-data transmission.
+- Isolated-instance verification: first run WARN (backup created, one cache row
+  purged), second run OK; Settings card rendered; 92 tests pass.
+- Deployment follow-up: enable the systemd timer on the VPS (see
+  `SENTINEL.md`). Layers 2 (nightly tests/restore drill) and 3 (optional
+  sanitized AI triage) remain disabled.
+
 ### Phase 5 — ORCID portfolio import
 - Look up a public ORCID record by iD via the ORCID public API; import works
   (title, year, venue, DOI) with explicit user consent.
@@ -206,6 +225,9 @@ than quality.
 - Linux VM, non-root service user, SSH keys only, firewall 22/80/443,
   Caddy/Let's Encrypt TLS, systemd restart policy, `.env` outside git.
 - Nightly DB backup + offsite copy; **restore drill documented and executed**.
+- Enable the Sentinel systemd timer (5-minute checks, verified backups,
+  expired-only cleanup, optional bounded restart) and confirm three consecutive
+  healthy days.
 - Health endpoint, log rotation, uptime check, error alert (free tier).
 - Privacy policy + terms drafts (user/legal review — not AI legal advice);
   DPDP Act (India) and GDPR considerations listed.

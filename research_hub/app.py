@@ -11,25 +11,27 @@ via the API or explicitly labelled demo data — never simulated results.
 """
 import base64
 import binascii
+import time
 from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from research_hub import (auth, db, documents, extract, homefeed, integrity,
-                          journals, literature, similarity, storage, textstore,
-                          writing)
+                          journals, literature, sentinel, similarity, storage,
+                          textstore, writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.1")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.2")
 db.init_db()
+APP_STARTED_AT = time.time()
 
 
 def current_user(request: Request):
@@ -295,6 +297,19 @@ def auth_change_password(body: PasswordChangeIn, request: Request,
 
 # ---------- shell ----------
 
+@app.get("/healthz", include_in_schema=False)
+def healthz():
+    """Minimal unauthenticated health probe for the local watchdog.
+
+    Exposes no user data, file paths, tokens or counts.
+    """
+    payload = sentinel.health_payload(
+        version=app.version, db_path=db.DB_PATH, started_at=APP_STARTED_AT)
+    code = 200 if payload["status"] == "ok" else 503
+    return JSONResponse(payload, status_code=code, headers={
+        "Cache-Control": "no-store"})
+
+
 def _asset_version() -> str:
     """Cache-buster: newest mtime among the static assets, so any file edit
     automatically invalidates browser caches."""
@@ -328,6 +343,12 @@ def lifecycle():
 @api.get("/summary")
 def summary():
     return db.summary()
+
+
+@api.get("/sentinel/status")
+def sentinel_status():
+    """Read-only watchdog status. Never triggers a check or a restart."""
+    return sentinel.status_report()
 
 
 # ---------- papers ----------

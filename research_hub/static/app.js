@@ -2443,6 +2443,10 @@ async function renderSettings() {
       details and uploaded files are never sent to those providers. No
       third-party analytics or advertising scripts are loaded. See
       <b>SECURITY_AND_COMPLIANCE.md</b> for the full posture.</p>
+    </div>
+    <div class="card" id="sentinelCard">
+      <h3>System health</h3>
+      <p class="muted small">Loading local watchdog status…</p>
     </div>`;
   $("#profileForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2492,6 +2496,62 @@ async function renderSettings() {
       toast(`Cleared ${r.cleared} demo papers`); render(); }
     catch (e) { toast(e.message, "err"); }
   });
+  loadSentinelStatus();
+}
+
+async function loadSentinelStatus() {
+  const host = $("#sentinelCard");
+  if (!host) return;
+  let s;
+  try {
+    s = await api("/api/sentinel/status");
+  } catch (e) {
+    host.innerHTML = `<h3>System health</h3>
+      <p class="muted small">Watchdog status is unavailable: ${esc(e.message)}</p>`;
+    return;
+  }
+  const run = s.last_run;
+  const badgeCls = run ? (run.status === "ok" ? "s-ok"
+    : run.status === "warn" ? "s-rev" : "s-bad") : "";
+  const runBadge = run
+    ? `<span class="badge ${badgeCls}">${esc(String(run.status).toUpperCase())}</span>`
+    : `<span class="badge">NOT RUN YET</span>`;
+  const incidents = (s.incidents || []).slice(0, 5);
+  const diskText = s.disk && s.disk.free_mb != null
+    ? `${s.disk.free_mb.toLocaleString()} MB` : "Unavailable";
+  const backupText = s.backup && s.backup.exists
+    ? `${esc(String(s.backup.age_hours))} h old` : "None found";
+  host.innerHTML = `
+    <h3>System health <span class="badge">SENTINEL LAYER 1</span></h3>
+    <p class="muted small">A local deterministic watchdog checks the service,
+    database, disk space, backups, expired cache/sessions and logs. It can restart
+    the service only with an operator-supplied command. It never edits code or
+    research data and never sends anything to an AI provider.</p>
+    <div class="stat-row">
+      <div class="stat"><span>Last run</span><b>${runBadge}</b>
+        <small>${run ? esc(fmtDateTime(run.finished_at || run.started_at))
+          : "Run the command below"}</small></div>
+      <div class="stat"><span>Disk free</span><b>${esc(diskText)}</b>
+        <small>${s.disk && s.disk.ok ? "Above threshold"
+          : "Below threshold or unavailable"}</small></div>
+      <div class="stat"><span>Latest backup</span><b>${backupText}</b>
+        <small>${s.backup && s.backup.ok ? "Within freshness window"
+          : "Stale or missing"}</small></div>
+    </div>
+    ${run && run.summary ? `<p class="muted small">${esc(run.summary)}</p>` : ""}
+    ${incidents.length ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>When</th><th>Level</th><th>Check</th><th>Message</th>
+        <th>Action</th></tr></thead>
+      <tbody>${incidents.map(i => `<tr>
+        <td class="muted small">${esc(fmtDateTime(i.created_at))}</td>
+        <td>${esc(i.level)}</td><td>${esc(i.check_name)}</td>
+        <td>${esc(i.message)}</td>
+        <td class="muted small">${esc(i.action || "—")}</td></tr>`).join("")}
+      </tbody></table></div>`
+      : `<p class="empty">No incidents logged.</p>`}
+    <p class="muted small">Run <code>${esc(s.command)}</code> from the project
+    directory, or schedule it every 5 minutes. This page is read-only and never
+    triggers a restart.</p>`;
 }
 
 /* ---------- journal finder (Phase 3 part 2) ---------- */

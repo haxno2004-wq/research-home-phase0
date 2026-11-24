@@ -62,6 +62,18 @@ Honest current state — do not claim production compliance until Phase 9 review
   not scraped. Feed records are provider metadata with source + retrieval date;
   impossible dates, retractions, datasets and non-articles are dropped rather
   than displayed as "latest".
+- **Sentinel watchdog (Phase 4e, v0.9.2)**: runs outside the web process and is
+  deterministic. `GET /healthz` is unauthenticated but exposes only service
+  status, version, database check, free disk space, uptime and time — no user
+  data, file paths, tokens, counts or messages; it is sent with
+  `Cache-Control: no-store`. The watchdog makes no outbound request except to
+  the operator-configured health URL (localhost by default), makes no AI calls,
+  and writes only check names, levels, counts and health details to a separate
+  `data/sentinel.db`. It never copies papers, documents, notes, profiles or
+  emails into that log. Backups are verified SQLite copies; old backups are not
+  deleted automatically. Bounded restart requires an operator-supplied JSON
+  command, is never run through a shell, and aborts if the threshold, cooldown
+  or daily cap is not met. The Settings card is read-only.
 
 ## Research-integrity policy (product rule)
 
@@ -91,7 +103,7 @@ Honest current state — do not claim production compliance until Phase 9 review
 | Single admin user, no roles | Phase 7: multi-user + RBAC + org isolation (row-level user_id already enforced for documents) |
 | No malware scanning of uploads | Hook a scanner (e.g. Windows Defender CLI) in Phase 9; sniffing + whitelist today |
 | No audit log beyond paper_events + auth actions | Extend event coverage to admin/org actions in Phase 7 |
-| No backups automation | `scripts/backup.ps1` planned Phase 9; manual copy today (stop app first) |
+| No scheduled backup execution yet | Sentinel can create and verify backups (Phase 4e). Enable its systemd timer (VPS) or Task Scheduler task (local) — see `SENTINEL.md`; no scheduler is installed by default |
 
 ## Privacy commitments (design constraints, enforced in later phases)
 
