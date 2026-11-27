@@ -74,6 +74,20 @@ Honest current state — do not claim production compliance until Phase 9 review
   deleted automatically. Bounded restart requires an operator-supplied JSON
   command, is never run through a shell, and aborts if the threshold, cooldown
   or daily cap is not met. The Settings card is read-only.
+- **ORCID public-record import (Phase 5, v0.9.3)**: user-triggered and
+  **consent-gated**. After the user confirms the dialog, only the normalized
+  ORCID iD is transmitted over HTTPS to `pub.orcid.org/v3.0/{iD}/works`; no
+  password, OAuth token, private record data, manuscript, library record or
+  document is sent. The iD is checksum-validated, but ORCID **ownership/login**
+  is not verified in the beta. Imported public work summaries store title, year,
+  venue, DOI and work type with source `orcid` + retrieval time; authors omitted
+  by ORCID remain blank and are never inferred. Failures are recorded honestly
+  and shown as "ORCID unavailable", never replaced with placeholder
+  publications. ORCID rows are provenance only and do not count toward
+  Crossref/OpenAlex verification. ORCID's Public API licence is
+  **non-commercial** and prohibits continuous polling, so the integration is
+  beta-only, makes one request per explicit consent, and must be reviewed,
+  licensed or removed before any revenue-generating launch.
 
 ## Research-integrity policy (product rule)
 
@@ -104,6 +118,7 @@ Honest current state — do not claim production compliance until Phase 9 review
 | No malware scanning of uploads | Hook a scanner (e.g. Windows Defender CLI) in Phase 9; sniffing + whitelist today |
 | No audit log beyond paper_events + auth actions | Extend event coverage to admin/org actions in Phase 7 |
 | No scheduled backup execution yet | Sentinel can create and verify backups (Phase 4e). Enable its systemd timer (VPS) or Task Scheduler task (local) — see `SENTINEL.md`; no scheduler is installed by default |
+| ORCID Public API licence is **non-commercial** and prohibits continuous polling | Beta-only, user-triggered integration. Review ORCID terms, obtain permission/licence, or remove the integration before any revenue-generating launch (Phase 9 commercial review) |
 
 ## Privacy commitments (design constraints, enforced in later phases)
 

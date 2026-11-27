@@ -29,6 +29,9 @@ research_hub/
                 saved library and comparison matrices (Phase 4b)
   homefeed.py   Research Home: OpenAlex recent-works feed, 6 h cache + refresh
                 cooldown, validation/dedupe, private local follows (Phase 4c)
+  orcid.py      ORCID public-record import: iD normalization + ISO 7064 checksum,
+                consent-gated one-read fetch, honest parsing, stable-key dedupe
+                and demo-safe linking (Phase 5; no OAuth tokens)
   similarity.py local shingle Jaccard + token cosine + passage matches (4b)
   writing.py    deterministic writing-quality indicators (4b)
   integrity.py  append-only authorship / AI-use declarations (4b)
@@ -43,13 +46,14 @@ research_hub/
                 top-nav/search/profile/mail/notification bindings,
                 merged Papers & Submissions workspace, Literature & Integrity
                 tabs (Discover/Library/Compare/Originality/Drafts), forms,
-                kanban, timeline, portfolio, verification, journal finder, toasts
+                kanban, timeline, portfolio, ORCID import consent dialog,
+                verification, journal finder, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
                        document_versions, paper_sources, paper_references,
                        journal_recommendations, document_texts, literature_items,
                        search_cache, api_usage, comparison_matrices,
                        comparison_rows, similarity_runs, authorship_declarations,
-                       followed_authors
+                       followed_authors, orcid_imports, orcid_work_map
 data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
@@ -65,9 +69,10 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
   version, size, sha256, is_demo flag.
 - `document_versions` — immutable per-version records (storage file, size, sha256,
   note, recorded by/at).
-- `paper_sources` — one row per provider result (crossref/openalex/doaj): payload,
-  DOI/ISSN queried, retrieval date; a re-verify replaces the previous row for that
-  source (Phase 3).
+- `paper_sources` — one row per provider result (crossref/openalex/doaj, plus
+  `orcid` provenance after Phase 5): payload, DOI/ISSN queried, retrieval date;
+  a re-verify replaces the previous row for that source (Phase 3). Only
+  `crossref`/`openalex` rows count as independent verification.
 - `paper_references` — indexed reference list per paper (position, title, authors,
   year, doi, venue, OpenAlex id, source + retrieval date; Phase 3).
 - `journal_recommendations` — one stored recommendation run per paper (terms,
@@ -95,6 +100,11 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
   display name/ORCID/institution, unique `(user_id, openalex_id)`, max 20
   enforced in the feed layer; no public profile or follower-count tables
   (Phase 4c).
+- `orcid_imports` — append-only attempt history per user: ORCID iD, timestamp,
+  created/linked/skipped/total counts, status and honest message (Phase 5).
+- `orcid_work_map` — stable `(user_id, orcid, work_key)` → paper mapping for
+  safe re-imports; cascades with the paper; demo papers are never mapped
+  (Phase 5).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
@@ -125,6 +135,12 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
    or non-article provider records are dropped and counted. The UI labels
    "latest" as provider-indexed, not exhaustive or real-time. Google Scholar
    and ResearchGate are never scraped.
+9. **ORCID import is consent-gated and provenance-only (Phase 5)**: only the
+   checksum-validated iD is transmitted, one read per explicit consent, and no
+   OAuth token/password is stored. Imported authors are never inferred; ORCID
+   rows do not count as Crossref/OpenAlex verification. ORCID's public API
+   licence is non-commercial with no continuous polling, so the integration is
+   beta-only until reviewed/licensed for any revenue-generating launch.
 
 ## Future-proofing (already in place)
 - Multi-tenant: `is_demo` pattern shows row-level flags; Phase 7 adds tenant/user

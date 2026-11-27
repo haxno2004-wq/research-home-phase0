@@ -68,7 +68,7 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 92 tests |
+| Tests | `.\scripts\run_tests.ps1` | 111 tests |
 | Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
 
 Dashboard shows: module cards with run buttons, task history (with task names and
@@ -84,7 +84,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.2)
+## 6. What works in this build (v0.9.3)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -116,6 +116,17 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   Settings → **System health** is read-only (last run, disk, backup age,
   incidents). No AI calls, no manuscript or user-data transmission. See
   `SENTINEL.md`.
+- **ORCID public-record import (v0.9.3)**: enter a public ORCID iD (checksum
+  validated) and, after explicit consent, import the works listed on that
+  public record through the read-only ORCID API v3.0. Only the iD is sent; no
+  OAuth token or password is stored. Each work keeps title, year, venue and DOI
+  with source + retrieval time; authors omitted by ORCID stay blank and are
+  never inferred. Re-imports link by stable work key, DOI or exact title+year;
+  ambiguous matches and duplicates are skipped, demo papers are never matched,
+  and ORCID rows never count as Crossref/OpenAlex verification. ORCID's public
+  API licence is **non-commercial** and prohibits continuous polling, so this
+  is a beta-only integration to review, license or remove before any
+  revenue-generating launch. ORCID **login** remains post-beta.
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
   sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version
@@ -163,7 +174,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 92 passing tests with per-test temp databases (no live-DB pollution).
+- 111 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 

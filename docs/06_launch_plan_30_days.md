@@ -1,8 +1,9 @@
 # Research Hub — 30-Day Public Beta Plan
 
-**Version:** 1.2 · **Written:** 2026-11-19 · **Status:** approved — invite-only
-beta on a free-tier VPS, focused UI refresh, ORCID import now / login post-beta
-(decisions recorded in §7)
+**Version:** 1.3 · **Written:** 2026-11-19 · **Updated:** 2026-11-27 ·
+**Status:** approved — invite-only
+beta on a free-tier VPS, focused UI refresh, ORCID public import shipped /
+login post-beta (decisions recorded in §7)
 
 **Target:** invite-only public beta on **2026-12-15** (27 days), with a
 hard buffer to **2026-12-18**. Open self-signup is a post-beta milestone, not
@@ -56,7 +57,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 | **4c** Research Home + top navigation | Nov 20–22 | 2 | OpenAlex-only Research Home feed (Latest/Following), up to two real local signals, private follows capped at 20, source/date guardrails, caching + quota; top masthead with global scholarly search, settings, profile menu and honest notification/mail placeholders | Real provider data only; demo records never personalize; no fake badges/messages; tests + live smoke. **✅ Done 2026-11-20 (v0.9.0, ahead of schedule)** |
 | **4d** UI/UX audit + accessibility | Nov 21 | 1 | All routes at 360/768/1024/1440 px; header/rail responsiveness, avatar scoping, modal focus/scroll behaviour, keyboard rows, ARIA state, long-text wrapping, honest Settings data-egress wording | No page-level overflow at any tested width; Lighthouse 1.00 accessibility/best-practices/SEO; zero console errors; tests pass. **✅ Done 2026-11-21 (v0.9.1)** |
 | **4e** Sentinel Layer 1 watchdog | Nov 21 (tagged Nov 24) | 1 | Deterministic local watchdog outside the web process: `/healthz`, DB quick check, disk, verified backups, expired-only cleanup, log rotation, bounded restart; read-only Settings card | First run WARN then OK on isolated instance; 3-failure/30-min/2-per-day restart limits tested; no AI or manuscript transmission; tests pass. **✅ Done 2026-11-24 (v0.9.2)** |
-| **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored |
+| **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored. **✅ Done 2026-11-27 (v0.9.3, ahead of schedule)** |
 | **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
 | **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
 | **9a** Deployment + hardening | Dec 8–10 | 3 | Free-tier Linux VPS, TLS, systemd, secrets, backups + restore drill, logging/monitoring, security headers, privacy/ToS drafts, staging smoke | Restore from backup verified; 0 critical/high security findings; staging stable |
@@ -187,7 +188,7 @@ than quality.
   `SENTINEL.md`). Layers 2 (nightly tests/restore drill) and 3 (optional
   sanitized AI triage) remain disabled.
 
-### Phase 5 — ORCID portfolio import
+### Phase 5 — ORCID portfolio import — ✅ Done (v0.9.3, 2026-11-27)
 - Look up a public ORCID record by iD via the ORCID public API; import works
   (title, year, venue, DOI) with explicit user consent.
 - Store ORCID iD + source + retrieval date; display "imported from ORCID".
@@ -195,6 +196,21 @@ than quality.
   "unavailable" — never placeholder publications.
 - Tests: mocked ORCID response, dedupe with existing papers, consent required,
   honest failure path.
+- **Shipped notes:** `research_hub/orcid.py` normalizes bare iDs, URLs and
+  `ORCID:` prefixes, then enforces the ISO 7064 11,2 checksum before any call.
+  `POST /api/orcid/import` refuses without `consent: true`, makes one read of
+  `pub.orcid.org/v3.0/{iD}/works`, and sends only the iD. Imported works store
+  source `orcid` + retrieval time; missing authors stay blank and are never
+  inferred. Re-imports link by stable ORCID work key (put-code, else DOI, else
+  normalized title+year), then DOI, then exact normalized title+year; ambiguous
+  matches and duplicate/untitled summaries are skipped, and demo papers are never
+  matched. ORCID rows do not count toward `verified_paper_count()`. 19 new
+  tests / **111 total passing**; isolated 8002 smoke imported 6 real public
+  works, skipped 1 duplicate/untitled summary, kept verified counts at 0, and
+  produced 0 new / 6 linked on re-import without duplicates. **Licence gate:**
+  ORCID's Public API terms are **non-commercial** and prohibit continuous
+  polling, so this is a user-triggered beta-only integration — review/licence or
+  remove it before any revenue-generating launch.
 
 ### Phase 6 — Submission workspace (inside Papers & Submissions)
 - Checklist items derive from stored journal facts (APC, license, review time,
@@ -231,6 +247,10 @@ than quality.
 - Health endpoint, log rotation, uptime check, error alert (free tier).
 - Privacy policy + terms drafts (user/legal review — not AI legal advice);
   DPDP Act (India) and GDPR considerations listed.
+- Before any revenue-generating launch, review the ORCID Public API licence
+  (currently non-commercial) and either obtain permission/licence or remove
+  that integration. The free invite-only beta keeps it user-triggered with no
+  polling.
 - Staging identical to production; smoke test from a clean browser.
 
 ### Beta gate
@@ -376,6 +396,9 @@ testers. Never auto-register it — you create it.
    Literature+Similarity+Originality in the navigation.
 6. **ORCID — APPROVED: public profile import now; OAuth login post-beta.**
    Import works by ORCID iD with user consent; no OAuth tokens stored.
+   **Licence note:** ORCID's public API terms grant a non-commercial licence
+   and prohibit continuous polling; the integration is beta-only and must be
+   reviewed/licensed or removed before any revenue-generating launch.
 7. **Originality checker — APPROVED: uploaded-library-only.** No web-scale
    plagiarism corpus (paid/licensed) and no claim of global plagiarism detection.
 8. **"Human written" — REJECTED as a humanizer/detector-evasion feature.**
@@ -395,6 +418,10 @@ testers. Never auto-register it — you create it.
 | **Nov 30** | Buy/choose the domain and confirm DNS access. | TLS + invite links need the final hostname. |
 | **Dec 3** | Keep the VPS reachable for setup; add the deploy SSH public key I generate (never send me your password). | Phase 9a deploys over SSH keys only. |
 | **Before >5 active testers** | Create a free `OPENALEX_API_KEY` and add it to the server `.env`. | Raises the daily API budget ~10×; I never register keys for you. |
+
+**Status 2026-11-27:** the Nov 23 VPS action is overdue; the domain, SSH key and
+OpenAlex key are still pending. Phase 5 shipped locally without them. Phase 9a
+cannot start until a host and domain exist; nothing is exposed publicly today.
 
 **Important:** no database server is purchased or installed. SQLite + WAL +
 nightly backups on the single VPS is the approved beta architecture.

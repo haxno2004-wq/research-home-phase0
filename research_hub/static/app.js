@@ -965,15 +965,85 @@ function initialsOf(name) {
     .slice(0, 2).toUpperCase() || "?";
 }
 
+function orcidBadge(paper) {
+  return (paper.source_names || []).includes("orcid")
+    ? `<span class="badge s-orcid" title="Imported from the researcher's public ORCID record - not Crossref/OpenAlex verification">ORCID</span>`
+    : "";
+}
+
+function orcidImportSummary(imp) {
+  if (!imp) return "No ORCID import has been run on this installation yet.";
+  const when = esc(fmtDateTime(imp.imported_at));
+  if (imp.status !== "ok") {
+    return `Last attempt ${when} failed: ${esc(imp.message || "provider unavailable")}. No publications were added.`;
+  }
+  const parts = [`${imp.created} new`, `${imp.linked} linked or refreshed`];
+  if (imp.skipped) parts.push(`${imp.skipped} skipped`);
+  return `Last import ${when} — ${parts.join(", ")}${imp.total
+    ? ` · ${imp.total} public work(s) in the response` : ""}.`;
+}
+
+function openOrcidImport(imp) {
+  openModal(`
+    <div class="modal-head"><h3>Import works from ORCID</h3>
+      <span class="beta-pill">EXPLICIT CONSENT</span></div>
+    <p class="muted">This asks the public ORCID API for the works listed on your
+    ORCID record. Only the ORCID iD is sent; no password, OAuth token,
+    manuscript, note or uploaded file is transmitted.</p>
+    <div class="placeholder-note">
+      <p><b>What will be stored</b></p>
+      <p class="muted small">Title, year, venue, DOI and ORCID work type, with
+      source “ORCID” and the retrieval time. New works are added as published
+      papers. Existing non-demo papers are linked by the same ORCID work, DOI or
+      exact title + year; demo records are never matched.</p>
+      <p class="muted small">ORCID work summaries often omit author lists. The
+      author field will stay blank rather than invent names — you can edit it
+      later.</p>
+      <p class="muted small">ORCID's public API terms cover non-commercial use.
+      This invite-only beta is free; the integration will be re-reviewed before
+      any paid plan.</p>
+      <p class="muted small">${orcidImportSummary(imp)}</p>
+    </div>
+    <form id="orcidForm" class="form">
+      <label class="check-line"><input type="checkbox" id="orcidConsent">
+        I understand and want to import my public ORCID works</label>
+      <div class="form-actions">
+        <button class="btn" type="button" id="orcidCancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="orcidGo" disabled>Import works</button>
+      </div>
+    </form>`);
+  $("#orcidCancel").addEventListener("click", closeModal);
+  const box = $("#orcidConsent"), go = $("#orcidGo");
+  box.addEventListener("change", () => { go.disabled = !box.checked; });
+  $("#orcidForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!box.checked) return;
+    go.disabled = true;
+    go.textContent = "Fetching public ORCID works…";
+    try {
+      const r = await api("/api/orcid/import",
+        { method: "POST", body: { consent: true } });
+      closeModal();
+      toast(r.message || "ORCID import complete");
+      render();
+    } catch (err) {
+      toast(err.message, "err");
+      go.disabled = false;
+      go.textContent = "Import works";
+    }
+  });
+}
+
 async function renderPortfolio() {
   const p = await api("/api/portfolio");
   const u = p.user;
   const name = u.display_name || u.username;
   const orcid = (u.orcid || "").trim();
+  const imp = p.orcid_import;
   const cites = p.verified.citations_total;
   const paperRows = p.papers.map(pp => `
     <tr class="row-link" data-id="${pp.id}">
-      <td><b>${esc(pp.title)}</b>${demoBadge(pp)}
+      <td><b>${esc(pp.title)}</b>${demoBadge(pp)} ${orcidBadge(pp)}
         <div class="muted small">${esc(pp.authors || "")}</div></td>
       <td class="muted">${esc(pp.year ?? "—")}</td>
       <td>${pp.status ? badge(pp.status) : ""}</td>
@@ -1002,10 +1072,12 @@ async function renderPortfolio() {
             ${u.email ? ` · ${esc(u.email)}` : ""}</p>
           ${orcid ? `<p class="muted small" style="margin:4px 0 0">ORCID:
             <a href="https://orcid.org/${esc(orcid)}" target="_blank"
-              rel="noopener">${esc(orcid)}</a> · stored as entered; public profile
-            import arrives in Phase 5.</p>`
+              rel="noopener">${esc(orcid)}</a> · used only for the public
+            works import; no OAuth token is stored.
+            ${p.orcid_valid ? "" : `<br><span class="badge s-demo">invalid format or checksum</span>
+              Fix the iD in Settings before importing.`}</p>`
             : `<p class="muted small" style="margin:4px 0 0">No ORCID iD yet —
-               add it in Settings. Public profile import arrives in Phase 5.</p>`}
+               add it in Settings, then import your public works here.</p>`}
           ${u.bio ? `<p style="margin:8px 0 0">${esc(u.bio)}</p>` : ""}
         </div>
       </div>
@@ -1025,6 +1097,19 @@ async function renderPortfolio() {
         ${p.verified.papers_with_doi} paper(s) · ${p.verified.papers_verified}
         verified against Crossref/OpenAlex · ${p.documents.count} document(s)
         (${fmtSize(p.documents.size_bytes)}) in your library</p>
+      <div class="orcid-strip">
+        <div>
+          <b>Public ORCID works</b>
+          <p class="muted small" style="margin:4px 0 0">${orcidImportSummary(imp)}</p>
+          <p class="muted small">Importing fetches only your public ORCID works
+          metadata. Author lists are often absent from ORCID summaries, so
+          authors stay blank unless you add them. No OAuth token is stored.</p>
+        </div>
+        <button class="btn no-print" id="orcidImportBtn"
+          ${p.orcid_valid ? "" : "disabled"}
+          title="${p.orcid_valid ? "Fetch public works for this ORCID iD"
+            : "Add a valid ORCID iD in Settings first"}">Import works from ORCID</button>
+      </div>
     </div>
     <div class="card"><h3>Publications</h3>
       ${p.papers.length ? `<div class="table-wrap"><table class="data">
@@ -1055,6 +1140,7 @@ async function renderPortfolio() {
     marked with their source and retrieval date; unverified numbers come from
     your own records.</p>`;
   $("#printPortfolio").addEventListener("click", () => window.print());
+  $("#orcidImportBtn")?.addEventListener("click", () => openOrcidImport(imp));
   $$("#view .row-link").forEach(tr => tr.addEventListener("click",
     () => { location.hash = "#/papers/" + tr.dataset.id; }));
   bindRowLinks("#view .row-link");
@@ -1135,7 +1221,9 @@ async function renderPaperDetail(id) {
     <div class="card">
       <div class="detail-head">
         <div><h2>${esc(p.title)}${demoBadge(p)}</h2>
-          <div class="meta-chips">${badge(p.status)}</div></div>
+          <div class="meta-chips">${badge(p.status)}
+            ${(p.sources || []).some(x => x.source === "orcid")
+              ? `<span class="badge s-orcid" title="Imported from a public ORCID record - not Crossref/OpenAlex verification">ORCID import</span>` : ""}</div></div>
         <div class="head-actions">
           <button class="btn" id="editBtn">Edit details</button>
           <button class="btn btn-primary" id="statusBtn">Update status</button>
@@ -1157,16 +1245,18 @@ async function renderPaperDetail(id) {
       ${p.abstract ? `<div class="notes"><span class="muted small">ABSTRACT</span><p>${esc(p.abstract)}</p></div>` : ""}
       ${p.notes ? `<div class="notes"><span class="muted small">NOTES</span><p>${esc(p.notes)}</p></div>` : ""}
     </div>
-    <div class="card"><h3>Verified record &amp; references</h3>
+    <div class="card"><h3>Record sources &amp; references</h3>
       <p class="muted small">Verification sends only this paper's DOI to
       Crossref and OpenAlex and stores the official record with its retrieval
-      date. Your uploaded documents never leave this machine.</p>
+      date. An ORCID import stores public ORCID metadata with its retrieval
+      date; ORCID summaries may omit authors, which stay blank. Your uploaded
+      documents never leave this machine.</p>
       <div class="row-set">
         ${p.doi ? `<button class="btn btn-primary" id="verifyBtn">Verify via Crossref + OpenAlex</button>`
           : `<span class="muted small">Add a DOI (Edit details) to enable verification.</span>`}
       </div>
       ${(p.sources || []).length ? p.sources.map(s => sourceBlock(s)).join("")
-        : `<p class="empty">Not verified yet — the official record and its indexed references will appear here.</p>`}
+        : `<p class="empty">No source record yet - verify a DOI or import your ORCID works from the Portfolio.</p>`}
       ${refs.length ? `<div class="notes"><span class="muted small">REFERENCES — AS INDEXED BY OPENALEX (retrieved ${esc(fmtDate(refs[0].retrieved_at))})</span>
         <div class="table-wrap"><table class="data">
           <thead><tr><th>#</th><th>Reference</th><th>Year</th><th>Venue</th><th>DOI</th></tr></thead>
@@ -1228,7 +1318,8 @@ async function renderPaperDetail(id) {
 }
 
 function sourceBlock(s) {
-  const names = { crossref: "Crossref", openalex: "OpenAlex", doaj: "DOAJ" };
+  const names = { crossref: "Crossref", openalex: "OpenAlex", doaj: "DOAJ",
+    orcid: "ORCID" };
   const d = s.data || {};
   const rows = [];
   const push = (label, v, link) => {
@@ -1252,12 +1343,26 @@ function sourceBlock(s) {
     push("DOAJ journal listing", d.in_doaj ? "Listed in DOAJ" : "Not found in DOAJ search");
     push("License", d.license);
     push("APC", d.apc ? "Article processing charge applies" : "");
+  } else if (s.source === "orcid") {
+    push("Title", d.title); push("Year", d.year); push("Venue", d.venue);
+    push("Work type", d.type); push("DOI", d.doi);
+    if (d.orcid) {
+      rows.push(`<div><span>ORCID record</span><b>
+        <a href="https://orcid.org/${esc(d.orcid)}" target="_blank"
+          rel="noopener">${esc(d.orcid)}</a></b></div>`);
+    }
   }
-  return `<div class="src-block">
-    <p class="src-label"><span class="badge s-ok">✓ Verified</span>
+  const isOrcid = s.source === "orcid";
+  return `<div class="src-block${isOrcid ? " src-orcid" : ""}">
+    <p class="src-label">${isOrcid
+      ? `<span class="badge s-orcid" title="Public ORCID metadata - not Crossref/OpenAlex verification">ORCID import</span>`
+      : `<span class="badge s-ok">✓ Verified</span>`}
       <b>${esc(names[s.source] || s.source)}</b>
       <span class="muted small">· retrieved ${esc(fmtDate(s.retrieved_at))}</span></p>
     <div class="meta-grid">${rows.join("")}</div>
+    ${isOrcid ? `<p class="muted small" style="margin:8px 0 0">ORCID work
+      summaries often omit the author list. Blank authors mean “not provided”,
+      never inferred.</p>` : ""}
   </div>`;
 }
 
@@ -2379,8 +2484,9 @@ async function renderSettings() {
     <div class="two-col">
       <div class="card"><h3>Researcher profile</h3>
         <p class="muted small">Signed in as <b>${esc(me.username)}</b>. Shown on your
-        activity history. ORCID profile import arrives in Phase 5 — until then
-        the value is stored exactly as entered.</p>
+        activity history. Your ORCID iD is stored exactly as entered and is used
+        only when you explicitly import your public works from the Portfolio page.
+        No ORCID password or OAuth token is stored.</p>
         <form id="profileForm" class="form">
           <label>Display name<input name="display_name" value="${esc(me.display_name || "")}"></label>
           <label>Email<input name="email" value="${esc(me.email || "")}"></label>

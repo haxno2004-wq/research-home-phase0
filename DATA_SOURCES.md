@@ -1,11 +1,12 @@
 # DATA_SOURCES — Academic Data Source Registry
 
-**Status (2026-11-19): Crossref, OpenAlex and DOAJ are ACTIVE via
-`research_hub/sources/`.** Every lookup sends only a DOI, ISSN or a user-typed
-search phrase — never an uploaded manuscript or document text. Results are
-cached in the local database with the source name and retrieval date.
-Semantic Scholar / ORCID / ROR remain **planned and unintegrated** — their
-terms must be re-verified before first use.
+**Status (2026-11-27): Crossref, OpenAlex and DOAJ are ACTIVE via
+`research_hub/sources/`; ORCID public-record import is ACTIVE in the free
+invite-only beta via `research_hub/orcid.py`.** Every lookup sends only a DOI,
+ISSN, ORCID iD or a user-typed search phrase — never an uploaded manuscript or
+document text. Results are stored in the local database with the source name
+and retrieval date. Semantic Scholar / ROR remain **planned and unintegrated** —
+their terms must be re-verified before first use.
 
 ## Registry
 
@@ -15,15 +16,16 @@ terms must be re-verified before first use.
 | OpenAlex | openalex.org | help.openalex.org/api | none (keyless); optional free key via `OPENALEX_API_KEY` env | **CC0**; 2026 pricing: usage-based freemium — singleton DOI lookups free, list/filter calls cost (~$0.001 per sources search, measured live 2026-11-17) | Yes (budget applies) | Requested: cite OpenAlex; snapshot option | Verified 2026-11-16: keyless 10 req/s; keyless budget ~$0.10/day shared per IP, free key ×10 | REST, JSON | **ACTIVE** (`sources/openalex.py`: work lookup, referenced works, source search, **works search + CC0 abstract reconstruction**) |
 | DOAJ | doaj.org | doaj.org/api | none | Journal-level metadata under **CC0 waiver**; DOAJ name/look-and-feel must not be reproduced — factual metadata + link only | Yes | Not required (we still label source + date) | Verified 2026-11-16: no key for search; keep well below limits | REST, JSON (API v4) | **ACTIVE** (`sources/doaj.py`: journal-by-ISSN check, **journal search**) |
 | Semantic Scholar | semanticscholar.org | api.semanticscholar.org/api-docs/ | free key for higher tiers | Metadata API; no bulk redistribution w/o agreement | Limited — review terms | Cite S2 + data release | 1 rps unauth / higher w/ key | REST, JSON | Planned — **to verify before use** |
-| ORCID | orcid.org | info.orcid.org/api | OAuth (member/public API) | Public records CC0; user privacy rules | Yes for public data | ORCID iD display | 12.5 rps (public) | REST, OAuth | Planned P3+ (user-consented) |
+| ORCID | orcid.org | info.orcid.org/api | Public API v3.0 is read-only; **no OAuth** in beta (login stays post-beta) | Public records; **non-commercial licence**, no continuous polling, no misleading use | **No — non-commercial only** | ORCID iD display + source + retrieval date | 12.5 rps (public); one request per explicit user consent | REST, JSON (`pub.orcid.org/v3.0/{iD}/works`) | **ACTIVE beta-only** (`orcid.py`: consent-gated public works import) |
 | ROR | ror.org | api.ror.org/ | none | CC-BY | Yes w/ attribution | REQUIRED: CC-BY attribution | modest, self-host dump available | REST, JSON | Planned P3 |
 
 Terms were re-checked via the providers' official pages on **2026-11-16**
 (Crossref "Access and authentication"; OpenAlex "Authentication" + "Pricing"
-(2026-11-03 revision); DOAJ "Terms and conditions"). Live response shapes were
-verified on **2026-11-17** (DOAJ journal search, OpenAlex sources search).
-Re-verify before any scaled, commercial or redistributed use — especially
-OpenAlex pricing.
+(2026-11-03 revision); DOAJ "Terms and conditions"). ORCID's Public API terms
+were re-checked on **2026-11-27**. Live response shapes were verified on
+**2026-11-17** (DOAJ journal search, OpenAlex sources search) and
+**2026-11-27** (ORCID public works). Re-verify before any scaled, commercial or
+redistributed use — especially OpenAlex pricing and the ORCID licence.
 
 **Search semantics (measured live 2026-11-17):** both DOAJ and OpenAlex use
 **AND** semantics — multi-term queries return only records matching every
@@ -74,6 +76,25 @@ both prohibit crawling. Follows are private local rows (max 20) with no public
 profiles, follower counts, likes, comments or posting in the beta; ORCID and
 institution on an author chip are OpenAlex metadata, not independently
 verified.
+
+**ORCID public-record import policy (Phase 5, v0.9.3):** the user enters an
+ORCID iD, which is normalized and checksum-validated (ISO 7064 11,2) before any
+network call. The import runs only after explicit consent, makes **one** read
+of `https://pub.orcid.org/v3.0/{iD}/works`, and sends **only the iD** — no
+password, OAuth token, manuscript, library record or document. Public work
+summaries are stored as papers with source `orcid` and the retrieval time;
+ORCID often omits authors, so those fields remain blank and are never inferred.
+Re-imports deduplicate by stable ORCID work key (put-code, else DOI, else
+normalized title+year), then DOI, then exact normalized title+year; ambiguous
+matches and duplicate/untitled summaries are skipped, and demo papers are never
+matched. ORCID rows are provenance, not Crossref/OpenAlex verification and do
+not count toward `verified_paper_count()`. **Licence gate:** ORCID's Public API
+terms grant a limited royalty-free **non-commercial** licence and prohibit
+continuous polling/automated bulk harvest. This integration is therefore
+user-triggered and **beta-only**; it must be reviewed against current terms and
+either licensed/permitted or removed before any revenue-generating launch.
+ORCID **login/OAuth** remains post-beta and would require a separate
+application registration.
 
 ## Standing rules for every adapter (non-negotiable)
 

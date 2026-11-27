@@ -21,15 +21,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from research_hub import (auth, db, documents, extract, homefeed, integrity,
-                          journals, literature, sentinel, similarity, storage,
-                          textstore, writing)
+                          journals, literature, orcid, sentinel, similarity,
+                          storage, textstore, writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.2")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.3")
 db.init_db()
 APP_STARTED_AT = time.time()
 
@@ -180,6 +180,11 @@ class FollowIn(BaseModel):
     display_name: str
     orcid: str = ""
     institution: str = ""
+
+
+class OrcidImportIn(BaseModel):
+    consent: bool = False
+    orcid: str = ""
 
 
 class StatusIn(BaseModel):
@@ -879,8 +884,12 @@ def create_declaration(paper_id: str, body: DeclarationIn,
 def portfolio(user=Depends(current_user)):
     """Aggregates the signed-in researcher's real records for a
     presentation-ready portfolio. Externally verified numbers are labelled;
-    when nothing is verified, citations are reported as unavailable — never 0."""
+    when nothing is verified, citations are reported as unavailable - never 0."""
     papers = db.list_papers()
+    recent = papers[:25]
+    source_map = db.source_names_for([p["id"] for p in recent])
+    for paper in recent:
+        paper["source_names"] = source_map.get(paper["id"], [])
     s = db.summary()
     citations = db.verified_citation_sum()
     return {
@@ -894,11 +903,32 @@ def portfolio(user=Depends(current_user)):
                      sum(1 for p in papers if (p["doi"] or "").strip()),
                      "papers_verified": db.verified_paper_count(),
                      "citations_total": citations},
-        "papers": papers[:25],
+        "orcid_valid": bool(orcid.normalize_orcid(user.get("orcid") or "")),
+        "orcid_import": db.latest_orcid_import(user["id"]),
+        "papers": recent,
         "activity": s["recent_activity"],
         "deadlines": s["upcoming_deadlines"],
         "documents": documents.stats_for_user(user["id"]),
     }
+
+
+@api.post("/orcid/import")
+def orcid_import(body: OrcidImportIn, user=Depends(current_user)):
+    """Import the user's public ORCID works after explicit consent.
+
+    Only the ORCID iD is transmitted. Imported metadata keeps its source and
+    retrieval date; missing authors stay blank. Provider failures are reported
+    as unavailable, never replaced with placeholder publications."""
+    if not body.consent:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit consent is required before importing public ORCID works")
+    try:
+        return orcid.import_works(user, body.orcid.strip())
+    except orcid.InvalidOrcid as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except source_base.SourceError as exc:
+        raise HTTPException(status_code=502, detail=f"ORCID unavailable - {exc}")
 
 
 # ---------- demonstration data (always labelled, never mixed silently) ----------

@@ -283,6 +283,31 @@ CREATE TABLE IF NOT EXISTS followed_authors (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_follow_user_author
     ON followed_authors(user_id, openalex_id);
 CREATE INDEX IF NOT EXISTS idx_follow_user ON followed_authors(user_id);
+
+-- ---- Phase 5: ORCID public-record import (no OAuth tokens) ----------------
+CREATE TABLE IF NOT EXISTS orcid_imports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    orcid TEXT NOT NULL,
+    imported_at TEXT NOT NULL,
+    created_count INTEGER NOT NULL DEFAULT 0,
+    linked_count INTEGER NOT NULL DEFAULT 0,
+    skipped_count INTEGER NOT NULL DEFAULT 0,
+    total_count INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'ok',
+    message TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_orcid_import_user ON orcid_imports(user_id);
+CREATE TABLE IF NOT EXISTS orcid_work_map (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    orcid TEXT NOT NULL,
+    work_key TEXT NOT NULL,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, orcid, work_key)
+);
+CREATE INDEX IF NOT EXISTS idx_orcid_map_paper ON orcid_work_map(paper_id);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
@@ -565,6 +590,93 @@ def get_sources(paper_id: str) -> list:
     return rows
 
 
+def source_names_for(paper_ids) -> dict:
+    """Map each paper id to the distinct source names stored for it."""
+    ids = [p for p in (paper_ids or []) if p]
+    if not ids:
+        return {}
+    placeholders = ",".join("?" for _ in ids)
+    con = connect()
+    try:
+        rows = con.execute(
+            f"SELECT paper_id, source FROM paper_sources "
+            f"WHERE paper_id IN ({placeholders})", ids).fetchall()
+    finally:
+        con.close()
+    out = {}
+    for row in rows:
+        out.setdefault(row["paper_id"], set()).add(row["source"])
+    return {pid: sorted(names) for pid, names in out.items()}
+
+
+def record_orcid_import(user_id: str, orcid: str, created: int, linked: int,
+                        skipped: int, total: int, status="ok",
+                        message="") -> dict:
+    """Append one ORCID import attempt and return the stored row."""
+    con = connect()
+    try:
+        with con:
+            cur = con.execute(
+                "INSERT INTO orcid_imports(user_id,orcid,imported_at,"
+                "created_count,linked_count,skipped_count,total_count,status,"
+                "message) VALUES(?,?,?,?,?,?,?,?,?)",
+                (user_id, orcid, _now(), created, linked, skipped, total,
+                 status, message))
+            run_id = cur.lastrowid
+        row = con.execute(
+            "SELECT id, orcid, imported_at, created_count AS created, "
+            "linked_count AS linked, skipped_count AS skipped, "
+            "total_count AS total, status, message "
+            "FROM orcid_imports WHERE id = ?", (run_id,)).fetchone()
+        return dict(row)
+    finally:
+        con.close()
+
+
+def latest_orcid_import(user_id: str):
+    """The user's most recent import attempt, successful or failed."""
+    con = connect()
+    try:
+        row = con.execute(
+            "SELECT id, orcid, imported_at, created_count AS created, "
+            "linked_count AS linked, skipped_count AS skipped, "
+            "total_count AS total, status, message "
+            "FROM orcid_imports WHERE user_id = ? "
+            "ORDER BY id DESC LIMIT 1", (user_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        con.close()
+
+
+def orcid_work_paper(user_id: str, orcid: str, work_key: str) -> str:
+    """Return the paper already mapped to one ORCID work, or ""."""
+    con = connect()
+    try:
+        row = con.execute(
+            "SELECT paper_id FROM orcid_work_map "
+            "WHERE user_id = ? AND orcid = ? AND work_key = ?",
+            (user_id, orcid, work_key)).fetchone()
+        return row["paper_id"] if row else ""
+    finally:
+        con.close()
+
+
+def link_orcid_work(user_id: str, orcid: str, work_key: str, paper_id: str):
+    """Remember that one ORCID work maps to one paper (safe re-import)."""
+    con = connect()
+    try:
+        now = _now()
+        with con:
+            con.execute(
+                "INSERT INTO orcid_work_map(user_id,orcid,work_key,paper_id,"
+                "created_at,updated_at) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(user_id,orcid,work_key) DO UPDATE SET "
+                "paper_id = excluded.paper_id, updated_at = excluded.updated_at",
+                (user_id, orcid, work_key, paper_id, now, now))
+    finally:
+        con.close()
+
+
 def replace_references(paper_id: str, refs: list, source: str, retrieved_at: str):
     con = connect()
     try:
@@ -594,10 +706,16 @@ def get_references(paper_id: str) -> list:
 
 
 def verified_paper_count() -> int:
+    """Papers with an official Crossref or OpenAlex record.
+
+    ORCID-imported and DOAJ-only rows are provenance, not independent
+    bibliographic verification, so they must not inflate this number.
+    """
     con = connect()
     try:
         return con.execute(
-            "SELECT COUNT(DISTINCT paper_id) AS c FROM paper_sources").fetchone()["c"]
+            "SELECT COUNT(DISTINCT paper_id) AS c FROM paper_sources "
+            "WHERE source IN ('crossref', 'openalex')").fetchone()["c"]
     finally:
         con.close()
 

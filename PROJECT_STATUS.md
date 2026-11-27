@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.2 · 2026-11-24
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.3 · 2026-11-27
 
 ## Phase tracker
 
@@ -15,8 +15,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 4c | Research Home: latest papers feed + private local researcher follows | ✅ Done (v0.9.0, 2026-11-20) |
 | 4d | Full UI/UX audit at 360/768/1024/1440 px + accessibility hardening | ✅ Done (v0.9.1, 2026-11-21) |
 | 4e | Sentinel Layer 1: deterministic local watchdog, health probe, verified backups, bounded restart | ✅ Done (v0.9.2, 2026-11-24) |
-| 5 | ORCID portfolio import via public API (ORCID login post-beta) | ⬜ Next (Nov 29–30) |
-| 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Planned (Dec 1–2) |
+| 5 | ORCID portfolio import via public API (ORCID login post-beta) | ✅ Done (v0.9.3, 2026-11-27) |
+| 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Next (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
@@ -62,6 +62,29 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   is **read-only** and shows the last run, disk, backup age and recent
   incidents. Run state lives in `data/sentinel.db`; no AI calls and no
   manuscript/user-data transmission. Layers 2/3 are designed but not enabled.
+- **ORCID public-record import (Phase 5, v0.9.3)** — a researcher can import the
+  works listed on their public ORCID record by entering their iD:
+  - **Strict iD handling**: bare iDs, URLs, `ORCID:` prefixes, spaces and
+    lowercase `x` are normalized, then the ISO 7064 11,2 checksum is enforced —
+    a typo cannot silently point at another researcher.
+  - **Consent-gated and read-only**: `POST /api/orcid/import` requires explicit
+    consent and calls `pub.orcid.org/v3.0/{iD}/works`. Only the iD is
+    transmitted; no password, OAuth token or private record data is involved.
+  - **Honest import**: title, year, venue, DOI and ORCID work type are stored
+    with source `orcid` + the retrieval time. Authors omitted by ORCID stay
+    blank and are **never inferred**; failures are stored as an honest `error`
+    row and shown as "ORCID unavailable", never as placeholder publications.
+  - **Safe linking**: new works become published papers; existing non-demo
+    papers link by stable ORCID work key, then DOI, then exact normalized
+    title+year. Ambiguous title matches are skipped, duplicate/untitled
+    summaries are ignored, and demo papers are never matched.
+  - **Provenance, not verification**: ORCID rows are provenance only;
+    `verified_paper_count()` and verified citations count only
+    `crossref`/`openalex`, so an import cannot inflate independent verification.
+  - **Limits**: ORCID's Public API licence is **non-commercial** and prohibits
+    continuous polling; the integration is user-triggered and beta-only. It
+    must be reviewed, licensed or removed before any revenue-generating launch.
+    ORCID **login** stays post-beta.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -142,7 +165,13 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    (local reset procedure documented as future work).
 3. Uploads use base64 JSON bodies (avoids a multipart dependency); fine for the
    25 MB cap, can be revisited for very large files.
-4. ORCID values are stored as entered; ORCID API verification is a later phase.
+4. ORCID iDs are checksum-validated and a public ORCID record can be imported,
+   but **ORCID login/ownership verification** stays post-beta. Imported work
+   summaries are public-record metadata, not independent Crossref/OpenAlex
+   verification; ORCID often omits authors, so those fields remain blank and are
+   never inferred. ORCID's Public API licence is **non-commercial** and prohibits
+   continuous polling — the integration is beta-only and must be reviewed,
+   licensed or removed before any revenue-generating launch.
 5. **Text extraction is text-layer only** — DOCX/TXT-family plus PDF via
    pure-Python `pypdf`; scanned PDFs need OCR (not available), and legacy
    `.doc`/`.rtf`/`.zip` are rejected with conversion instructions. Extraction
@@ -160,7 +189,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    tabs; **Drafts is postponed** until after the beta and shown as an honest
    placeholder. Similarity compares only documents the user uploaded and
    extracted — it is an estimate, not a plagiarism verdict and not web-scale.
-   ORCID profile import arrives in Phase 5. No AI humanizer by policy.
+   ORCID public-record import shipped in Phase 5 (v0.9.3); ORCID login stays
+   post-beta. No AI humanizer by policy.
 10. `year` field clearing (setting to null via edit) is not supported in the
     paper edit form; kanban uses buttons/click (no drag-and-drop yet).
 11. **Research Home is provider-indexed, not exhaustive or real-time.**
@@ -235,11 +265,28 @@ console errors. 92 tests passing (10 new Sentinel tests). The first live run on
 was OK. Scheduling on the real deployment waits for the VPS; Layers 2/3 remain
 disabled.
 
-**Next — Phase 5 (Nov 29–30): ORCID public profile import.** Look up a public
-ORCID record by iD through the public API with explicit consent, import works
-(title/year/venue/DOI) with source + retrieval date, dedupe against existing
-papers, and fail honestly as "unavailable". No OAuth tokens; ORCID login stays
-post-beta.
+**Phase 5 — ORCID public-record import: ✅ Done (v0.9.3, 2026-11-27).**
+Added a consent-gated import of the works on a public ORCID record through the
+read-only Public API v3.0. iDs are normalized and checksum-validated before any
+call; only the iD is transmitted. Imported title, year, venue, DOI and work type
+carry source `orcid` + retrieval time; missing authors stay blank and are never
+inferred; failures are recorded and shown as "ORCID unavailable" rather than
+placeholder publications. Re-imports link by stable ORCID work key, then DOI,
+then exact normalized title+year; ambiguous matches and duplicate/untitled
+summaries are skipped, and demo papers are never matched. ORCID rows do not
+count toward `verified_paper_count()` or verified citations. 19 new ORCID tests
+and 111 total passing; isolated 8002 smoke imported 6 real public works, skipped
+1 duplicate/untitled summary, kept verified counts at 0 and produced 0 new / 6
+linked on re-import. ORCID's Public API licence is **non-commercial** and
+prohibits continuous polling, so the integration is beta-only and must be
+reviewed, licensed or removed before any revenue-generating launch. ORCID login
+stays post-beta.
+
+**Next — Phase 6 (Dec 1–2): submission workspace inside Papers &
+Submissions.** Per-journal checklist from stored facts, cover letter using only
+stored metadata, draft → approved → submitted workflow with actor + timestamp,
+and tests proving no fabricated fields. No new phase beyond Phase 6 until the
+deployment prerequisites (VPS, domain, SSH key, OpenAlex key) are available.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

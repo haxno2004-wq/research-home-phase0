@@ -1,5 +1,61 @@
 # CHANGELOG
 
+## v0.9.3 — 2026-11-27 — ORCID public-record import
+
+### Added
+- **ORCID public-record import** (`research_hub/orcid.py`): looks up a public
+  ORCID record through the read-only public API v3.0
+  (`pub.orcid.org/v3.0/{iD}/works`) and imports work summaries with source
+  `orcid` plus the retrieval timestamp. Only the ORCID iD is transmitted; no
+  OAuth flow, password, token or private record data is involved.
+- **Strict iD validation**: accepts bare iDs, URLs, `ORCID:` prefixes, spaces
+  and lowercase `x`, then enforces the ISO 7064 11,2 checksum. A typo is
+  rejected instead of silently pointing at another researcher.
+- **Consent-gated API**: `POST /api/orcid/import` requires `consent: true`;
+  without it the request is refused before any provider call. A failed fetch
+  is stored as an honest `error` import row and returned as HTTP 502
+  ("ORCID unavailable") — never replaced with placeholder publications.
+- **Portfolio import flow**: ORCID iD badge, last-import metadata, a consent
+  dialog that states exactly what will be stored and what is transmitted, a
+  disabled-until-consent Import button, ORCID badges on imported publications,
+  and a dedicated ORCID source block on the paper detail page.
+- **Provenance, not verification**: ORCID metadata is stored in
+  `paper_sources` as `orcid`; `verified_paper_count()` and the verified
+  citations total now count only `crossref`/`openalex`, so an ORCID import can
+  never inflate independent verification.
+- **Safe linking**: a re-import maps each stable ORCID work key (put-code,
+  else DOI, else normalized title+year) to the same paper. Existing real
+  papers are linked by work key, then DOI, then exact normalized title+year;
+  ambiguous title matches are skipped rather than guessed. Demo papers are
+  never matched or linked.
+
+### Safety
+- ORCID work summaries often omit authors; imported author fields stay blank
+  and the UI says they were **not provided, never inferred**. Notes record the
+  ORCID iD, work type and retrieval time.
+- No OAuth token, ORCID password or private ORCID data is stored. ORCID
+  **login** remains post-beta.
+- ORCID's Public API terms grant a **non-commercial** licence and prohibit
+  continuous polling. The integration is user-triggered (one request per
+  consent), is offered only in the free invite-only beta, and is recorded in
+  `DATA_SOURCES.md` as requiring review/permission or removal before any
+  revenue-generating launch.
+- Demo isolation and `paper_sources` cleanup are enforced; deleting an
+  imported paper cascades its ORCID mapping.
+
+### Verified
+- **19 new ORCID tests** (`tests/test_orcid.py`) and **111 total passing**;
+  `node --check research_hub/static/app.js` passes.
+- Isolated 8002 smoke against a public ORCID record: consent button gated,
+  dialog focus/`aria-modal`/Escape-return verified, **6 works created**, **1
+  duplicate/untitled summary skipped**, blank authors preserved, verified
+  counts stayed at **0** with citations "Data unavailable", and a re-import
+  produced **0 new / 6 linked** with no duplicates. Demo records were never
+  touched. No console errors. Portfolio and dialog checked at
+  360/768/1024/1440 px with no page-level overflow (dialog 328 px at 360 px).
+- Test-only imported records were deleted from the isolated audit database
+  afterwards; the live 8001 database was not touched by this phase yet.
+
 ## v0.9.2 — 2026-11-24 — Sentinel Layer 1 watchdog
 
 ### Added
