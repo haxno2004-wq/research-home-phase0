@@ -1351,3 +1351,328 @@ def test_feed_endpoints_require_authentication(tmp_path, monkeypatch):
     assert anon.get("/api/feed/following").status_code == 401
     assert anon.post("/api/feed/refresh").status_code == 401
     assert anon.get("/api/feed/follows").status_code == 401
+
+
+# ---------------- Phase 6: submission workspace ----------------
+
+PACK_TASKS = ("task_guidelines", "task_coauthors", "task_references",
+              "task_corresponding")
+
+
+def _pack_tasks(done=True):
+    return [{"key": key, "status": "done" if done else "todo"}
+            for key in PACK_TASKS]
+
+
+def _save_pack(client, paper_id, journal, tasks=None, **overrides):
+    body = {
+        "journal_name": journal,
+        "checklist": _pack_tasks() if tasks is None else tasks,
+        "include_declaration": False,
+    }
+    body.update(overrides)
+    return client.post(f"/api/papers/{paper_id}/submission-pack", json=body)
+
+
+def test_submission_pack_uses_only_stored_metadata(authed, mock_rec):
+    authed.patch("/api/auth/me", json={
+        "affiliation": "Real Institute of Technology",
+        "email": "author@example.org"})
+    paper = _create(authed, abstract=ABSTRACT_ML,
+                    keywords="deep learning, proteomics")
+    assert authed.post(f"/api/papers/{paper['id']}/recommend-journals",
+                       json={}).status_code == 200
+
+    data = authed.get(f"/api/papers/{paper['id']}/submission-pack").json()
+    assert data["pack"] is None and data["history"] == []
+    titles = [o["title"] for o in data["journal_options"]]
+    assert "Journal of Machine Learning Research" in titles
+    assert "Nature Machine Intelligence" in titles
+
+    res = authed.post(f"/api/papers/{paper['id']}/submission-pack/preview",
+                      json={
+                          "journal_name": "Journal of Machine Learning Research",
+                          "checklist": _pack_tasks(False),
+                      })
+    assert res.status_code == 200, res.text
+    p = res.json()
+    facts = p["facts"]
+    assert facts["license"] == "CC BY" and facts["apc"] is False
+    assert facts["is_in_doaj"] is True
+    assert facts["publication_time_weeks"] == 10
+    assert facts["source"] == "doaj+openalex" and facts["retrieved_at"]
+
+    letter = p["cover_letter"]
+    assert paper["title"] in letter and "T. Tester" in letter
+    assert "Journal of Machine Learning Research" in letter
+    assert "Real Institute of Technology" in letter
+    assert "author@example.org" in letter
+    assert "Dr. Local" in letter
+    for claim in ("novel", "significant", "impact factor", "excellent fit",
+                  "accept", "we believe"):
+        assert claim not in letter.lower()
+    # provider facts are not smuggled into the author's letter
+    assert "CC BY" not in letter and "1533-7928" not in letter
+
+    statuses = {i["key"]: i["status"] for i in p["checklist"]}
+    assert statuses["journal"] == "done"
+    assert statuses["doaj"] == "done"
+    assert statuses["license"] == "done" and statuses["apc"] == "done"
+    assert statuses["task_guidelines"] == "todo"
+    required = {i["key"] for i in p["checklist"] if i["required"]}
+    assert required == {"journal", "title", "authors", *PACK_TASKS}
+
+
+def test_submission_pack_unknown_journal_facts_stay_unknown(authed):
+    paper = _create(authed)
+    journal = "Journal Without Stored Metadata"
+    p = authed.post(f"/api/papers/{paper['id']}/submission-pack/preview",
+                    json={"journal_name": journal,
+                          "checklist": _pack_tasks()}).json()
+    facts = p["facts"]
+    assert facts["journal_name"] == journal
+    for key in ("publisher", "issn", "license", "review_process", "source",
+                "retrieved_at"):
+        assert facts[key] == ""
+    assert facts["apc"] is None and facts["is_in_doaj"] is None
+    assert facts["publication_time_weeks"] is None
+
+    statuses = {i["key"]: i["status"] for i in p["checklist"]}
+    assert statuses["journal"] == "done"
+    for key in ("doaj", "license", "apc", "review", "publication_time"):
+        assert statuses[key] == "unknown"
+    unknown_items = [i for i in p["checklist"]
+                     if i["status"] == "unknown" and i["source"] == "journal"]
+    assert unknown_items
+    assert all("stored" in i["detail"].lower() for i in unknown_items)
+
+    # Unknown provider facts are labelled, never blocking: only explicit
+    # required items gate approval.
+    saved = _save_pack(authed, paper["id"], journal)
+    assert saved.status_code == 200, saved.text
+    approved = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/approve")
+    assert approved.status_code == 200, approved.text
+
+
+def test_submission_journal_options_exclude_non_journals(authed):
+    paper = _create(authed)
+    now = "2026-11-29T00:00:00+00:00"
+    candidates = [
+        {"title": "A Real Journal", "type": "journal", "source": "openalex",
+         "retrieved_at": now, "is_in_doaj": False},
+        {"title": "A Workshop", "type": "conference", "source": "openalex",
+         "retrieved_at": now},
+        {"title": "A Repository", "type": "repository", "source": "openalex",
+         "retrieved_at": now},
+        {"title": "Legacy Journal Without Type", "source": "openalex",
+         "retrieved_at": now},
+    ]
+    db.save_recommendations(paper["id"], ["test"], {
+        "candidates": candidates, "retrieved_at": now})
+    data = authed.get(f"/api/papers/{paper['id']}/submission-pack").json()
+    titles = [o["title"] for o in data["journal_options"]]
+    assert titles == ["A Real Journal", "Legacy Journal Without Type"]
+
+
+def test_submission_known_negative_facts_are_done_not_todo(authed):
+    paper = _create(authed)
+    now = "2026-11-29T00:00:00+00:00"
+    db.save_recommendations(paper["id"], ["test"], {
+        "retrieved_at": now,
+        "candidates": [{
+            "title": "A Journal With APC", "type": "journal", "source": "doaj",
+            "apc": True, "is_in_doaj": False, "license": "CC BY",
+            "review_process": "Double anonymous peer review",
+            "publication_time_weeks": 12, "retrieved_at": now,
+        }],
+    })
+    p = authed.post(f"/api/papers/{paper['id']}/submission-pack/preview",
+                    json={"journal_name": "A Journal With APC",
+                          "checklist": _pack_tasks()}).json()
+    statuses = {i["key"]: i["status"] for i in p["checklist"]}
+    details = {i["key"]: i["detail"] for i in p["checklist"]}
+    for key in ("doaj", "license", "apc", "review", "publication_time"):
+        assert statuses[key] == "done"
+    assert "Not listed" in details["doaj"]
+    assert "confirm funding" in details["apc"]
+    required = {i["key"] for i in p["checklist"] if i["required"]}
+    assert "doaj" not in required and "apc" not in required
+
+
+def test_submission_approval_gate_and_audit(authed, mock_rec):
+    paper = _create(authed, abstract=ABSTRACT_ML)
+    authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    journal = "Journal of Machine Learning Research"
+    draft = _save_pack(authed, paper["id"], journal,
+                       tasks=_pack_tasks(False))
+    assert draft.status_code == 200 and draft.json()["state"] == "draft"
+
+    blocked = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/approve")
+    assert blocked.status_code == 422
+    detail = blocked.json()["detail"]
+    for label in ("author guidelines", "co-authors", "Reference list",
+                  "Corresponding author"):
+        assert label in detail
+    stored = authed.get(
+        f"/api/papers/{paper['id']}/submission-pack").json()["pack"]
+    assert stored["state"] == "draft" and stored["approved_at"] == ""
+
+    saved = _save_pack(authed, paper["id"], journal)
+    assert saved.status_code == 200
+    approved = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/approve")
+    assert approved.status_code == 200, approved.text
+    pack = approved.json()
+    assert pack["state"] == "approved"
+    assert pack["approved_by"] == "haxno" and pack["approved_at"]
+    assert pack["submitted_at"] == ""
+
+    again = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/approve")
+    assert again.status_code == 422
+    events = authed.get(f"/api/papers/{paper['id']}").json()["events"]
+    event = next(e for e in events
+                 if e["event_type"] == "submission_approved")
+    assert event["actor"] == "haxno" and event["created_at"]
+    assert journal in event["note"]
+    # Approval is not submission: the paper's lifecycle is untouched.
+    assert authed.get(
+        f"/api/papers/{paper['id']}").json()["status"] == "idea"
+
+
+def test_submission_marking_updates_paper_and_history(authed, mock_rec):
+    paper = _create(authed, abstract=ABSTRACT_ML)
+    authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    _save_pack(authed, paper["id"], "Journal of Machine Learning Research")
+
+    early = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/submit")
+    assert early.status_code == 422 and "Approve" in early.json()["detail"]
+
+    assert authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/approve"
+    ).status_code == 200
+    res = authed.post(f"/api/papers/{paper['id']}/submission-pack/submit")
+    assert res.status_code == 200, res.text
+    pack = res.json()
+    assert pack["state"] == "submitted" and pack["submitted_at"]
+
+    full = authed.get(f"/api/papers/{paper['id']}").json()
+    assert full["status"] == "submitted"
+    assert full["submission_date"] == date.today().isoformat()
+    marked = next(e for e in full["events"]
+                  if e["event_type"] == "submission_marked")
+    assert marked["actor"] == "haxno" and marked["created_at"]
+    change = next(e for e in full["events"]
+                  if e["event_type"] == "status_change"
+                  and e["to_status"] == "submitted")
+    assert change["from_status"] == "idea"
+    assert "submission pack" in change["note"].lower()
+    assert authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/submit"
+    ).status_code == 422
+
+
+def test_new_submission_attempt_preserves_prior_pack(authed, mock_rec):
+    paper = _create(authed, abstract=ABSTRACT_ML)
+    authed.post(f"/api/papers/{paper['id']}/recommend-journals", json={})
+    journal = "Journal of Machine Learning Research"
+    first = _save_pack(authed, paper["id"], journal).json()
+    authed.post(f"/api/papers/{paper['id']}/submission-pack/approve")
+    authed.post(f"/api/papers/{paper['id']}/submission-pack/submit")
+
+    new = _save_pack(authed, paper["id"], journal, tasks=_pack_tasks(False))
+    assert new.status_code == 200, new.text
+    second = new.json()
+    assert second["id"] != first["id"] and second["state"] == "draft"
+
+    data = authed.get(
+        f"/api/papers/{paper['id']}/submission-pack").json()
+    assert data["pack"]["id"] == second["id"]
+    assert [h["state"] for h in data["history"]] == ["draft", "submitted"]
+    assert data["history"][1]["id"] == first["id"]
+    assert data["history"][1]["submitted_at"]
+
+
+def test_submission_export_is_plain_text_and_labels_unknowns(authed):
+    paper = _create(authed)
+    export = f"/api/papers/{paper['id']}/submission-pack/export"
+    assert authed.get(export).status_code == 404
+
+    journal = "Journal Without Stored Metadata"
+    assert _save_pack(authed, paper["id"], journal).status_code == 200
+    assert authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/approve"
+    ).status_code == 200
+    res = authed.get(export)
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/plain")
+    assert "attachment" in res.headers["content-disposition"]
+    text = res.text
+    assert paper["title"] in text and "T. Tester" in text
+    assert journal in text
+    assert "Unknown — not stored" in text
+    assert "State: APPROVED" in text
+    assert "CHECKLIST" in text and "COVER LETTER" in text
+    assert "[x]" in text and "[?]" in text
+    assert "does not predict acceptance" in text
+    assert "None" not in text and "nan" not in text
+
+
+def test_submission_pack_requires_auth_and_cascades(authed):
+    paper = _create(authed)
+    assert _save_pack(authed, paper["id"],
+                      "Journal Without Stored Metadata").status_code == 200
+    anon = TestClient(app)
+    assert anon.get(
+        f"/api/papers/{paper['id']}/submission-pack").status_code == 401
+    assert anon.get(
+        f"/api/papers/{paper['id']}/submission-pack/export").status_code == 401
+
+    assert authed.delete("/api/papers/" + paper["id"]).status_code == 200
+    con = db.connect()
+    try:
+        assert con.execute(
+            "SELECT COUNT(*) FROM submission_packs").fetchone()[0] == 0
+    finally:
+        con.close()
+
+
+def test_submission_declaration_is_opt_in_and_verbatim(authed):
+    paper = _create(authed)
+    declaration = authed.post(f"/api/papers/{paper['id']}/declaration", json={
+        "statement": "AI tools were used for language editing only.",
+        "ai_used": True, "tools": "Example LLM",
+        "scope": "grammar and clarity editing"}).json()
+    journal = "Journal Without Stored Metadata"
+    base = {"journal_name": journal, "checklist": _pack_tasks()}
+
+    without = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/preview",
+        json={**base, "include_declaration": False}).json()
+    assert declaration["disclosure"] not in without["cover_letter"]
+    assert "Example LLM" not in without["cover_letter"]
+
+    with_decl = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack/preview",
+        json={**base, "include_declaration": True}).json()
+    assert declaration["disclosure"] in with_decl["cover_letter"]
+
+    saved = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack",
+        json={**base, "include_declaration": True}).json()
+    assert saved["include_declaration"] is True
+    assert saved["declaration_text"] == declaration["disclosure"]
+    assert declaration["disclosure"] in authed.get(
+        f"/api/papers/{paper['id']}/submission-pack/export").text
+
+    saved2 = authed.post(
+        f"/api/papers/{paper['id']}/submission-pack",
+        json={**base, "include_declaration": False}).json()
+    assert saved2["id"] == saved["id"]
+    assert saved2["include_declaration"] is False
+    assert saved2["declaration_text"] == ""
+    assert "Not included in this pack." in authed.get(
+        f"/api/papers/{paper['id']}/submission-pack/export").text

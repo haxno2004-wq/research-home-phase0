@@ -1,5 +1,45 @@
 # CHANGELOG
 
+## v0.9.5 — 2026-11-29 — Submission workspace (Phase 6)
+
+### Added
+- **Submission pack on each paper**: a per-journal checklist built from stored
+  DOAJ/OpenAlex facts plus four explicit author tasks. Unknown provider facts
+  stay `unknown` and never block approval; known negatives (APC applies, not in
+  DOAJ) are `done` with a caution detail rather than a permanent to-do.
+- **Stored-metadata cover letter**: title, authors, journal and the signed-in
+  profile's affiliation/email/display name only, plus an optional verbatim
+  authorship/AI-use declaration. No novelty, fit or acceptance claims.
+- **Draft → approved → submitted** workflow with signed-in actor and timestamp.
+  Approval is blocked only by required `todo` items; submission is recorded
+  manually and moves a pre-submission paper to `submitted`.
+- **New attempt** starts a fresh draft while prior packs stay in history; saves,
+  approvals and submissions append to the paper event log.
+- **Exports**: server-generated plain-text pack, plus a **Print / PDF** action
+  that isolates the pack (facts, checklist, cover letter, audit trail and
+  attempt history) and hides the rest of the paper page.
+- **Journal options** carry the OpenAlex source type; conferences, workshops and
+  repositories are excluded when the type is known. Legacy candidates without a
+  type are kept rather than guessed.
+
+### Honesty
+- Checklist unknowns remain unknown; only explicit required tasks gate approval.
+- The declaration is opt-in per pack and recorded as such.
+- HAXNO never submits to journals; the author submits through the journal's own
+  portal.
+
+### Verified
+- **10 new Phase 6 tests; 125 total passing**;
+  `node --check research_hub/static/app.js` passes.
+- Isolated audit: 15 checklist items; workflow draft → approved → submitted →
+  new draft; 2 attempts in history; export state checks; zero console errors.
+- Browser audit at 360/768/1024/1440 px plus dark 1440: zero horizontal
+  overflow; interactive targets ≥24 px; contrast light 4.8–15.27:1, dark
+  6.92–13.33:1.
+- Print emulation at 794 px: only `#submissionPack` renders, the cover-letter
+  textarea is replaced by static text, history is expanded, and the pack spans
+  two A4 pages without clipping.
+
 ## v0.9.4 — 2026-11-29 — Atlas design system + citation network
 
 ### Added

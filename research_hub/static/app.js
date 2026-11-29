@@ -1274,10 +1274,11 @@ async function renderPaperDetail(id) {
         stored with its retrieval date and replaced on re-verification.</p>
       </div>` : ""}
     </div>
+    <div id="submissionPack"></div>
     <div class="card"><h3>Status history</h3>
       ${p.events.length ? `<div class="timeline">${p.events.map(e => `
         <div class="tl-item"><div class="tl-dot t-${esc(e.event_type)}"></div>
-          <div><b>${esc({ created: "Created", status_change: "Status change", update: "Details updated" }[e.event_type] || e.event_type)}</b>
+          <div><b>${esc({ created: "Created", status_change: "Status change", update: "Details updated", submission_approved: "Submission approved", submission_marked: "Submission recorded" }[e.event_type] || e.event_type)}</b>
             ${e.from_status ? ` — ${badge(e.from_status)} → ${badge(e.to_status)}`
               : (e.event_type === "created" ? ` — ${badge(e.to_status)}` : "")}
             ${e.note ? `<div class="muted small">${esc(e.note)}</div>` : ""}
@@ -1315,6 +1316,7 @@ async function renderPaperDetail(id) {
       location.hash = "#/papers";
     } catch (e) { toast(e.message, "err"); }
   });
+  renderSubmissionPack(p);
 }
 
 function sourceBlock(s) {
@@ -1378,8 +1380,9 @@ function submissionBoardHTML(papers) {
   return `
     <div class="board-note">
       <p class="muted small">Manual tracking (Level 1 workflow) — you record each
-      stage as the journal reports it. Assisted submission arrives with Phase 6.
-      <a href="#/papers">Manage manuscripts</a></p>
+      stage as the journal reports it. Open any paper to prepare a submission
+      pack: checklist, stored-metadata cover letter, approval and a timestamped
+      audit. <a href="#/papers">Manage manuscripts</a></p>
     </div>
     <div class="kanban">
       ${KANBAN.map(([key, title]) => {
@@ -1397,6 +1400,406 @@ function submissionBoardHTML(papers) {
         </div>`;
       }).join("")}
     </div>`;
+}
+
+/* ---------- submission pack (Phase 6) ---------- */
+
+const packState = {
+  paperId: null, data: null, checklist: [], tasks: {}, journal: "",
+  other: "", includeDecl: false, letterDirty: false, otherTimer: null,
+};
+
+function currentPackJournal() {
+  const sel = $("#packJournal");
+  if (!sel) return "";
+  return sel.value === "__other"
+    ? ($("#packOther").value || "").trim()
+    : (sel.value || "").trim();
+}
+
+function packTaskList() {
+  return Object.entries(packState.tasks).map(([key, status]) => ({ key, status }));
+}
+
+function packStatusPill(status) {
+  const label = { done: "Done", todo: "To do", unknown: "Unknown" }[status] || "Unknown";
+  return `<span class="check-status st-${esc(status)}">${label}</span>`;
+}
+
+function packStateLabel(state) {
+  return { draft: "Draft", approved: "Approved", submitted: "Submitted" }[state]
+    || state || "Draft";
+}
+
+function packFactsHTML(facts) {
+  if (!facts || !facts.journal_name) {
+    return `<p class="muted small">Choose a journal to see its stored facts.
+      Unknown values stay unknown; nothing is guessed.</p>`;
+  }
+  const unknown = `<span class="muted">Unknown — not stored</span>`;
+  const row = (label, value) =>
+    `<div><span>${esc(label)}</span><b>${value ? esc(value) : unknown}</b></div>`;
+  const doaj = facts.is_in_doaj === true ? "Listed"
+    : facts.is_in_doaj === false ? "Not listed" : "";
+  const apc = facts.apc === false ? "No APC reported"
+    : facts.apc === true ? "APC applies" : "";
+  const weeks = facts.publication_time_weeks != null
+    ? `About ${facts.publication_time_weeks} weeks (provider estimate)` : "";
+  const source = facts.source
+    ? `${facts.source} · retrieved ${fmtDate(facts.retrieved_at)}` : "";
+  return `<div class="meta-grid pack-facts">
+    ${row("Publisher", facts.publisher)}
+    ${row("ISSN", facts.issn)}
+    ${row("DOAJ", doaj)}
+    ${row("Licence", facts.license)}
+    ${row("APC", apc)}
+    ${row("Review process", facts.review_process)}
+    ${row("Expected publication", weeks)}
+    ${row("Source", source)}
+  </div>`;
+}
+
+function packChecklistHTML(checklist) {
+  if (!checklist || !checklist.length) {
+    return `<p class="muted small">The checklist appears after you choose a
+      journal and save a draft.</p>`;
+  }
+  const groups = [
+    ["journal", "Journal facts (stored provider metadata)"],
+    ["paper", "Manuscript facts (from this paper)"],
+    ["user", "Your tasks (explicit, never inferred)"],
+    ["declaration", "Declaration"],
+  ];
+  return groups.map(([source, title]) => {
+    const items = checklist.filter(i => i.source === source);
+    if (!items.length) return "";
+    return `<div class="check-group"><h4>${esc(title)}</h4>
+      ${items.map(i => {
+        const tag = source === "user" ? "label" : "div";
+        return `<${tag} class="check-item${i.required ? " required" : ""}">
+          ${source === "user"
+            ? `<input type="checkbox" class="pack-task" data-key="${esc(i.key)}"
+                ${i.status === "done" ? "checked" : ""} aria-label="${esc(i.label)}">`
+            : `<span class="check-mark st-${esc(i.status)}" aria-hidden="true">${i.status === "done" ? "✓" : i.status === "todo" ? "!" : "?"}</span>`}
+          <div class="check-copy"><b>${esc(i.label)}</b>${i.required
+            ? ` <span class="req-tag">Required</span>` : ""}
+            <div class="muted small">${esc(i.detail)}</div></div>
+          ${packStatusPill(i.status)}
+        </${tag}>`;
+      }).join("")}
+    </div>`;
+  }).join("");
+}
+
+function bindPackTasks() {
+  $$(".pack-task").forEach(cb => cb.addEventListener("change", () => {
+    const key = cb.dataset.key;
+    packState.tasks[key] = cb.checked ? "done" : "todo";
+    const item = cb.closest(".check-item");
+    if (item) {
+      const status = item.querySelector(".check-status");
+      if (status) {
+        status.textContent = cb.checked ? "Done" : "To do";
+        status.className = "check-status st-" + (cb.checked ? "done" : "todo");
+      }
+    }
+    const model = (packState.checklist || []).find(i => i.key === key);
+    if (model) model.status = cb.checked ? "done" : "todo";
+    updatePackButtons();
+  }));
+}
+
+function updatePackButtons() {
+  const data = packState.data;
+  if (!data) return;
+  const pack = data.pack;
+  const journal = currentPackJournal();
+  const save = $("#packSave"), approve = $("#packApprove");
+  const submit = $("#packSubmit"), exportLink = $("#packExport");
+  if (save) {
+    save.disabled = !journal;
+    save.textContent = pack && pack.state !== "draft" ? "Start new draft" : "Save draft";
+  }
+  if (approve) {
+    const openRequired = (packState.checklist || []).some(
+      i => i.required && i.status === "todo");
+    approve.disabled = !pack || pack.state !== "draft" || openRequired;
+    approve.title = openRequired
+      ? "Complete the required checklist items first" : "";
+  }
+  if (submit) submit.disabled = !pack || pack.state !== "approved";
+  if (exportLink) {
+    if (pack) {
+      exportLink.href = `/api/papers/${data.paper.id}/submission-pack/export`;
+      exportLink.classList.remove("disabled");
+      exportLink.removeAttribute("aria-disabled");
+    } else {
+      exportLink.removeAttribute("href");
+      exportLink.classList.add("disabled");
+      exportLink.setAttribute("aria-disabled", "true");
+    }
+  }
+}
+
+async function refreshPackPreview() {
+  const journal = currentPackJournal();
+  if (!packState.paperId || !journal) {
+    if ($("#packFacts")) $("#packFacts").innerHTML = packFactsHTML(null);
+    if ($("#packChecklist")) $("#packChecklist").innerHTML = packChecklistHTML([]);
+    packState.checklist = [];
+    updatePackButtons();
+    return;
+  }
+  try {
+    const r = await api(`/api/papers/${packState.paperId}/submission-pack/preview`, {
+      method: "POST",
+      body: { journal_name: journal, checklist: packTaskList(),
+              include_declaration: packState.includeDecl },
+    });
+    $("#packFacts").innerHTML = packFactsHTML(r.facts);
+    $("#packChecklist").innerHTML = packChecklistHTML(r.checklist);
+    packState.checklist = r.checklist;
+    bindPackTasks();
+    if (!packState.letterDirty) {
+      packState.letter = r.cover_letter || "";
+      $("#packLetter").value = packState.letter;
+    }
+    updatePackButtons();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+async function savePackDraft() {
+  const journal = currentPackJournal();
+  if (!journal) { toast("Choose or enter a journal first", "err"); return; }
+  const btn = $("#packSave");
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+  try {
+    await api(`/api/papers/${packState.paperId}/submission-pack`, {
+      method: "POST",
+      body: { journal_name: journal, checklist: packTaskList(),
+              include_declaration: packState.includeDecl,
+              cover_letter: ($("#packLetter").value || "").trim() },
+    });
+    toast("Draft saved");
+    await renderSubmissionPack({ id: packState.paperId });
+  } catch (e) {
+    toast(e.message, "err");
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+async function approvePack() {
+  if (!confirm("Approve this submission pack? Your username and the current time will be recorded.")) return;
+  try {
+    await api(`/api/papers/${packState.paperId}/submission-pack/approve`, { method: "POST" });
+    toast("Submission pack approved");
+    render();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+async function submitPack() {
+  if (!confirm("Mark this pack as submitted? Do this only after the journal's system has accepted it. HAXNO does not submit for you.")) return;
+  try {
+    await api(`/api/papers/${packState.paperId}/submission-pack/submit`, { method: "POST" });
+    toast("Submission recorded — paper moved to Submitted");
+    render();
+  } catch (e) { toast(e.message, "err"); }
+}
+
+function printPack() {
+  const letter = $("#packLetter");
+  let printLetter = null;
+  if (letter) {
+    printLetter = document.createElement("div");
+    printLetter.className = "print-letter";
+    printLetter.textContent = letter.value;
+    letter.insertAdjacentElement("afterend", printLetter);
+  }
+  const details = $$(".pack-history");
+  const wasOpen = details.map(d => d.open);
+  details.forEach(d => { d.open = true; });
+  document.body.classList.add("print-pack");
+  const cleanup = () => {
+    document.body.classList.remove("print-pack");
+    details.forEach((d, i) => { d.open = wasOpen[i]; });
+    if (printLetter) printLetter.remove();
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  try {
+    window.print();
+  } finally {
+    // Chrome and Firefox block until the print sheet closes; this also
+    // covers browsers that only fire afterprint.
+    setTimeout(cleanup, 0);
+  }
+}
+
+function bindPackControls() {
+  const sel = $("#packJournal");
+  if (sel) sel.addEventListener("change", async (e) => {
+    const other = e.target.value === "__other";
+    $("#packOtherWrap").classList.toggle("hidden", !other);
+    if (!other) packState.other = "";
+    packState.journal = other ? ($("#packOther").value || "").trim() : e.target.value;
+    await refreshPackPreview();
+    updatePackButtons();
+  });
+  const other = $("#packOther");
+  if (other) other.addEventListener("input", () => {
+    packState.other = other.value;
+    packState.journal = other.value.trim();
+    clearTimeout(packState.otherTimer);
+    packState.otherTimer = setTimeout(() => {
+      refreshPackPreview();
+      updatePackButtons();
+    }, 400);
+  });
+  const letter = $("#packLetter");
+  if (letter) letter.addEventListener("input", () => { packState.letterDirty = true; });
+  const decl = $("#packDecl");
+  if (decl) decl.addEventListener("change", async () => {
+    packState.includeDecl = decl.checked;
+    await refreshPackPreview();
+  });
+  const printBtn = $("#packPrint");
+  if (printBtn) printBtn.addEventListener("click", printPack);
+  const save = $("#packSave");
+  if (save) save.addEventListener("click", savePackDraft);
+  const approve = $("#packApprove");
+  if (approve) approve.addEventListener("click", approvePack);
+  const submit = $("#packSubmit");
+  if (submit) submit.addEventListener("click", submitPack);
+}
+
+function renderSubmissionPackCard(data) {
+  const host = $("#submissionPack");
+  const pack = data.pack;
+  const options = data.journal_options || [];
+  const state = pack ? pack.state : "draft";
+  const stateLabel = packStateLabel(state);
+  const selected = options.some(o => o.title === packState.journal)
+    ? packState.journal : "";
+  const journalValue = selected ? selected
+    : ((packState.other || packState.journal) ? "__other" : "");
+  const declaration = data.declaration;
+  const locked = state !== "draft";
+  host.innerHTML = `
+    <div class="card">
+      <div class="detail-head">
+        <div><h3>Submission pack <span class="pack-state st-${esc(state)}">${esc(stateLabel)}</span></h3>
+          <p class="muted small">Checklist, cover letter and approval built only
+          from stored metadata. You submit through the journal's own portal —
+          HAXNO never submits for you.</p></div>
+      </div>
+      ${locked ? `<div class="notice"><b>This pack is ${esc(stateLabel.toLowerCase())}.</b>
+        Saving changes starts a new draft attempt; this pack stays in history.</div>` : ""}
+      <div class="form">
+        <label>Journal
+          <select id="packJournal">
+            <option value="">Choose a stored journal…</option>
+            ${options.map(o => `<option value="${esc(o.title)}"
+              ${o.title === selected ? "selected" : ""}>${esc(o.title)}${o.is_in_doaj ? " · DOAJ" : ""}</option>`).join("")}
+            <option value="__other" ${journalValue === "__other" ? "selected" : ""}>Other journal (enter the exact name)</option>
+          </select>
+        </label>
+        <label id="packOtherWrap" class="${journalValue === "__other" ? "" : "hidden"}">Journal name
+          <input id="packOther" value="${esc(packState.other)}" placeholder="Exact journal name">
+        </label>
+      </div>
+      <div id="packFacts">${packFactsHTML(pack ? pack.facts : null)}</div>
+      <div id="packChecklist">${packChecklistHTML(pack ? pack.checklist : [])}</div>
+      <div class="form">
+        <label>Cover letter
+          <textarea id="packLetter" rows="12"
+            placeholder="Choose a journal to generate the stored-metadata template.">${esc(packState.letter)}</textarea>
+        </label>
+        <p class="muted small">The template contains only stored metadata
+        (title, authors, journal, profile). It makes no claims about novelty,
+        fit or acceptance. Edit it if needed; the saved text is what gets
+        approved.</p>
+        <label class="check-row"><input type="checkbox" id="packDecl"
+          ${packState.includeDecl ? "checked" : ""} ${declaration ? "" : "disabled"}>
+          Include the latest authorship / AI-use declaration</label>
+        <p class="muted small">${declaration
+          ? `Latest declaration recorded ${esc(fmtDateTime(declaration.created_at))} by ${esc(declaration.created_by)}.`
+          : "No declaration recorded yet. Add one from the Integrity tab if the journal requires it."}</p>
+      </div>
+      <div class="row-set">
+        <button class="btn" id="packSave">Save draft</button>
+        <button class="btn btn-primary" id="packApprove">Approve</button>
+        <button class="btn" id="packSubmit">Mark submitted</button>
+        <a class="btn disabled" id="packExport" aria-disabled="true">Download text</a>
+        <button class="btn" id="packPrint">Print / PDF</button>
+      </div>
+      ${pack ? `<p class="muted small pack-audit">
+        ${pack.created_at ? `Draft saved ${esc(fmtDateTime(pack.created_at))} by ${esc(pack.created_by || "—")}.` : ""}
+        ${pack.approved_at ? ` Approved ${esc(fmtDateTime(pack.approved_at))} by ${esc(pack.approved_by)}.` : ""}
+        ${pack.submitted_at ? ` Marked submitted ${esc(fmtDateTime(pack.submitted_at))}.` : ""}
+      </p>` : ""}
+      ${(data.history || []).length > 1 ? `<details class="pack-history">
+        <summary>${data.history.length} submission attempts recorded</summary>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>State</th><th>Journal</th><th>Created</th>
+            <th>Approved</th><th>Submitted</th></tr></thead>
+          <tbody>${data.history.map(h => `<tr>
+            <td>${esc(packStateLabel(h.state))}</td><td>${esc(h.journal_name)}</td>
+            <td class="muted small">${esc(fmtDateTime(h.created_at))}</td>
+            <td class="muted small">${esc(h.approved_at ? `${fmtDateTime(h.approved_at)} · ${h.approved_by}` : "—")}</td>
+            <td class="muted small">${esc(h.submitted_at ? fmtDateTime(h.submitted_at) : "—")}</td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+      </details>` : ""}
+    </div>`;
+  packState.checklist = pack ? pack.checklist : [];
+  bindPackTasks();
+  bindPackControls();
+  updatePackButtons();
+}
+
+async function renderSubmissionPack(p) {
+  const host = $("#submissionPack");
+  if (!host) return;
+  packState.paperId = p.id;
+  host.innerHTML = `<div class="card"><p class="muted small">Loading submission pack…</p></div>`;
+  let data;
+  try {
+    data = await api(`/api/papers/${p.id}/submission-pack`);
+  } catch (e) {
+    host.innerHTML = `<div class="card"><h3>Submission pack</h3>
+      <p class="muted small">Could not load the submission pack: ${esc(e.message)}</p></div>`;
+    return;
+  }
+  packState.data = data;
+  const pack = data.pack;
+  if (pack) {
+    packState.journal = pack.journal_name || "";
+    const match = (data.journal_options || []).some(o => o.title === pack.journal_name);
+    packState.other = match ? "" : (pack.journal_name || "");
+    packState.letter = pack.cover_letter || "";
+    packState.includeDecl = !!pack.include_declaration;
+    packState.tasks = {};
+    for (const item of pack.checklist || []) {
+      if (String(item.key || "").startsWith("task_")) {
+        packState.tasks[item.key] = item.status;
+      }
+    }
+    packState.letterDirty = false;
+  } else {
+    const journal = data.paper.journal_name || "";
+    packState.journal = journal;
+    const match = (data.journal_options || []).some(o => o.title === journal);
+    packState.other = journal && !match ? journal : "";
+    packState.letter = "";
+    packState.includeDecl = false;
+    packState.tasks = {};
+    packState.letterDirty = false;
+  }
+  renderSubmissionPackCard(data);
+  if (!pack && packState.journal) await refreshPackPreview();
 }
 
 /* ---------- document library (Phase 2) ---------- */

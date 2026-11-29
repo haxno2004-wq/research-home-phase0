@@ -246,7 +246,7 @@ body.modal-open{overflow:hidden}
 /* ---------- buttons / forms ---------- */
 .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:9px;
   border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
+  font-weight:600;font-size:14px;line-height:1.2;cursor:pointer;text-decoration:none}
 .btn:hover{background:var(--brand-soft)}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;
   filter:none;background:var(--panel)}
@@ -716,8 +716,74 @@ h4{margin:14px 0 4px;font-family:Georgia,"Iowan Old Style","Palatino Linotype",
   .feed-title{font-size:16.5px}
 }
 
+/* ---------- submission pack (Phase 6) ---------- */
+.pack-state{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface2);
+  color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;vertical-align:2px;white-space:nowrap}
+.pack-state.st-draft{background:var(--info-soft);border-color:var(--info);
+  color:var(--info)}
+.pack-state.st-approved{background:var(--ok-soft);border-color:var(--ok);
+  color:var(--ok)}
+.pack-state.st-submitted{background:var(--brand-soft);border-color:var(--brand);
+  color:var(--brandText)}
+.pack-facts{margin:12px 0 2px}
+.check-group{margin-top:18px}
+.check-group h4{margin:0 0 4px}
+.check-item{display:grid;grid-template-columns:24px minmax(0,1fr) auto;
+  gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.check-copy{min-width:0}
+.check-copy b{font-size:13.5px;line-height:1.4}
+.check-copy .small{line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.check-mark{display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border:1px solid var(--line);border-radius:50%;
+  background:var(--bg);color:var(--muted);font-size:12px;font-weight:800;
+  line-height:1;flex:none;margin-top:1px}
+.check-mark.st-done{background:var(--ok-soft);border-color:var(--ok);
+  color:var(--ok)}
+.check-mark.st-todo{background:var(--warn-soft);border-color:var(--warn);
+  color:var(--warn)}
+.check-mark.st-unknown{background:var(--surface2);border-color:var(--line);
+  color:var(--muted)}
+.check-status{display:inline-flex;align-items:center;min-height:20px;
+  padding:1px 8px;border-radius:999px;border:1px solid var(--line);
+  font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  white-space:nowrap;background:var(--bg);color:var(--muted);margin-top:2px}
+.check-status.st-done{background:var(--ok-soft);border-color:var(--ok);
+  color:var(--ok)}
+.check-status.st-todo{background:var(--warn-soft);border-color:var(--warn);
+  color:var(--warn)}
+.check-status.st-unknown{background:var(--surface2);color:var(--muted)}
+.req-tag{display:inline-block;padding:1px 5px;border:1px solid var(--warn);
+  border-radius:3px;color:var(--warn);font-size:9.5px;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;vertical-align:1px;
+  white-space:nowrap}
+.check-item input.pack-task{width:24px;height:24px;margin:0;flex:none;
+  accent-color:var(--brand);cursor:pointer}
+.form label.check-row{display:flex;align-items:center;gap:9px;
+  font-weight:600;font-size:14px;margin-top:12px}
+.form label.check-row input{width:24px;height:24px;margin:0;flex:none;
+  accent-color:var(--brand);cursor:pointer}
+.pack-audit{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.pack-history{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.pack-history summary{cursor:pointer;min-height:24px;font-size:13px;
+  font-weight:700;color:var(--muted)}
+.pack-history summary:hover{color:var(--ink)}
+.pack-history summary:focus-visible{outline:2px solid var(--brand);
+  outline-offset:2px;border-radius:4px}
+.pack-history .table-wrap{margin-top:8px}
+.btn.disabled{opacity:.5;cursor:not-allowed}
+.print-letter{display:none}
+@media(max-width:640px){
+  .check-item{grid-template-columns:24px minmax(0,1fr)}
+  .check-status{grid-column:2;justify-self:start;margin-top:0}
+  .check-item input.pack-task{width:24px;height:24px}
+  .pack-history .table-wrap{max-width:100%}
+}
+
 /* ---------- print / PDF export (portfolio) ---------- */
 @media print{
+  @page{margin:14mm}
   .masthead,.demo-banner,.toast-host,.no-print{display:none !important}
   .main{margin-left:0}
   .view{padding:0;max-width:100%}
@@ -727,4 +793,24 @@ h4{margin:14px 0 4px;font-family:Georgia,"Iowan Old Style","Palatino Linotype",
   .btn{display:none !important}
   a{color:#000;text-decoration:none}
   .src-block{border-left-color:#666;background:#fff}
+
+  /* Pack-only PDF: the Print / PDF button isolates #submissionPack. */
+  body.print-pack #view > *{display:none !important}
+  body.print-pack #view > #submissionPack{display:block !important}
+  body.print-pack #submissionPack > .card{border:0;padding:0;
+    break-inside:auto;page-break-inside:auto}
+  body.print-pack .row-set,
+  body.print-pack .form label.check-row,
+  body.print-pack #packLetter{display:none !important}
+  body.print-pack #packJournal{appearance:none;-webkit-appearance:none;
+    border:0;background:transparent;padding:0;font-weight:700;
+    color:#000;font-size:14px}
+  body.print-pack .print-letter{display:block;white-space:pre-wrap;
+    overflow-wrap:anywhere;font-size:12px;line-height:1.5;
+    border:1px solid #ddd;border-radius:4px;padding:10px;margin-top:4px}
+  body.print-pack .check-item{break-inside:avoid;page-break-inside:avoid}
+  body.print-pack .pack-history{display:block}
+  body.print-pack .pack-history summary{list-style:none}
+  body.print-pack .pack-history summary::-webkit-details-marker{display:none}
+  body.print-pack a[href]::after{content:""}
 }

@@ -270,6 +270,26 @@ CREATE TABLE IF NOT EXISTS authorship_declarations (
 );
 CREATE INDEX IF NOT EXISTS idx_decl_paper ON authorship_declarations(paper_id);
 
+-- ---- Phase 6: submission packs --------------------------------------------
+CREATE TABLE IF NOT EXISTS submission_packs (
+    id TEXT PRIMARY KEY,
+    paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    journal_name TEXT NOT NULL DEFAULT '',
+    journal_facts TEXT NOT NULL DEFAULT '{}',
+    checklist TEXT NOT NULL DEFAULT '[]',
+    cover_letter TEXT NOT NULL DEFAULT '',
+    include_declaration INTEGER NOT NULL DEFAULT 0,
+    declaration_text TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'draft',
+    approved_by TEXT NOT NULL DEFAULT '',
+    approved_at TEXT NOT NULL DEFAULT '',
+    submitted_at TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pack_paper ON submission_packs(paper_id);
+
 -- ---- Phase 4c: private researcher follows (local only) --------------------
 CREATE TABLE IF NOT EXISTS followed_authors (
     id TEXT PRIMARY KEY,

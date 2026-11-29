@@ -23,7 +23,7 @@ _SELECT_WORK = ("id,doi,title,publication_year,authorships,primary_location,"
 _SELECT_REF = "id,doi,title,publication_year,authorships,primary_location"
 _SELECT_CITING = "id,doi,title,publication_year,authorships,primary_location,type"
 _SELECT_SOURCE = ("id,display_name,issn_l,homepage_url,host_organization_name,"
-                  "works_count,cited_by_count,summary_stats,is_in_doaj")
+                  "works_count,cited_by_count,summary_stats,is_in_doaj,type")
 
 
 def _params(extra=None):
@@ -168,6 +168,7 @@ def _normalize_source(s: dict) -> dict:
         "h_index": ss.get("h_index"),
         "mean_citedness_2yr": ss.get("2yr_mean_citedness"),
         "is_in_doaj": bool(s.get("is_in_doaj")),
+        "type": s.get("type") or "",
     }
 
 

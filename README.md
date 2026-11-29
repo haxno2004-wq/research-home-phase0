@@ -84,7 +84,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.4)
+## 6. What works in this build (v0.9.5)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -138,6 +138,18 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   states are labelled, and node size is degree in this view, not a citation
   count. Verified at 360/768/1024/1440 px and in dark mode with zero overflow
   and zero console errors; Lighthouse 1.0 accessibility/best-practices/SEO.
+- **Submission workspace (v0.9.5)**: every paper has a per-journal submission
+  pack built from stored DOAJ/OpenAlex facts plus four explicit author tasks.
+  Unknown facts stay "unknown" and never block approval; known negatives (APC
+  applies, not in DOAJ) are done with a caution detail. The cover letter uses
+  only stored title/authors/journal/profile fields and an optional verbatim
+  authorship/AI-use declaration — no novelty, fit or acceptance claims.
+  Draft → approved → submitted records the signed-in actor and timestamp;
+  approval only blocks on required to-do items, and new attempts keep prior
+  packs in history. Export as text or use **Print / PDF**, which isolates the
+  pack for a clean browser print. HAXNO never submits to journals; journal
+  options exclude OpenAlex conferences/workshops/repositories when their type
+  is known.
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
   sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version

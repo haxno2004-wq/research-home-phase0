@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.4 · 2026-11-29
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.5 · 2026-11-29
 
 ## Phase tracker
 
@@ -18,7 +18,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ✅ Done (v0.9.3, 2026-11-27) |
 | Design | Next-generation UI direction lab: five concepts, light/dark tokens, graph view, contrast audit | ✅ Atlas chosen · live in app (v0.9.4) |
 | 4f | Atlas design system + one-hop citation network (stored references + OpenAlex citing works) | ✅ Done (v0.9.4, 2026-11-29) |
-| 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Next (Dec 1–2) |
+| 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
@@ -112,6 +112,26 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
     citing works (51 nodes / 50 edges); 360/768/1024/1440 px plus dark 1440
     with zero horizontal overflow and zero console errors; Lighthouse 1.0
     accessibility/best-practices/SEO; contrast light ≥5.1:1, dark ≥6.92:1.
+- **Submission workspace (Phase 6, v0.9.5, 2026-11-29)** — each paper now has a
+  submission pack:
+  - **Checklist from stored facts**: journal selection, DOAJ listing, licence,
+    APC, review process and expected publication time come only from the stored
+    DOAJ/OpenAlex recommendation run, with source + retrieval date. Unknown
+    facts stay "unknown"; known negatives (APC applies, not in DOAJ) are done
+    with a caution detail. Four author tasks are explicit and never inferred.
+  - **Stored-only cover letter**: title, authors, journal and the profile's
+    affiliation/email/display name, plus an optional verbatim authorship/AI-use
+    declaration. No novelty, fit or acceptance claims; the author edits and
+    approves the text.
+  - **Draft → approved → submitted**: approval needs a signed-in human and only
+    blocks on required to-do items; marking submitted moves a pre-submission
+    paper to `submitted` and records actor + timestamp. New attempts keep prior
+    packs in history.
+  - **Exports**: server-generated text; **Print / PDF** isolates the pack for a
+    clean browser print. HAXNO never submits to journals.
+  - **Journal filtering**: OpenAlex conferences/workshops/repositories are
+    excluded from the journal dropdown when the stored type is known; legacy
+    candidates without a type are kept rather than guessed.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -328,12 +348,25 @@ horizontal overflow and zero console errors; Lighthouse reported 1.0
 accessibility, best practices and SEO, and contrast passed in both themes. Four
 network tests were added; **115 tests pass**.
 
-**Next — Phase 6 (Dec 1–2): submission workspace inside Papers &
-Submissions.** Per-journal checklist from stored facts, cover letter using only
-stored metadata, draft → approved → submitted workflow with actor + timestamp,
-and tests proving no fabricated fields. Deployment prerequisites remain the gate
-for everything after Phase 6: VPS, domain, SSH key and a free OpenAlex key
-before more than five testers.
+**Phase 6 — Submission workspace: ✅ Done (v0.9.5, 2026-11-29).**
+Each paper now builds a submission pack from stored DOAJ/OpenAlex facts and
+explicit author tasks: checklist, stored-metadata cover letter, optional
+verbatim declaration, draft → approved → submitted with actor + timestamp, text
+export and pack-only Print / PDF. Unknown facts never block approval; known
+negatives are shown as done with caution; HAXNO never submits for the author.
+OpenAlex conferences/workshops/repositories are filtered out of journal options
+when their type is known. Ten new tests bring the suite to **125 passing**; the
+isolated browser audit covered 360/768/1024/1440 px plus dark mode with zero
+overflow, zero console errors, ≥24 px targets and contrast 4.8–15.27:1 (light)
+/ 6.92–13.33:1 (dark). The full workflow, history and export states were
+exercised, and print emulation showed only the pack (two A4 pages).
+
+**Next — Phase 7 (Dec 3–7): multi-user + security.** Invite-only accounts,
+admin/researcher roles, per-user scoping on every table, admin password reset,
+admin audit log, login/API rate limits, CSRF tokens, security headers, and
+user data export/delete. Deployment prerequisites remain the gate for
+everything after Phase 7: VPS, domain, SSH key and a free OpenAlex key before
+more than five testers.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

@@ -1,9 +1,9 @@
 # Research Hub — 30-Day Public Beta Plan
 
-**Version:** 1.3 · **Written:** 2026-11-19 · **Updated:** 2026-11-27 ·
+**Version:** 1.4 · **Written:** 2026-11-19 · **Updated:** 2026-11-29 ·
 **Status:** approved — invite-only
-beta on a free-tier VPS, focused UI refresh, ORCID public import shipped /
-login post-beta (decisions recorded in §7)
+beta on a free-tier VPS; Phase 6 submission workspace shipped, ORCID public
+import beta-only / login post-beta (decisions recorded in §7)
 
 **Target:** invite-only public beta on **2026-12-15** (27 days), with a
 hard buffer to **2026-12-18**. Open self-signup is a post-beta milestone, not
@@ -59,7 +59,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 | **4e** Sentinel Layer 1 watchdog | Nov 21 (tagged Nov 24) | 1 | Deterministic local watchdog outside the web process: `/healthz`, DB quick check, disk, verified backups, expired-only cleanup, log rotation, bounded restart; read-only Settings card | First run WARN then OK on isolated instance; 3-failure/30-min/2-per-day restart limits tested; no AI or manuscript transmission; tests pass. **✅ Done 2026-11-24 (v0.9.2)** |
 | **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored. **✅ Done 2026-11-27 (v0.9.3, ahead of schedule)** |
 | **4f** Atlas design + citation network | Nov 28–29 | 1 | Atlas tokens live (light-first + dark), Literature Network built from stored OpenAlex references + OpenAlex citing works, typed edges, synchronized graph/list/detail, 24-hour cache | No invented edges; partial/empty states labelled; 360/768/1024/1440 + dark audit with zero overflow; Lighthouse 1.0; tests. **✅ Done 2026-11-29 (v0.9.4, ahead of schedule)** |
-| **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests |
+| **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests. **✅ Done 2026-11-29 (v0.9.5, ahead of schedule)** |
 | **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
 | **9a** Deployment + hardening | Dec 8–10 | 3 | Free-tier Linux VPS, TLS, systemd, secrets, backups + restore drill, logging/monitoring, security headers, privacy/ToS drafts, staging smoke | Restore from backup verified; 0 critical/high security findings; staging stable |
 | **Beta onboarding** | Dec 11–12 | 2 | 3–5 friendly researchers, onboarding guide, feedback form, fix P1s | ≥3 users complete a real workflow; no P1 open |
@@ -213,15 +213,28 @@ than quality.
   polling, so this is a user-triggered beta-only integration — review/licence or
   remove it before any revenue-generating launch.
 
-### Phase 6 — Submission workspace (inside Papers & Submissions)
+### Phase 6 — Submission workspace (inside Papers & Submissions) — ✅ Done 2026-11-29 (v0.9.5)
 - Checklist items derive from stored journal facts (APC, license, review time,
-  DOAJ link) + user tasks; unknowns stay "unknown".
+  DOAJ link) + four explicit user tasks; unknowns stay "unknown" and never block
+  approval. Known negatives (APC applies, not in DOAJ) are done with a caution
+  detail, not a permanent to-do.
 - Cover letter template fills only stored metadata (title, authors,
-  affiliation, journal name); no invented claims. AI-use declaration is
-  included only when the author selected it.
+  affiliation, journal name); no invented claims. The authorship/AI-use
+  declaration is included only when the author opts in, verbatim.
 - Workflow: draft → approved → submitted (manual), with actor + timestamp in
-  history; export pack as text/PDF-print.
-- Tests: template has no fabricated fields, approval audit, status transitions.
+  history; new attempts keep prior packs. Export pack as text or **Print /
+  PDF**, which isolates the pack (facts, checklist, cover letter, audit trail,
+  attempts) from the rest of the paper page. HAXNO never submits to journals.
+- Journal options carry the OpenAlex source type; conferences, workshops and
+  repositories are excluded when the type is known. Legacy candidates without a
+  type are kept rather than guessed.
+- Tests: 10 new tests (125 total) cover no fabricated fields, unknown facts,
+  approval gating, submission transition, attempt history, text export,
+  auth/cascade and declaration opt-in. Isolated audit: 15 checklist items,
+  draft → approved → submitted → new draft, 2 attempts; 360/768/1024/1440 px
+  plus dark 1440 with zero overflow and zero console errors, targets ≥24 px,
+  contrast 4.8–15.27:1 light / 6.92–13.33:1 dark; print emulation produced only
+  the pack across two A4 pages.
 
 ### Phase 7 — Multi-user + security (highest risk)
 - Invite-only: admin creates a one-time invite code/link (hashed, expiring);

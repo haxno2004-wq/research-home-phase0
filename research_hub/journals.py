@@ -109,7 +109,7 @@ def recommend(paper: dict, extra_text: str = "") -> dict:
                                + (j.get("subjects") or [])).lower()
                 matched = [t for t in reference if t in hay]
                 result["candidates"].append({
-                    "source": "doaj", "found_by": q,
+                    "source": "doaj", "found_by": q, "type": "journal",
                     "title": j.get("title", ""), "publisher": j.get("publisher", ""),
                     "issn": j.get("issn", ""), "eissn": j.get("eissn", ""),
                     "license": j.get("license", ""), "apc": j.get("apc", False),
@@ -139,6 +139,7 @@ def recommend(paper: dict, extra_text: str = "") -> dict:
                 matched = [t for t in reference if t in hay]
                 result["candidates"].append({
                     "source": "openalex", "found_by": q,
+                    "type": s.get("type") or "",
                     "title": s.get("title", ""), "publisher": s.get("publisher", ""),
                     "issn": s.get("issn", ""), "homepage": s.get("homepage", ""),
                     "works_count": s.get("works_count"),

@@ -22,14 +22,14 @@ from pydantic import BaseModel
 
 from research_hub import (auth, db, documents, extract, homefeed, integrity,
                           journals, literature, orcid, sentinel, similarity,
-                          storage, textstore, writing)
+                          storage, submissions, textstore, writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.4")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.5")
 db.init_db()
 APP_STARTED_AT = time.time()
 
@@ -168,6 +168,19 @@ class DeclarationIn(BaseModel):
     ai_used: bool = False
     tools: str = ""
     scope: str = ""
+
+
+class SubmissionPackIn(BaseModel):
+    journal_name: str
+    checklist: list = []
+    include_declaration: bool = False
+    cover_letter: str = ""
+
+
+class SubmissionPreviewIn(BaseModel):
+    journal_name: str = ""
+    checklist: list = []
+    include_declaration: bool = False
 
 
 class WritingIn(BaseModel):
@@ -891,6 +904,89 @@ def create_declaration(paper_id: str, body: DeclarationIn,
         raise HTTPException(status_code=404, detail="Paper not found")
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+# ---------- Phase 6: submission workspace ----------
+
+@api.get("/papers/{paper_id}/submission-pack")
+def get_submission_pack(paper_id: str, user=Depends(current_user)):
+    paper = _require_paper(paper_id)
+    return {
+        "paper": {key: paper.get(key) for key in (
+            "id", "title", "authors", "abstract", "keywords", "journal_name",
+            "status", "submission_date", "is_demo")},
+        "pack": submissions.latest_for_paper(paper_id),
+        "history": submissions.history_for_paper(paper_id),
+        "journal_options": submissions.journal_options(paper_id),
+        "declaration": integrity.latest_for_paper(paper_id),
+        "profile": {
+            "display_name": user.get("display_name", ""),
+            "affiliation": user.get("affiliation", ""),
+            "email": user.get("email", ""),
+        },
+    }
+
+
+@api.post("/papers/{paper_id}/submission-pack/preview")
+def preview_submission_pack(paper_id: str, body: SubmissionPreviewIn,
+                            user=Depends(current_user)):
+    _require_paper(paper_id)
+    try:
+        return submissions.preview(paper_id, body.journal_name, user,
+                                   body.checklist, body.include_declaration)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Paper not found")
+
+
+@api.post("/papers/{paper_id}/submission-pack")
+def save_submission_pack(paper_id: str, body: SubmissionPackIn,
+                         user=Depends(current_user)):
+    _require_paper(paper_id)
+    try:
+        return submissions.save_draft(
+            paper_id, body.journal_name, user, body.checklist,
+            body.include_declaration, body.cover_letter)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Paper not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.post("/papers/{paper_id}/submission-pack/approve")
+def approve_submission_pack(paper_id: str, user=Depends(current_user)):
+    _require_paper(paper_id)
+    try:
+        return submissions.approve(paper_id, user)
+    except KeyError as exc:
+        detail = str(exc.args[0]) if exc.args else "No submission pack"
+        raise HTTPException(status_code=404, detail=detail)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.post("/papers/{paper_id}/submission-pack/submit")
+def submit_submission_pack(paper_id: str, user=Depends(current_user)):
+    _require_paper(paper_id)
+    try:
+        return submissions.mark_submitted(paper_id, user)
+    except KeyError as exc:
+        detail = str(exc.args[0]) if exc.args else "No submission pack"
+        raise HTTPException(status_code=404, detail=detail)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api.get("/papers/{paper_id}/submission-pack/export")
+def export_submission_pack(paper_id: str):
+    paper = _require_paper(paper_id)
+    pack = submissions.latest_for_paper(paper_id)
+    if not pack:
+        raise HTTPException(status_code=404, detail="No submission pack yet")
+    text = submissions.export_text(pack, paper)
+    filename = f"submission-pack-{paper_id}.txt"
+    return Response(text, media_type="text/plain; charset=utf-8",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{filename}"'})
 
 
 # ---------- researcher portfolio ----------
