@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en" data-dir="atlas" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HAXNO Research Hub design lab: five UI directions and accessible colour systems for review.">
+<meta name="color-scheme" content="light dark">
+<title>HAXNO Research Hub &middot; Design Directions</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173A5E'/%3E%3Cpath d='M8 10h16v3H8zm0 6h10v3H8zm0 6h13v3H8z' fill='%23F3EBDD'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="lab.css?v=20261127d">
+<link rel="stylesheet" href="themes.css?v=20261127d">
+<link rel="stylesheet" href="preview.css?v=20261127d">
+</head>
+<body>
+<a class="skip-link" href="#detailName">Skip to the design directions</a>
+
+<header class="lab-header">
+  <a class="lab-brand" href="#top" aria-label="HAXNO design lab home">
+    <span class="lab-mark" aria-hidden="true">H</span>
+    <span class="lab-brand-copy"><b>HAXNO Design Lab</b><small>Five directions for Research Hub &middot; concept 0.1</small></span>
+  </a>
+  <div class="lab-tools" aria-label="Preview controls">
+    <div class="seg" role="group" aria-label="Colour theme">
+      <button type="button" data-theme-btn="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-btn="dark" aria-pressed="false">Dark</button>
+    </div>
+    <div class="seg" role="group" aria-label="Preview width">
+      <button type="button" data-vp-btn="desktop" aria-pressed="true">Desktop</button>
+      <button type="button" data-vp-btn="tablet" aria-pressed="false">Tablet</button>
+      <button type="button" data-vp-btn="phone" aria-pressed="false">Phone</button>
+    </div>
+    <button type="button" class="lab-btn" id="motionBtn">Replay motion</button>
+  </div>
+</header>
+
+<main class="lab-shell" id="top">
+  <aside class="dir-rail" aria-label="Design directions">
+    <div class="rail-head">
+      <p class="lab-eyebrow">Directions</p>
+      <p class="rail-hint">Choose a concept, then switch theme and width.</p>
+    </div>
+
+    <button class="dir-card" type="button" data-dir-btn="reading" aria-pressed="false">
+      <span class="dir-num">01</span>
+      <span class="dir-copy"><b>Reading Room</b><small>Warm editorial calm</small></span>
+      <span class="dir-dots" aria-hidden="true"><i style="background:#1F5A52"></i><i style="background:#9A4E2F"></i><i style="background:#F6F1E7"></i></span>
+    </button>
+    <button class="dir-card" type="button" data-dir-btn="lumen" aria-pressed="false">
+      <span class="dir-num">02</span>
+      <span class="dir-copy"><b>Lumen</b><small>Precise, airy, contemporary</small></span>
+      <span class="dir-dots" aria-hidden="true"><i style="background:#2E6BFF"></i><i style="background:#0E9F8A"></i><i style="background:#F4F6F9"></i></span>
+    </button>
+    <button class="dir-card" type="button" data-dir-btn="atlas" aria-pressed="true">
+      <span class="dir-num">03</span>
+      <span class="dir-copy"><b>Atlas</b><small>Scholarly cartography</small></span>
+      <span class="dir-dots" aria-hidden="true"><i style="background:#173A5E"></i><i style="background:#B5653A"></i><i style="background:#F3EBDD"></i></span>
+    </button>
+    <button class="dir-card" type="button" data-dir-btn="swiss" aria-pressed="false">
+      <span class="dir-num">04</span>
+      <span class="dir-copy"><b>Swiss Index</b><small>Modernist signal, no noise</small></span>
+      <span class="dir-dots" aria-hidden="true"><i style="background:#1B2ACC"></i><i style="background:#E03C31"></i><i style="background:#F7F7F2"></i></span>
+    </button>
+    <button class="dir-card" type="button" data-dir-btn="aurora" aria-pressed="false">
+      <span class="dir-num">05</span>
+      <span class="dir-copy"><b>Aurora</b><small>Nocturnal, luminous, spatial</small></span>
+      <span class="dir-dots" aria-hidden="true"><i style="background:#7C9CFF"></i><i style="background:#4FE0C1"></i><i style="background:#090B12"></i></span>
+    </button>
+
+    <div class="rail-note">
+      <b>All five pass WCAG AA</b>
+      <span>Body text 4.5:1 &middot; UI and graph marks 3:1</span>
+    </div>
+  </aside>
+
+  <section class="lab-main" aria-labelledby="detailName">
+    <div class="lab-intro">
+      <p class="lab-eyebrow" id="detailKicker">Concept 03 &middot; Atlas</p>
+      <div class="intro-title-row">
+        <h1 id="detailName" tabindex="-1">Atlas</h1>
+        <span class="intro-badge" id="detailBadge">Recommended</span>
+      </div>
+      <p class="lab-lede" id="detailThesis">A map-first research environment where the citation graph is a primary way to navigate a field.</p>
+      <div class="tag-row" id="detailTags"></div>
+    </div>
+
+    <div class="preview-toolbar">
+      <div class="seg seg-tabs" role="tablist" aria-label="Preview screen">
+        <button type="button" role="tab" id="tabHome" aria-selected="true" aria-controls="viewHome" data-view-btn="home">Research Home</button>
+        <button type="button" role="tab" id="tabNetwork" aria-selected="false" aria-controls="viewNetwork" data-view-btn="network">Literature network</button>
+      </div>
+      <p class="preview-note"><span class="live-dot" aria-hidden="true"></span> Interactive concept &middot; sample content, not live scholarly data</p>
+    </div>
+
+    <div class="preview-stage" id="previewStage" data-vp="desktop">
+      <div class="app-frame" id="labPreview">
+        <div class="app-demo-bar"><span>Concept preview</span><span>Sample titles, authors and graph edges</span></div>
+
+        <header class="app-header">
+          <a class="app-brand" href="#top" data-demo-action="Navigation is not wired in this concept lab.">
+            <span class="app-mark" aria-hidden="true">H</span>
+            <span class="app-brand-copy"><b>HAXNO</b><small>Research Hub</small></span>
+          </a>
+          <nav class="app-nav" aria-label="Preview primary navigation">
+            <a href="#top" class="is-active" id="previewNavHome" aria-current="page" data-demo-action="Navigation is not wired in this concept lab.">Research Home</a>
+            <a href="#top" data-demo-action="Navigation is not wired in this concept lab.">Portfolio</a>
+            <a href="#top" data-demo-action="Navigation is not wired in this concept lab.">Papers</a>
+            <a href="#top" data-demo-action="Navigation is not wired in this concept lab.">Journals</a>
+            <a href="#top" id="previewNavLiterature" data-demo-action="Navigation is not wired in this concept lab.">Literature</a>
+          </nav>
+          <div class="app-actions">
+            <button class="app-icon" type="button" aria-label="Search" data-demo-action="Search is not wired in this concept lab.">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            </button>
+            <button class="app-icon" type="button" aria-label="Notifications" data-demo-action="Notifications are not wired in this concept lab.">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+            </button>
+            <span class="app-avatar" aria-label="Signed in as sample researcher">R</span>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <section id="viewHome" class="app-view" role="tabpanel" aria-labelledby="tabHome">
+            <div class="app-hero">
+              <p class="app-eyebrow">Literature survey</p>
+              <h2>Trace the conversation around a paper.</h2>
+              <p class="app-hero-copy">Follow citations, shared methods and open-access versions. Every connection keeps its source and retrieval date.</p>
+              <button class="app-search" type="button" data-demo-action="Search is not wired in this concept lab.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+                <span>Search a title, author, DOI or topic</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              <div class="filter-row" role="group" aria-label="Search filters">
+                <button class="filter-chip is-on" type="button" aria-pressed="true" data-chip>All sources</button>
+                <button class="filter-chip" type="button" aria-pressed="false" data-chip>Open access</button>
+                <button class="filter-chip" type="button" aria-pressed="false" data-chip>Last 5 years</button>
+                <span class="filter-source">OpenAlex + Crossref</span>
+              </div>
+            </div>
+
+            <div class="app-grid">
+              <section class="feed-panel" aria-labelledby="feedTitle">
+                <div class="panel-head">
+                  <div><p class="app-eyebrow">Research feed</p><h3 id="feedTitle">New in your fields</h3></div>
+                  <span class="source-stamp">OpenAlex &middot; cached</span>
+                </div>
+                <article class="paper-card">
+                  <div class="paper-top"><span class="paper-source">OpenAlex</span><span class="paper-type">Journal article</span></div>
+                  <h4>Citation Networks as Cartographies of Knowledge</h4>
+                  <p class="paper-meta">Sample authors &middot; Sample Journal &middot; 2026</p>
+                  <p class="paper-abs">A sample abstract used only to test reading rhythm, line length and hierarchy in this concept.</p>
+                  <div class="paper-foot"><span class="data-honest">Metrics not shown &middot; data unavailable</span><button type="button" class="text-btn" data-demo-action="Saving is not wired in this concept lab.">Save</button></div>
+                </article>
+                <article class="paper-card">
+                  <div class="paper-top"><span class="paper-source">Crossref</span><span class="paper-type">Review</span></div>
+                  <h4>Designing for Trust in Scholarly Interfaces</h4>
+                  <p class="paper-meta">Sample authors &middot; Sample Journal &middot; 2026</p>
+                  <p class="paper-abs">A second sample record for testing a quieter card and a source-linked metadata block.</p>
+                  <div class="paper-foot"><span class="data-honest">Source-linked record</span><button type="button" class="text-btn" data-demo-action="Saving is not wired in this concept lab.">Save</button></div>
+                </article>
+              </section>
+
+              <aside class="app-rail" aria-label="Research context">
+                <section class="rail-card graph-mini">
+                  <div class="panel-head"><div><p class="app-eyebrow">Citation map</p><h3>One hop out</h3></div><span class="mini-count">8 nodes</span></div>
+                  <svg viewBox="0 0 280 168" role="img" aria-labelledby="miniGraphTitle miniGraphDesc">
+                    <title id="miniGraphTitle">Sample citation map</title>
+                    <desc id="miniGraphDesc">A central sample paper connected to five nearby papers.</desc>
+                    <g class="mini-edges" aria-hidden="true">
+                      <path d="M140 84 72 44M140 84 212 40M140 84 228 104M140 84 94 136M140 84 46 112"/>
+                    </g>
+                    <g class="mini-nodes" aria-hidden="true">
+                      <circle class="mini-seed" cx="140" cy="84" r="13"/>
+                      <circle cx="72" cy="44" r="7"/><circle cx="212" cy="40" r="7"/><circle cx="228" cy="104" r="7"/><circle cx="94" cy="136" r="7"/><circle cx="46" cy="112" r="7"/>
+                    </g>
+                  </svg>
+                  <button type="button" class="rail-link" data-view-link="network">Open network view <span aria-hidden="true">&rarr;</span></button>
+                </section>
+
+                <section class="rail-card">
+                  <div class="panel-head"><div><p class="app-eyebrow">Reading queue</p><h3>Saved for later</h3></div><span class="mini-count">2</span></div>
+                  <div class="queue-item"><span class="queue-dot"></span><div><b>The Quiet Architecture of Reading</b><small>Sample record &middot; queued</small></div></div>
+                  <div class="queue-item"><span class="queue-dot"></span><div><b>Local-First Integrity Checks</b><small>Sample record &middot; queued</small></div></div>
+                </section>
+
+                <section class="rail-card source-card">
+                  <div class="panel-head"><div><p class="app-eyebrow">Source status</p><h3>Live metadata</h3></div></div>
+                  <div class="source-row"><span class="status-dot ok"></span><b>OpenAlex</b><span>Connected</span></div>
+                  <div class="source-row"><span class="status-dot ok"></span><b>Crossref</b><span>Connected</span></div>
+                  <div class="source-row"><span class="status-dot beta"></span><b>ORCID</b><span>Beta &middot; consent</span></div>
+                  <p class="source-foot">No counts or metrics are invented in this preview.</p>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section id="viewNetwork" class="app-view is-hidden" role="tabpanel" aria-labelledby="tabNetwork">
+            <div class="network-head">
+              <div>
+                <p class="app-eyebrow">Literature network</p>
+                <h2>Citation neighbourhood</h2>
+                <p class="network-seed">Seed: <b>Citation Networks as Cartographies of Knowledge</b> <span>sample record</span></p>
+              </div>
+              <div class="network-actions">
+                <button type="button" class="app-btn ghost" data-demo-action="Filters are not wired in this concept lab.">Filters</button>
+                <button type="button" class="app-btn" data-demo-action="Expanding the graph is not wired in this concept lab.">Expand one hop</button>
+              </div>
+            </div>
+
+            <div class="network-body">
+              <div class="graph-wrap">
+                <svg class="network-graph" viewBox="0 0 760 470" role="img" aria-labelledby="graphTitle graphDesc">
+                  <title id="graphTitle">Sample citation network around one paper</title>
+                  <desc id="graphDesc">A central seed paper connected to seven sample papers. The list beside the graph names every connection and its relation type.</desc>
+                  <g class="graph-grid" aria-hidden="true">
+                    <path d="M0 94h760M0 188h760M0 282h760M0 376h760M152 0v470M304 0v470M456 0v470M608 0v470"/>
+                  </g>
+                  <g class="graph-edges" aria-hidden="true">
+                    <path class="edge cites" d="M380 232 C320 190 260 150 202 124"/>
+                    <path class="edge cited" d="M380 232 C450 180 510 140 562 118"/>
+                    <path class="edge cites" d="M380 232 C460 246 530 252 610 264"/>
+                    <path class="edge cited" d="M380 232 C440 310 480 360 530 392"/>
+                    <path class="edge cites" d="M380 232 C320 300 290 340 250 386"/>
+                    <path class="edge cited" d="M380 232 C300 240 220 252 132 268"/>
+                    <path class="edge method" d="M202 124 C180 180 150 220 132 268"/>
+                    <path class="edge method" d="M562 118 C600 160 610 210 610 264"/>
+                    <path class="edge cites" d="M610 264 C590 320 560 360 530 392"/>
+                    <path class="edge method" d="M250 386 C210 350 170 310 132 268"/>
+                  </g>
+                  <g class="graph-nodes">
+                    <g class="node seed" transform="translate(380 232)">
+                      <circle r="34"/><text class="node-title" y="-2">Seed</text><text class="node-sub" y="14">paper</text>
+                    </g>
+                    <g class="node g1" transform="translate(202 124)"><circle r="24"/><text class="node-title" y="4">Methods</text></g>
+                    <g class="node g2" transform="translate(562 118)"><circle r="26"/><text class="node-title" y="4">Review</text></g>
+                    <g class="node g3" transform="translate(610 264)"><circle r="23"/><text class="node-title" y="4">Dataset</text></g>
+                    <g class="node g4" transform="translate(530 392)"><circle r="22"/><text class="node-title" y="4">Follow-up</text></g>
+                    <g class="node g5" transform="translate(250 386)"><circle r="22"/><text class="node-title" y="4">Theory</text></g>
+                    <g class="node g6" transform="translate(132 268)"><circle r="27"/><text class="node-title" y="4">Earlier</text></g>
+                    <g class="node g2" transform="translate(380 72)"><circle r="20"/><text class="node-title" y="4">Survey</text></g>
+                    <path class="edge method" d="M380 232 C378 180 379 130 380 92" aria-hidden="true"/>
+                  </g>
+                </svg>
+                <div class="graph-legend" aria-label="Edge legend">
+                  <span><i class="legend-line cites"></i> Cites seed</span>
+                  <span><i class="legend-line cited"></i> Cited by seed</span>
+                  <span><i class="legend-line method"></i> Shared method</span>
+                </div>
+                <p class="graph-note">Illustrative layout &middot; sample edges, not live data</p>
+              </div>
+
+              <aside class="network-list" aria-labelledby="connectedTitle">
+                <div class="network-list-head">
+                  <div><p class="app-eyebrow">Connected papers</p><h3 id="connectedTitle">7 in this view</h3></div>
+                  <button type="button" class="text-btn" data-demo-action="List export is not wired in this concept lab.">Export list</button>
+                </div>
+                <article class="connected-item"><span class="rel-badge cites">Cites seed</span><b>Methods for Mapping Citation Communities</b><small>Sample record &middot; OpenAlex</small></article>
+                <article class="connected-item"><span class="rel-badge cited">Cited by seed</span><b>A Review of Research Cartography</b><small>Sample record &middot; Crossref</small></article>
+                <article class="connected-item"><span class="rel-badge cites">Cites seed</span><b>Open Scholarly Graphs at Scale</b><small>Sample record &middot; OpenAlex</small></article>
+                <article class="connected-item"><span class="rel-badge cited">Cited by seed</span><b>Following a Citation Trail</b><small>Sample record &middot; OpenAlex</small></article>
+                <article class="connected-item"><span class="rel-badge method">Shared method</span><b>Network Reading in the Humanities</b><small>Sample record &middot; Crossref</small></article>
+                <article class="connected-item"><span class="rel-badge cited">Cited by seed</span><b>Earlier Maps of Scientific Knowledge</b><small>Sample record &middot; OpenAlex</small></article>
+                <article class="connected-item"><span class="rel-badge cites">Cites seed</span><b>Theories of Scholarly Connection</b><small>Sample record &middot; Crossref</small></article>
+                <p class="network-foot">Every node has a list equivalent. Colour is never the only cue.</p>
+              </aside>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-grid">
+      <section class="concept-panel">
+        <p class="lab-eyebrow">Why it works</p>
+        <p id="detailWhy"></p>
+        <div class="two-col-lists">
+          <div><h3>Strengths</h3><ul id="detailStrengths"></ul></div>
+          <div><h3>Watch-outs</h3><ul id="detailWatch"></ul></div>
+        </div>
+        <p class="signature-line"><b>Signature moves:</b> <span id="detailSignature"></span></p>
+      </section>
+
+      <section class="concept-panel">
+        <div class="panel-title-row">
+          <div><p class="lab-eyebrow">Colour system</p><h2>Roles, not decoration</h2></div>
+          <button type="button" class="lab-btn small" id="copyBtn">Copy tokens</button>
+        </div>
+        <div class="swatch-group" id="paletteChips" aria-label="Core colour roles"></div>
+        <p class="swatch-label">Graph palette</p>
+        <div class="swatch-group graph-chips" id="graphChips" aria-label="Graph colours"></div>
+        <p class="palette-note" id="paletteNote"></p>
+      </section>
+
+      <section class="concept-panel">
+        <p class="lab-eyebrow">Type &amp; motion</p>
+        <h2 id="detailTypeTitle">Editorial display, quiet metadata</h2>
+        <p id="detailType"></p>
+        <div class="type-specimen">
+          <span class="specimen-display">Read closely.</span>
+          <span class="specimen-body">A scholarly interface should make the next useful action obvious without making the page loud.</span>
+          <span class="specimen-meta">SAMPLE RECORD &middot; 2026 &middot; DOI 00.0000/sample</span>
+        </div>
+        <div class="motion-line"><span class="motion-dot" aria-hidden="true"></span><p id="detailMotion"></p></div>
+        <button type="button" class="lab-btn small" id="motionBtn2">Replay this transition</button>
+      </section>
+
+      <section class="concept-panel">
+        <p class="lab-eyebrow">Network view</p>
+        <h2 id="detailNetworkTitle">The graph is the workspace</h2>
+        <p id="detailNetwork"></p>
+        <p class="best-for"><b>Best for:</b> <span id="detailBest"></span></p>
+        <div class="network-rules">
+          <span>Typed edges</span><span>List fallback</span><span>Focus + context</span><span>Reduced motion</span>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<section class="compare-section" aria-labelledby="compareTitle">
+  <div class="compare-head">
+    <div><p class="lab-eyebrow">Side by side</p><h2 id="compareTitle">Compare the five palettes</h2></div>
+    <p>Each card shows the light system above the dark system. The preview above shows the same components in the selected direction.</p>
+  </div>
+  <div class="compare-grid">
+    <article class="compare-card" data-dir="reading" data-theme="light">
+      <div class="compare-top"><span>01</span><h3>Reading Room</h3></div>
+      <p>Paper-first, editorial, built for long reading and careful citation.</p>
+      <div class="compare-sw" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <div class="compare-sw" data-dir="reading" data-theme="dark" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <button type="button" class="pick-btn" data-pick="reading">Preview this direction</button>
+    </article>
+    <article class="compare-card" data-dir="lumen" data-theme="light">
+      <div class="compare-top"><span>02</span><h3>Lumen</h3></div>
+      <p>Clear, fast and contemporary: the safest mainstream premium read.</p>
+      <div class="compare-sw" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <div class="compare-sw" data-dir="lumen" data-theme="dark" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <button type="button" class="pick-btn" data-pick="lumen">Preview this direction</button>
+    </article>
+    <article class="compare-card" data-dir="atlas" data-theme="light">
+      <div class="compare-top"><span>03</span><h3>Atlas</h3></div>
+      <p>Scholarly cartography: the citation graph becomes the product surface.</p>
+      <div class="compare-sw" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <div class="compare-sw" data-dir="atlas" data-theme="dark" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <button type="button" class="pick-btn" data-pick="atlas">Preview this direction</button>
+    </article>
+    <article class="compare-card" data-dir="swiss" data-theme="light">
+      <div class="compare-top"><span>04</span><h3>Swiss Index</h3></div>
+      <p>High-density modernism for researchers who want signal, not decoration.</p>
+      <div class="compare-sw" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <div class="compare-sw" data-dir="swiss" data-theme="dark" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <button type="button" class="pick-btn" data-pick="swiss">Preview this direction</button>
+    </article>
+    <article class="compare-card" data-dir="aurora" data-theme="light">
+      <div class="compare-top"><span>05</span><h3>Aurora</h3></div>
+      <p>Dark-first, luminous and spatial, with a calm dawn light theme.</p>
+      <div class="compare-sw" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <div class="compare-sw" data-dir="aurora" data-theme="dark" aria-hidden="true"><i style="background:var(--bg)"></i><i style="background:var(--surface)"></i><i style="background:var(--ink)"></i><i style="background:var(--brand)"></i><i style="background:var(--accent)"></i><i style="background:var(--graph3)"></i></div>
+      <button type="button" class="pick-btn" data-pick="aurora">Preview this direction</button>
+    </article>
+  </div>
+
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <caption class="sr-only">Design direction comparison</caption>
+      <thead><tr><th scope="col">Direction</th><th scope="col">Trust</th><th scope="col">Density</th><th scope="col">Distinctiveness</th><th scope="col">Graph-first</th><th scope="col">Build effort</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Reading Room</th><td>High</td><td>Medium</td><td>High</td><td>Low</td><td>Medium</td></tr>
+        <tr><th scope="row">Lumen</th><td>High</td><td>Medium</td><td>Medium</td><td>Medium</td><td>Medium</td></tr>
+        <tr><th scope="row">Atlas</th><td>High</td><td>High</td><td>High</td><td>High</td><td>High</td></tr>
+        <tr><th scope="row">Swiss Index</th><td>High</td><td>High</td><td>High</td><td>Low</td><td>Low</td></tr>
+        <tr><th scope="row">Aurora</th><td>Medium</td><td>Medium</td><td>High</td><td>High</td><td>High</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="decision-section" aria-labelledby="decisionTitle">
+  <div class="decision-copy">
+    <p class="lab-eyebrow">Recommendation</p>
+    <h2 id="decisionTitle">Lead with Atlas. Borrow Lumen&rsquo;s polish. Keep Reading Room&rsquo;s type.</h2>
+    <p>Atlas is the only direction where the citation network is a first-class workspace rather than a widget. That is the clearest product difference in a crowded literature-search market. Lumen contributes the calm spacing and motion discipline; Reading Room contributes the serif/sans contrast that makes a scholarly record feel authored, not generated.</p>
+    <p class="decision-alternate"><b>If you want the safest mainstream first impression, choose Lumen.</b> If your first users are humanities readers, choose Reading Room. Swiss Index is the fastest to build and the strongest for dense tables. Aurora is the strongest dark demo, but it should not be the only theme.</p>
+  </div>
+  <div class="decision-actions">
+    <button type="button" class="lab-btn primary" data-pick="atlas">Open Atlas preview</button>
+    <button type="button" class="lab-btn" data-pick="lumen">Compare Lumen</button>
+  </div>
+</section>
+
+<footer class="lab-footer">
+  <p>HAXNO Research Hub &middot; design concept lab &middot; 27 Nov 2026</p>
+  <p>All palettes checked against WCAG 2.2 AA contrast targets. No external fonts, images or trackers.</p>
+</footer>
+
+<p class="sr-only" id="labStatus" aria-live="polite"></p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog class="token-dialog" id="tokenDialog" aria-labelledby="tokenDialogTitle">
+  <div class="token-dialog-head">
+    <div>
+      <p class="lab-eyebrow">Colour tokens</p>
+      <h2 id="tokenDialogTitle">Copy the current block</h2>
+    </div>
+    <button type="button" class="lab-btn small" id="tokenClose">Close</button>
+  </div>
+  <p class="token-dialog-note">Clipboard access is blocked in this browser. Select the text below and copy it manually.</p>
+  <textarea id="tokenText" readonly spellcheck="false" aria-label="Current colour tokens"></textarea>
+</dialog>
+
+<script src="lab.js?v=20261127d"></script>
+</body>
+</html>

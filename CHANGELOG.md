@@ -1,5 +1,60 @@
 # CHANGELOG
 
+## v0.9.4 — 2026-11-29 — Atlas design system + citation network
+
+### Added
+- **Atlas design system is now the live UI**: warm-paper light tokens
+  (`--bg #F3EBDD`, `--panel #FBF6EC`, `--ink #16202C`, `--brand #173A5E`,
+  `--accent #B5653A`) as the default theme, plus a deep-navy dark theme.
+  Reading Room serif titles, Lumen spacing/motion discipline, restyled
+  masthead, search, auth panel, toasts, buttons, avatars and brand
+  SVG/favicon.
+- **Citation Network tab** in Literature & Integrity: for a selected verified
+  paper, builds a one-hop graph from **stored OpenAlex references** plus
+  **OpenAlex citing works** (`/works?filter=cites:{id}`). Up to 25 citing works
+  are shown of the provider-reported total. The API returns `seed`, `nodes`,
+  `edges`, `references`, `citing`, `counts`, `sections`, `status`, `errors`,
+  `cached`, `retrieved_at`, `limits` and `notes`.
+- **`GET /api/papers/{paper_id}/network`** and
+  `literature.network(user_id, paper_id, limit=25)` with a 24-hour cache
+  (`openalex_citing`) and the existing 30/provider/user/day quota.
+- **Typed edges only**: `cited` (seed cites connected work, dashed copper) and
+  `cites` (connected work cites seed, solid navy). Shared keywords are never
+  drawn as citation edges.
+- **Graph UI**: synchronized list selection, keyboard activation and focus
+  restoration, focus dimming, detail panel with relationship / DOI / OpenAlex
+  ID / source / retrieval date, dense-graph label policy (>16 nodes shows the
+  seed caption and selected-node label only), short `W…` OpenAlex IDs, capped
+  scrolling list (640 px desktop, 440 px ≤940, 60vh ≤640), and mobile order
+  graph → detail → list.
+
+### Honesty
+- One hop only; node size reflects degree in this view, not a citation count.
+- References without an OpenAlex ID remain listed with `linked: false` and no
+  graph edge.
+- Partial/empty/unavailable states are labelled; provider counts are shown as
+  reported, not as verified totals.
+
+### Verified
+- **4 new network tests; 115 total passing**;
+  `node --check research_hub/static/app.js` passes.
+- Isolated audit on real DOI `10.1038/nature14539`: Crossref/OpenAlex
+  verification OK, 25 stored references, 25 of 106,309 citing works,
+  **51 nodes / 50 edges**.
+- Browser audit at true 360/768/1024/1440 px plus dark 1440: zero horizontal
+  overflow, zero console errors. Lighthouse **1.0 accessibility / 1.0 best
+  practices / 1.0 SEO**. Contrast: light lowest 5.1:1, dark lowest 6.92:1.
+- Fixed during audit: graph card stretching to list height, invisible seed
+  label over converging edges (moved to a caption), unlinked references
+  rendered as non-interactive rows, focus lost after keyboard activation, list
+  scroll reset, and mobile detail placement.
+
+### Docs
+- `docs/design/DESIGN_DIRECTIONS.md` records the Atlas decision and the
+  five-direction lab; `docs/COMPETITIVE_ANALYSIS_GOOGLE_2026.md` records the
+  Google Deep Review / PaperOrchestra comparison and the "verified by
+  construction" positioning.
+
 ## v0.9.3 — 2026-11-27 — ORCID public-record import
 
 ### Added

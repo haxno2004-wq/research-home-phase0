@@ -385,6 +385,18 @@ REFERENCE_ROWS = [
 DOAJ_JOURNAL = {"in_doaj": True, "title": "Journal of Tests",
                 "publisher": "Honest Publishers", "license": "CC BY",
                 "apc": False, "url": "https://doaj.org/toc/jot"}
+CITING_WORKS = {
+    "results": [
+        {"oa_id": "https://openalex.org/W3", "doi": "10.1000/cite.1",
+         "title": "A later work citing the seed", "authors": "C. Citer",
+         "year": 2023, "venue": "Citing Journal", "external_id":
+         "https://openalex.org/W3"},
+        {"oa_id": "https://openalex.org/W4", "doi": "",
+         "title": "Another work citing the seed", "authors": "D. Later",
+         "year": 2024, "venue": "", "external_id": "https://openalex.org/W4"},
+    ],
+    "total": 42,
+}
 
 
 @pytest.fixture()
@@ -475,6 +487,115 @@ def test_reverify_replaces_previous_data(authed, mock_sources):
     assert len([s for s in p["sources"] if s["source"] == "crossref"]) == 1
     refs = authed.get(f"/api/papers/{paper['id']}/references").json()["references"]
     assert len(refs) == 2
+
+
+def test_network_builds_typed_edges_and_uses_cache(authed, mock_sources,
+                                                   monkeypatch):
+    calls = {"n": 0}
+
+    def citing(oa_id, limit=25):
+        calls["n"] += 1
+        assert oa_id.endswith("W9999")
+        return dict(CITING_WORKS)
+
+    monkeypatch.setattr(openalex, "fetch_citing_works", citing)
+    paper = _create(authed, doi="10.1000/fake.2026")
+    authed.post(f"/api/papers/{paper['id']}/verify")
+
+    res = authed.get(f"/api/papers/{paper['id']}/network")
+    assert res.status_code == 200, res.text
+    r = res.json()
+    assert r["status"] == "ok"
+    assert r["errors"] == {}
+    assert r["seed"]["oa_id"] == "https://openalex.org/W9999"
+    assert r["seed"]["source"] == "local record + OpenAlex"
+    assert r["counts"] == {
+        "references": 2, "references_linked": 1,
+        "citing": 2, "citing_total": 42,
+        "nodes": 4, "edges": 3,
+    }
+    assert {e["type"] for e in r["edges"]} == {"cites", "cited"}
+    assert all(e["source"] == "openalex" and e["retrieved_at"]
+               for e in r["edges"])
+    assert all(e["label"] for e in r["edges"])
+    assert r["cached"]["citing"] is False
+    assert r["sections"]["citing"]["cached"] is False
+    assert r["sections"]["references"]["retrieved_at"]
+    assert r["sections"]["citing"]["retrieved_at"]
+    assert r["retrieved_at"]
+
+    by_node = {n["id"]: n for n in r["nodes"]}
+    assert by_node["seed"]["degree"] == 3
+    assert by_node["https://openalex.org/W1"]["kind"] == "reference"
+    assert by_node["https://openalex.org/W3"]["kind"] == "citing"
+    assert by_node["https://openalex.org/W3"]["degree"] == 1
+    assert r["references"][1]["linked"] is False
+    assert r["references"][1]["node_id"] == ""
+    assert any("Shared keywords are never drawn as citations." in n
+               for n in r["notes"])
+
+    second = authed.get(f"/api/papers/{paper['id']}/network").json()
+    assert calls["n"] == 1                    # second call is a cache hit
+    assert second["cached"]["citing"] is True
+    assert second["counts"]["edges"] == 3
+
+
+def test_network_reports_citing_failure_without_losing_references(
+        authed, mock_sources, monkeypatch):
+    paper = _create(authed, doi="10.1000/fake.2026")
+    authed.post(f"/api/papers/{paper['id']}/verify")
+
+    def boom(oa_id, limit=25):
+        raise source_base.SourceError("rate limited by the provider (HTTP 429)")
+
+    monkeypatch.setattr(openalex, "fetch_citing_works", boom)
+    r = authed.get(f"/api/papers/{paper['id']}/network").json()
+    assert r["status"] == "partial"
+    assert "rate limited" in r["errors"]["citing"]
+    assert r["sections"]["citing"]["status"] == "unavailable"
+    assert r["counts"]["references"] == 2
+    assert r["counts"]["references_linked"] == 1
+    assert r["counts"]["citing"] == 0
+    assert {e["type"] for e in r["edges"]} == {"cited"}
+    assert any(n["kind"] == "reference" for n in r["nodes"])
+
+
+def test_network_without_openalex_record_is_honest(authed, monkeypatch):
+    paper = _create(authed)
+    monkeypatch.setattr(
+        openalex, "fetch_citing_works",
+        lambda *a, **k: pytest.fail("must not call OpenAlex without an ID"))
+    r = authed.get(f"/api/papers/{paper['id']}/network").json()
+    assert r["status"] == "unavailable"
+    assert "OpenAlex" in r["errors"]["citing"]
+    assert "reference" in r["errors"]["references"].lower()
+    assert r["counts"] == {
+        "references": 0, "references_linked": 0,
+        "citing": 0, "citing_total": None,
+        "nodes": 1, "edges": 0,
+    }
+    assert [n["id"] for n in r["nodes"]] == ["seed"]
+    assert r["references"] == [] and r["citing"] == []
+
+
+def test_network_quota_error_is_reported(authed, mock_sources, monkeypatch):
+    paper = _create(authed, doi="10.1000/fake.2026")
+    authed.post(f"/api/papers/{paper['id']}/verify")
+
+    def no_quota(*args, **kwargs):
+        raise literature.QuotaExceeded(
+            "Daily openalex search limit (30) reached. Cached results are "
+            "still served; try again tomorrow.")
+
+    monkeypatch.setattr(literature, "consume_quota", no_quota)
+    monkeypatch.setattr(
+        openalex, "fetch_citing_works",
+        lambda *a, **k: pytest.fail("must not fetch when quota is spent"))
+    r = authed.get(f"/api/papers/{paper['id']}/network").json()
+    assert r["status"] == "partial"
+    assert "Daily openalex search limit" in r["errors"]["citing"]
+    assert r["counts"]["citing"] == 0
+    assert r["counts"]["references"] == 2
 
 
 def test_paper_abstract_and_keywords_roundtrip(authed):

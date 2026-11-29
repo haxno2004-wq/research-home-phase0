@@ -29,7 +29,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.3")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.4")
 db.init_db()
 APP_STARTED_AT = time.time()
 
@@ -576,6 +576,21 @@ def verify_paper(paper_id: str):
 def paper_references(paper_id: str):
     _require_paper(paper_id)
     return {"references": db.get_references(paper_id)}
+
+
+@api.get("/papers/{paper_id}/network")
+def paper_network(paper_id: str, user=Depends(current_user)):
+    """One-hop citation network from stored OpenAlex metadata.
+
+    Edges are created only from stored `referenced_works` and OpenAlex
+    `cites:<oa_id>` results. A provider failure returns a partial response
+    with section errors; it never invents a node or an edge.
+    """
+    _require_paper(paper_id)
+    try:
+        return literature.network(user["id"], paper_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Paper not found")
 
 
 @api.post("/papers/{paper_id}/recommend-journals")

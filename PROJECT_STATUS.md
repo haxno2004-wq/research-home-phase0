@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.3 · 2026-11-27
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.4 · 2026-11-29
 
 ## Phase tracker
 
@@ -16,6 +16,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 4d | Full UI/UX audit at 360/768/1024/1440 px + accessibility hardening | ✅ Done (v0.9.1, 2026-11-21) |
 | 4e | Sentinel Layer 1: deterministic local watchdog, health probe, verified backups, bounded restart | ✅ Done (v0.9.2, 2026-11-24) |
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ✅ Done (v0.9.3, 2026-11-27) |
+| Design | Next-generation UI direction lab: five concepts, light/dark tokens, graph view, contrast audit | ✅ Atlas chosen · live in app (v0.9.4) |
+| 4f | Atlas design system + one-hop citation network (stored references + OpenAlex citing works) | ✅ Done (v0.9.4, 2026-11-29) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ⬜ Next (Dec 1–2) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
@@ -85,6 +87,31 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
     continuous polling; the integration is user-triggered and beta-only. It
     must be reviewed, licensed or removed before any revenue-generating launch.
     ORCID **login** stays post-beta.
+- **Atlas design + citation network (v0.9.4, 2026-11-29)** — the chosen Atlas
+  direction is the live UI, and Literature → **Network** turns a verified paper
+  into a one-hop citation graph:
+  - **Design**: warm-paper light tokens (default) and a deep-navy dark theme,
+    Reading Room serif titles, Lumen spacing/motion, restyled masthead, search,
+    auth panel, toasts, buttons, avatars and brand SVG/favicon. The five-
+    direction lab and decision record stay in `docs/design/`.
+  - **Graph sources**: only **stored OpenAlex references** and **OpenAlex
+    citing works** (`/works?filter=cites:{id}`, 25 shown of the provider total).
+    Edges are typed: solid navy = connected work cites the seed, dashed copper =
+    seed cites the connected work. Shared keywords are never drawn as edges.
+  - **Honest states**: one hop only; node size is degree in this view, not a
+    citation count; partial/empty/unavailable states are labelled; references
+    without an OpenAlex ID stay listed but unlinked.
+  - **Interaction**: synchronized graph/list selection, keyboard activation,
+    focus dimming, detail panel with source + retrieval date, capped scrolling
+    list (640 px desktop / 440 px tablet / 60vh phone), mobile order
+    graph → detail → list, short `W…` OpenAlex IDs.
+  - **Budgets**: citing works cached 24 hours (`openalex_citing`); live calls
+    share the 30/provider/user/day OpenAlex cap.
+  - **Verified**: 4 new network tests, **115 total passing**; isolated audit on
+    DOI `10.1038/nature14539` returned 25 stored references and 25 of 106,309
+    citing works (51 nodes / 50 edges); 360/768/1024/1440 px plus dark 1440
+    with zero horizontal overflow and zero console errors; Lighthouse 1.0
+    accessibility/best-practices/SEO; contrast light ≥5.1:1, dark ≥6.92:1.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -282,11 +309,31 @@ prohibits continuous polling, so the integration is beta-only and must be
 reviewed, licensed or removed before any revenue-generating launch. ORCID login
 stays post-beta.
 
+**Atlas design system + citation network: ✅ Done (v0.9.4, 2026-11-29).**
+The lab compared five directions — **Reading Room, Lumen, Atlas, Swiss Index and
+Aurora** — each with light/dark tokens, type, motion and a Research Home +
+Literature network preview. **Atlas was chosen** and is now the live design:
+warm-paper light (default) and deep-navy dark tokens, Reading Room serif titles,
+Lumen spacing/motion, and the supplied literature-network image as the
+Literature **Network** view. The lab, contrast results and decision record stay
+at `docs/design/DESIGN_DIRECTIONS.md`; the Google Deep Review / PaperOrchestra
+comparison and the "verified by construction" positioning are at
+`docs/COMPETITIVE_ANALYSIS_GOOGLE_2026.md`.
+
+The network is built only from stored OpenAlex references and OpenAlex citing
+works, cached 24 hours. An isolated audit on real DOI `10.1038/nature14539`
+returned 25 stored references and 25 of 106,309 citing works (51 nodes / 50
+edges). The UI was verified at 360/768/1024/1440 px plus dark 1440 px with zero
+horizontal overflow and zero console errors; Lighthouse reported 1.0
+accessibility, best practices and SEO, and contrast passed in both themes. Four
+network tests were added; **115 tests pass**.
+
 **Next — Phase 6 (Dec 1–2): submission workspace inside Papers &
 Submissions.** Per-journal checklist from stored facts, cover letter using only
 stored metadata, draft → approved → submitted workflow with actor + timestamp,
-and tests proving no fabricated fields. No new phase beyond Phase 6 until the
-deployment prerequisites (VPS, domain, SSH key, OpenAlex key) are available.
+and tests proving no fabricated fields. Deployment prerequisites remain the gate
+for everything after Phase 6: VPS, domain, SSH key and a free OpenAlex key
+before more than five testers.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

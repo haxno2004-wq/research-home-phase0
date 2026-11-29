@@ -21,6 +21,7 @@ MAILTO = base.CONTACT_EMAIL
 _SELECT_WORK = ("id,doi,title,publication_year,authorships,primary_location,"
                 "type,cited_by_count,referenced_works,open_access")
 _SELECT_REF = "id,doi,title,publication_year,authorships,primary_location"
+_SELECT_CITING = "id,doi,title,publication_year,authorships,primary_location,type"
 _SELECT_SOURCE = ("id,display_name,issn_l,homepage_url,host_organization_name,"
                   "works_count,cited_by_count,summary_stats,is_in_doaj")
 
@@ -111,6 +112,31 @@ def fetch_referenced_works(oa_ids, limit=25):
             "oa_id": w.get("id", ""),
         })
     return out
+
+
+def fetch_citing_works(oa_id: str, limit: int = 25):
+    """Return works that cite one OpenAlex work.
+
+    ONE list call per invocation. The provider's `meta.count` is returned
+    separately from the capped result list so the UI can say "showing 25 of N"
+    instead of implying that the returned page is the complete citation set.
+    """
+    oid = (oa_id or "").rstrip("/").rsplit("/", 1)[-1].strip()
+    if not oid:
+        return {"results": [], "total": None}
+    data = base.get_json(f"{API}/works", params=_params({
+        "filter": f"cites:{oid}",
+        "select": _SELECT_CITING,
+        "per-page": max(1, min(int(limit or 25), 25)),
+    }))
+    out = []
+    for w in (data or {}).get("results", [])[:limit]:
+        n = _normalize_work(w)
+        if n["title"] or n["doi"]:
+            n["external_id"] = n.get("oa_id", "")
+            out.append(n)
+    total = ((data or {}).get("meta") or {}).get("count")
+    return {"results": out, "total": total}
 
 
 def search_sources(query: str, limit: int = 10):

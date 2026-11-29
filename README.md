@@ -68,7 +68,7 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 111 tests |
+| Tests | `.\scripts\run_tests.ps1` | 115 tests |
 | Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
 
 Dashboard shows: module cards with run buttons, task history (with task names and
@@ -84,7 +84,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.3)
+## 6. What works in this build (v0.9.4)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -127,6 +127,17 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   API licence is **non-commercial** and prohibits continuous polling, so this
   is a beta-only integration to review, license or remove before any
   revenue-generating launch. ORCID **login** remains post-beta.
+- **Atlas design + citation network (v0.9.4)**: the chosen Atlas direction is
+  live — warm-paper light theme (default) and deep-navy dark, serif Reading
+  Room titles, Lumen spacing/motion. Literature → **Network** draws a one-hop
+  citation graph from stored OpenAlex references plus OpenAlex citing works
+  (`cites:`), cached 24 hours under the shared quota. Edges are typed
+  (connected work cites seed / seed cites connected work); shared keywords are
+  never drawn as citations. Selection is synchronized across graph, list and a
+  detail panel with source + retrieval date; partial, empty and unavailable
+  states are labelled, and node size is degree in this view, not a citation
+  count. Verified at 360/768/1024/1440 px and in dark mode with zero overflow
+  and zero console errors; Lighthouse 1.0 accessibility/best-practices/SEO.
 - **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
   hashed session tokens), document library with validated uploads (magic-byte
   sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version
@@ -174,7 +185,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 111 passing tests with per-test temp databases (no live-DB pollution).
+- 115 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 
@@ -211,7 +222,7 @@ HAXNO_AI_Command_Center/
   data/        SQLite DB + sample CSV          (git-ignored)
   outputs/     generated drafts and reports    (git-ignored)
   logs/        application logs                (git-ignored)
-  docs/        master blueprint + machine-reality notes
+  docs/        master blueprint, machine-reality notes, design lab
   SENTINEL.md  watchdog safety contract, commands, scheduling
 ```
 

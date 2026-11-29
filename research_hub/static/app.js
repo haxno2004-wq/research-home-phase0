@@ -1639,6 +1639,7 @@ async function renderDocumentDetail(id) {
 
 const INTEGRITY_TABS = [
   ["discover", "Discover"],
+  ["network", "Network"],
   ["library", "Library"],
   ["compare", "Compare"],
   ["originality", "Originality"],
@@ -1654,6 +1655,7 @@ const litState = {
   matrixId: "", matrices: [], matrix: null,
   docs: [], simDoc: "", simTargets: [], simResult: null, simError: "",
   writing: null, paperId: "", declaration: null,
+  networkPaperId: "", network: null, networkFocus: "",
 };
 
 function sourceBadges(src) {
@@ -1678,6 +1680,7 @@ function integrityShell(tab, inner) {
 
 async function renderIntegrity(arg) {
   const tab = INTEGRITY_TABS.some(([k]) => k === arg) ? arg : "discover";
+  if (tab === "network") return renderLitNetwork();
   if (tab === "library") return renderLitLibrary();
   if (tab === "compare") return renderLitCompare();
   if (tab === "originality") return renderLitOriginality();
@@ -1804,6 +1807,428 @@ function bindLitResultActions() {
       else { toast("Saved to library"); btn.textContent = "Saved ✓"; }
     } catch (err) { toast(err.message, "err"); btn.disabled = false; }
   });
+}
+
+/* ---------- Citation network (Atlas) ---------- */
+
+function networkFact(label, value) {
+  return `<div><span>${esc(label)}</span><b>${esc(value || "Not available")}</b></div>`;
+}
+
+function oaShort(id) {
+  return String(id || "").replace(/^https?:\/\/openalex\.org\//i, "");
+}
+
+function shortTitle(value, max) {
+  const text = String(value || "Untitled");
+  return text.length > max ? text.slice(0, max - 1) + "…" : text;
+}
+
+function networkStatusHTML(r) {
+  const c = r.counts || {};
+  const sections = r.sections || {};
+  const errors = Object.entries(r.errors || {});
+  const cls = r.status === "ok" ? "ok"
+    : r.status === "partial" ? ""
+    : r.status === "empty" ? ""
+    : "bad";
+  const headline = r.status === "ok"
+    ? "Network built from stored OpenAlex data."
+    : r.status === "partial"
+      ? "Partial network — some provider data is unavailable."
+      : r.status === "empty"
+        ? "No verified citation edges for this paper yet."
+        : "Citation network unavailable.";
+  const countText = `Showing ${c.references || 0} stored reference${c.references === 1 ? "" : "s"} `
+    + `(${c.references_linked || 0} linked) and ${c.citing || 0} citing `
+    + `work${c.citing === 1 ? "" : "s"}`
+    + (c.citing_total != null ? ` of ${c.citing_total} reported by OpenAlex` : "")
+    + ".";
+  const dates = [];
+  if (sections.references && sections.references.retrieved_at) {
+    dates.push(`references retrieved ${fmtDate(sections.references.retrieved_at)}`);
+  }
+  if (sections.citing && sections.citing.retrieved_at) {
+    dates.push(`citing works retrieved ${fmtDate(sections.citing.retrieved_at)}`
+      + (sections.citing.cached ? " (24-hour cache)" : ""));
+  }
+  const errHTML = errors.length ? `<div class="network-errors">
+    ${errors.map(([k, v]) => `<p class="small"><b>${esc(k === "citing" ? "Citing works" : "References")}:</b> ${esc(v)}</p>`).join("")}
+  </div>` : "";
+  return `<div class="notice ${cls}">
+    <b>${esc(headline)}</b>
+    <p class="small" style="margin:4px 0 0">${esc(countText)}</p>
+    ${dates.length ? `<p class="small" style="margin:4px 0 0">${esc(dates.join(" · "))}</p>` : ""}
+    ${errHTML}
+  </div>`;
+}
+
+function networkShellHTML(papers, selected) {
+  return `
+    <div class="card network-controls">
+      <div class="network-control-main">
+        <label class="field-label" for="netSeed">Seed paper</label>
+        <select id="netSeed">${papers.map(p => `
+          <option value="${p.id}" ${p.id === selected.id ? "selected" : ""}>${esc(p.title)}${p.is_demo ? " (demo)" : ""}</option>`).join("")}
+        </select>
+      </div>
+      <div class="network-control-actions">
+        <button class="btn btn-primary" id="netBuild" type="button">Build network</button>
+        <button class="btn" id="netClear" type="button" disabled>Clear focus</button>
+      </div>
+    </div>
+    <p class="muted small network-method">Edges come only from stored
+    OpenAlex references and OpenAlex citing works. Shared keywords are never
+    drawn as citations. Citing works are cached for 24 hours and count toward
+    the 30/provider/day OpenAlex budget on a cache miss.</p>
+    <div id="netStatus" class="network-status" role="status" aria-live="polite"></div>
+    <div id="netResult"></div>`;
+}
+
+async function renderLitNetwork() {
+  integrityShell("network", `<div class="loading">Loading papers…</div>`);
+  try {
+    const papers = await api("/api/papers");
+    litState.papers = papers;
+    if (!papers.length) {
+      integrityShell("network", `<div class="card empty-state">
+        <h3>No seed paper yet</h3>
+        <p class="muted">Add a paper, attach its DOI and run verification. The
+        network is built from stored OpenAlex references and citing works,
+        never from shared keywords.</p>
+        <a class="btn btn-primary" href="#/papers">Go to Papers</a>
+      </div>`);
+      return;
+    }
+    const selected = papers.find(p => p.id === litState.networkPaperId) || papers[0];
+    litState.networkPaperId = selected.id;
+    integrityShell("network", networkShellHTML(papers, selected));
+    bindNetworkControls();
+    await loadNetwork(selected.id);
+  } catch (e) {
+    integrityShell("network", errBox(e.message));
+  }
+}
+
+function bindNetworkControls() {
+  const sel = $("#netSeed");
+  if (sel) {
+    sel.addEventListener("change", async (e) => {
+      litState.networkPaperId = e.target.value;
+      litState.network = null;
+      litState.networkFocus = "";
+      await loadNetwork(e.target.value);
+    });
+  }
+  const build = $("#netBuild");
+  if (build) build.addEventListener("click", () => loadNetwork(litState.networkPaperId));
+  const clear = $("#netClear");
+  if (clear) {
+    clear.addEventListener("click", () => {
+      litState.networkFocus = "";
+      renderNetwork();
+    });
+  }
+}
+
+async function loadNetwork(paperId) {
+  if (!paperId) return;
+  const status = $("#netStatus");
+  const result = $("#netResult");
+  const build = $("#netBuild");
+  if (status) {
+    status.innerHTML = `<div class="loading">Fetching stored references and
+      OpenAlex citing works…</div>`;
+  }
+  if (result) result.innerHTML = "";
+  if (build) {
+    build.disabled = true;
+    build.textContent = "Building…";
+  }
+  try {
+    litState.network = await api(`/api/papers/${paperId}/network`);
+    litState.networkFocus = "";
+    renderNetwork();
+  } catch (e) {
+    if (status) status.innerHTML = errBox(e.message);
+  } finally {
+    if (build) {
+      build.disabled = false;
+      build.textContent = "Build network";
+    }
+  }
+}
+
+function renderNetwork() {
+  const r = litState.network;
+  const status = $("#netStatus");
+  const host = $("#netResult");
+  if (!r || !status || !host) return;
+  status.innerHTML = networkStatusHTML(r);
+  const clear = $("#netClear");
+  if (clear) clear.disabled = !litState.networkFocus;
+  if (!r.edges || !r.edges.length) {
+    host.innerHTML = networkEmptyHTML(r);
+    bindNetworkResult();
+    return;
+  }
+  const prevList = $(".network-list");
+  const keepScroll = prevList ? prevList.scrollTop : 0;
+  host.innerHTML = `
+    <div class="network-body">
+      <div class="graph-wrap">
+        ${networkGraphHTML(r)}
+        ${networkLegendHTML(r)}
+      </div>
+      <aside class="network-list" tabindex="0"
+        aria-label="Connected works, synchronized with the citation graph">${networkListHTML(r)}</aside>
+      <div id="netDetail">${networkDetailHTML(r)}</div>
+    </div>`;
+  const list = $(".network-list");
+  if (list) list.scrollTop = keepScroll;
+  bindNetworkResult();
+  if (litState.networkFocus && list) {
+    const row = [...host.querySelectorAll(".network-item[data-node]")]
+      .find(x => x.dataset.node === litState.networkFocus);
+    if (row) {
+      const lr = list.getBoundingClientRect();
+      const rr = row.getBoundingClientRect();
+      if (rr.top < lr.top || rr.bottom > lr.bottom) {
+        list.scrollTop += rr.top - lr.top - 8;
+      }
+    }
+  }
+}
+
+function bindNetworkResult() {
+  const host = $("#netResult");
+  if (!host || host.dataset.bound) return;
+  host.dataset.bound = "1";
+  const activate = (target) => {
+    const el = target.closest("[data-node]");
+    if (!el) return;
+    const hadFocus = document.activeElement === el
+      || el.contains(document.activeElement);
+    const current = el.dataset.node;
+    litState.networkFocus = litState.networkFocus === current ? "" : current;
+    renderNetwork();
+    if (!hadFocus) return;
+    const again = [...host.querySelectorAll(".network-item[data-node]")]
+      .find(x => x.dataset.node === current);
+    if (again) again.focus();
+  };
+  host.addEventListener("click", (e) => activate(e.target));
+  host.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target.closest("svg [data-node]");
+    if (!el) return;
+    e.preventDefault();
+    activate(el);
+  });
+}
+
+function networkPositions(nodes) {
+  const width = 720, height = 420;
+  const cx = width / 2, cy = height / 2;
+  const pos = { seed: { x: cx, y: cy } };
+  const refs = nodes.filter(n => n.id !== "seed"
+    && (n.relations || []).includes("reference")
+    && !(n.relations || []).includes("citing"));
+  const citing = nodes.filter(n => n.id !== "seed"
+    && (n.relations || []).includes("citing"));
+  const place = (list, side) => {
+    if (!list.length) return;
+    const span = Math.PI * 0.86;
+    const start = side === "left" ? Math.PI - span / 2 : -span / 2;
+    list.forEach((node, i) => {
+      const t = list.length === 1 ? 0.5 : i / (list.length - 1);
+      const angle = start + span * t;
+      pos[node.id] = {
+        x: cx + Math.cos(angle) * 250,
+        y: cy + Math.sin(angle) * 160,
+      };
+    });
+  };
+  place(refs, "left");
+  place(citing, "right");
+  return pos;
+}
+
+function networkGraphHTML(r) {
+  const nodes = r.nodes || [];
+  const edges = r.edges || [];
+  if (!nodes.some(n => n.id === "seed")) return "";
+  const focus = litState.networkFocus;
+  const neighbors = new Set();
+  if (focus) {
+    neighbors.add(focus);
+    edges.forEach(e => {
+      if (e.from === focus) neighbors.add(e.to);
+      if (e.to === focus) neighbors.add(e.from);
+    });
+  }
+  const pos = networkPositions(nodes);
+  const edgeHTML = edges.map(e => {
+    const a = pos[e.from], b = pos[e.to];
+    if (!a || !b) return "";
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const off = (e.type === "cited" ? -1 : 1) * 18;
+    const cx = mx + (-dy / len) * off;
+    const cy = my + (dx / len) * off;
+    const dim = focus && e.from !== focus && e.to !== focus;
+    return `<path class="edge ${e.type}${dim ? " is-dim" : ""}"
+      d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}">
+      <title>${esc(e.label)}</title></path>`;
+  }).join("");
+  const nodeHTML = nodes.map(n => {
+    const p = pos[n.id];
+    if (!p) return "";
+    const dim = focus && !neighbors.has(n.id);
+    const isFocus = focus === n.id;
+    const radius = n.id === "seed" ? 16
+      : Math.min(11, 6 + (n.degree || 1) * 1.4);
+    const rels = n.relations || [];
+    const both = rels.includes("reference") && rels.includes("citing");
+    const sub = n.id === "seed" ? "seed paper"
+      : both ? "cites + cited by"
+      : rels.includes("citing") ? "cites seed" : "cited by seed";
+    const isSeed = n.id === "seed";
+    const label = shortTitle(n.title, 22);
+    return `<g class="node ${esc(n.kind)}${isFocus ? " is-focus" : ""}${dim ? " is-dim" : ""}"
+      data-node="${esc(n.id)}">
+      <title>${esc(n.title)}</title>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${radius.toFixed(1)}"/>
+      ${isSeed ? "" : `<text class="node-label" x="${p.x.toFixed(1)}" y="${(p.y + radius + 13).toFixed(1)}">${esc(label)}</text>
+      <text class="node-sub" x="${p.x.toFixed(1)}" y="${(p.y + radius + 24).toFixed(1)}">${esc(sub)}</text>`}
+    </g>`;
+  }).join("");
+  const dense = nodes.length > 16;
+  return `<div class="graph-caption">
+      <span>Seed</span><b>${esc(r.seed.title)}</b>
+    </div>
+  <svg class="network-graph${focus ? " has-focus" : ""}${dense ? " dense" : ""}" viewBox="0 0 720 420"
+    role="img" aria-labelledby="netGraphTitle netGraphDesc">
+    <title id="netGraphTitle">Citation network for ${esc(r.seed.title)}</title>
+    <desc id="netGraphDesc">${esc(r.counts.edges)} verified OpenAlex citation
+    edges. A synchronized list follows the graph.</desc>
+    <g class="graph-edges">${edgeHTML}</g>
+    <g class="graph-nodes">${nodeHTML}</g>
+  </svg>`;
+}
+
+function networkLegendHTML(r) {
+  const dense = ((r.nodes || []).length > 16);
+  return `<div class="graph-legend">
+    <span><i class="legend-line cites"></i> Connected work cites the seed</span>
+    <span><i class="legend-line cited"></i> Seed cites the connected work</span>
+  </div>
+  <p class="graph-note">One hop only. Node size reflects degree in this view,
+  not a citation count.${dense ? " Titles appear for the seed and the selected\n  node; the list carries every title." : ""} Partial data is labelled above.</p>`;
+}
+
+function networkListHTML(r) {
+  const focus = litState.networkFocus;
+  const citing = r.citing || [];
+  const refs = r.references || [];
+  const linkedRefs = refs.filter(x => x.linked);
+  const unlinked = refs.filter(x => !x.linked);
+  const item = (x, badge, nodeId) => {
+    const isFocus = nodeId && focus === nodeId;
+    const inner = `<b>${esc(x.title || "Title unavailable in source")}</b>
+      <small>${esc(x.authors || "Authors not available")}${x.year ? " · " + esc(x.year) : ""}${x.venue ? " · " + esc(x.venue) : ""}</small>
+      <span class="rel-badge ${badge.cls}">${esc(badge.label)}</span>`;
+    if (!nodeId) {
+      return `<div class="network-item unlinked">${inner}</div>`;
+    }
+    return `<button type="button"
+      class="network-item${isFocus ? " is-focus" : ""}" data-node="${esc(nodeId)}">
+      ${inner}
+    </button>`;
+  };
+  return `<div class="network-list-head">
+      <h3>Connected works</h3>
+      <span class="muted small">${Math.max(0, (r.counts.nodes || 1) - 1)} nodes</span>
+    </div>
+    ${citing.length ? `<div class="network-section">
+      <h4>Cites the seed (${citing.length})</h4>
+      ${citing.map(x => item(x, { cls: "cites", label: "Cites seed" }, x.node_id)).join("")}
+    </div>` : ""}
+    ${linkedRefs.length ? `<div class="network-section">
+      <h4>Cited by the seed (${linkedRefs.length})</h4>
+      ${linkedRefs.map(x => item(x, { cls: "cited", label: "Cited by seed" }, x.node_id)).join("")}
+    </div>` : ""}
+    ${unlinked.length ? `<div class="network-section">
+      <h4>Stored references without a graph edge (${unlinked.length})</h4>
+      ${unlinked.map(x => item(x, { cls: "unlinked", label: "No graph edge" }, "")).join("")}
+    </div>` : ""}
+    ${!citing.length && !refs.length ? `<p class="muted small">No stored references or citing works.</p>` : ""}`;
+}
+
+function networkDetailHTML(r) {
+  const focus = litState.networkFocus;
+  const node = focus ? (r.nodes || []).find(n => n.id === focus) : null;
+  if (!node) {
+    return `<div class="card network-detail">
+      <h3>${esc(r.seed.title)}</h3>
+      <p class="muted small">${esc(r.seed.authors || "Authors not available")}${r.seed.year ? " · " + esc(r.seed.year) : ""}${r.seed.venue ? " · " + esc(r.seed.venue) : ""}</p>
+      <div class="network-detail-grid">
+        ${networkFact("Role", "Seed paper")}
+        ${networkFact("OpenAlex ID", oaShort(r.seed.oa_id) || "Not stored")}
+        ${networkFact("DOI", r.seed.doi || "Not available")}
+        ${networkFact("Source", r.seed.source)}
+        ${networkFact("Retrieved", r.seed.retrieved_at ? fmtDate(r.seed.retrieved_at) : "Not available")}
+      </div>
+      <p class="network-note">Select a node or a list row to inspect its
+      metadata and the exact relationship. ${esc((r.notes || []).join(" "))}</p>
+    </div>`;
+  }
+  const rels = node.relations || [];
+  const both = rels.includes("reference") && rels.includes("citing");
+  const relationship = both ? "Cites the seed and is cited by the seed"
+    : rels.includes("citing") ? "Cites the seed" : "Cited by the seed";
+  const why = both
+    ? "OpenAlex reports both citation directions for this work."
+    : rels.includes("citing")
+      ? "OpenAlex reports this work in the seed's citing-works result."
+      : "OpenAlex lists this work in the seed's referenced_works.";
+  return `<div class="card network-detail">
+    <h3>${esc(node.title)}</h3>
+    <p class="muted small">${esc(node.authors || "Authors not available")}${node.year ? " · " + esc(node.year) : ""}${node.venue ? " · " + esc(node.venue) : ""}</p>
+    <div class="network-detail-grid">
+      ${networkFact("Relationship", relationship)}
+      ${networkFact("DOI", node.doi || "Not available")}
+      ${networkFact("OpenAlex ID", oaShort(node.oa_id) || "Not available")}
+      ${networkFact("Source", "OpenAlex")}
+      ${networkFact("Retrieved", node.retrieved_at ? fmtDate(node.retrieved_at) : "Not available")}
+    </div>
+    <p class="network-note">${esc(why)} Edges are never inferred from shared
+    keywords.</p>
+    ${node.doi ? `<p class="small" style="margin-top:8px"><a href="https://doi.org/${esc(node.doi)}" target="_blank" rel="noopener">Open DOI ↗</a></p>` : ""}
+  </div>`;
+}
+
+function networkEmptyHTML(r) {
+  const refs = r.references || [];
+  const errors = Object.entries(r.errors || {});
+  const hint = r.status === "unavailable"
+    ? "Verify this paper with its DOI first. The network never invents an edge."
+    : "OpenAlex returned no stored references or citing works for this paper. That is an honest empty result, not an error.";
+  return `<div class="card network-empty">
+    <h3>No verified citation edges yet</h3>
+    <p class="muted">${esc(hint)}</p>
+    ${errors.length ? `<div class="notice bad">${errors.map(([k, v]) => `<p class="small"><b>${esc(k === "citing" ? "Citing works" : "References")}:</b> ${esc(v)}</p>`).join("")}</div>` : ""}
+    ${refs.length ? `<div class="network-section">
+      <h4>Stored references (${refs.length})</h4>
+      ${refs.map(x => `<div class="network-item unlinked">
+        <b>${esc(x.title || "Title unavailable in source")}</b>
+        <small>${esc(x.authors || "Authors not available")}${x.year ? " · " + esc(x.year) : ""}${x.venue ? " · " + esc(x.venue) : ""}</small>
+        <span class="rel-badge unlinked">${x.linked ? "Linked" : "No graph edge"}</span>
+      </div>`).join("")}
+    </div>` : ""}
+    <p class="network-note">${esc((r.notes || []).join(" "))}</p>
+  </div>`;
 }
 
 /* ---------- Library ---------- */

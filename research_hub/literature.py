@@ -64,7 +64,7 @@ def _cache_get(key: str):
         con.close()
 
 
-def _cache_put(key: str, provider: str, payload: list, retrieved_at: str):
+def _cache_put(key: str, provider: str, payload, retrieved_at: str):
     expires = (datetime.now(timezone.utc) + timedelta(hours=CACHE_HOURS)) \
         .isoformat(timespec="seconds")
     con = db.connect()
@@ -201,6 +201,247 @@ def search(user_id: str, query: str, limit: int = 10) -> dict:
     result["results"] = _merge(candidates)
     result["usage"] = usage(user_id)
     return result
+
+
+def _network_node(work: dict, kind: str, relation: str, retrieved_at: str,
+                  node_id: str) -> dict:
+    return {
+        "id": node_id,
+        "kind": kind,
+        "title": work.get("title") or "Title unavailable in source",
+        "authors": work.get("authors") or "",
+        "year": work.get("year"),
+        "venue": work.get("venue") or "",
+        "doi": source_base.clean_doi(work.get("doi") or ""),
+        "oa_id": (work.get("oa_id") or "").strip(),
+        "source": "openalex",
+        "retrieved_at": retrieved_at or "",
+        "relation": relation,
+        "relations": [relation],
+        "degree": 0,
+    }
+
+
+def _add_network_node(nodes: dict, work: dict, kind: str, relation: str,
+                      retrieved_at: str, fallback_id: str) -> str:
+    oid = (work.get("oa_id") or "").strip()
+    node_id = oid or fallback_id
+    if node_id in nodes:
+        node = nodes[node_id]
+        if relation not in node["relations"]:
+            node["relations"].append(relation)
+            node["kind"] = "both"
+        for key in ("title", "authors", "year", "venue", "doi"):
+            if not node.get(key) and work.get(key):
+                node[key] = work[key]
+        return node_id
+    nodes[node_id] = _network_node(work, kind, relation, retrieved_at, node_id)
+    return node_id
+
+
+def network(user_id: str, paper_id: str, limit: int = 25) -> dict:
+    """Build a one-hop citation network from stored, verified metadata.
+
+    Edges are created only where OpenAlex reports a citation relationship:
+    stored `referenced_works` (seed cites a reference) and OpenAlex works
+    filtered by `cites:<seed oa_id>` (a citing work cites the seed). Shared
+    keywords, shared authors and topic overlap are never drawn as citations.
+
+    The citing-works list is cached for 24 hours and consumes the existing
+    per-user OpenAlex budget only on a cache miss. Failures are returned as
+    section errors; references that are already stored remain visible.
+    """
+    paper = db.get_paper(paper_id)
+    if not paper:
+        raise KeyError(paper_id)
+    limit = max(1, min(int(limit or 25), 25))
+
+    refs = db.get_references(paper_id)
+    sources = db.get_sources(paper_id)
+    oa_source = next((s for s in sources if s["source"] == "openalex"), None)
+    oa_payload = (oa_source or {}).get("data") or {}
+    oa_id = (oa_payload.get("oa_id") or "").strip()
+    seed_retrieved = (oa_source or {}).get("retrieved_at") or ""
+    references_retrieved = refs[0]["retrieved_at"] if refs else ""
+
+    errors = {}
+    if not refs:
+        errors["references"] = (
+            "No stored reference list. Verify the paper with its DOI to fetch "
+            "OpenAlex references.")
+    if paper.get("is_demo"):
+        errors["citing"] = (
+            "Demo paper — no verified OpenAlex record is used for the network.")
+    elif not oa_id:
+        errors["citing"] = (
+            "No stored OpenAlex record. Verify this paper with its DOI first.")
+
+    citing = []
+    citing_total = None
+    citing_retrieved = ""
+    citing_status = "unavailable"
+    citing_cached = False
+
+    if not errors.get("citing"):
+        key = _cache_key("openalex_citing", oa_id, limit)
+        hit = _cache_get(key)
+        if hit:
+            payload = hit["payload"]
+            if isinstance(payload, dict):
+                citing = payload.get("results") or []
+                citing_total = payload.get("total")
+            citing_retrieved = hit["retrieved_at"]
+            citing_status = "ok"
+            citing_cached = True
+        else:
+            try:
+                consume_quota(user_id, "openalex")
+            except QuotaExceeded as exc:
+                errors["citing"] = str(exc)
+            else:
+                try:
+                    fetched = openalex.fetch_citing_works(oa_id, limit=limit)
+                except source_base.SourceError as exc:
+                    errors["citing"] = str(exc)
+                else:
+                    citing = fetched.get("results") or []
+                    citing_total = fetched.get("total")
+                    citing_retrieved = _now()
+                    citing_status = "ok"
+                    _cache_put(key, "openalex",
+                               {"results": citing, "total": citing_total},
+                               citing_retrieved)
+
+    seed_node = {
+        "id": "seed",
+        "kind": "seed",
+        "title": paper.get("title") or "Untitled paper",
+        "authors": paper.get("authors") or "",
+        "year": paper.get("year"),
+        "venue": paper.get("venue") or paper.get("journal_name") or "",
+        "doi": source_base.clean_doi(paper.get("doi") or ""),
+        "oa_id": oa_id,
+        "source": "local record" + (" + OpenAlex" if oa_id else ""),
+        "retrieved_at": seed_retrieved,
+        "relation": "seed",
+        "relations": ["seed"],
+        "degree": 0,
+    }
+    nodes = {"seed": seed_node}
+    edges = []
+    edge_keys = set()
+
+    def add_edge(source_id: str, target_id: str, edge_type: str,
+                 label: str, retrieved_at: str):
+        key = (source_id, target_id, edge_type)
+        if key in edge_keys:
+            return
+        edge_keys.add(key)
+        edges.append({
+            "from": source_id,
+            "to": target_id,
+            "type": edge_type,
+            "label": label,
+            "source": "openalex",
+            "retrieved_at": retrieved_at or "",
+        })
+
+    references_out = []
+    for index, ref in enumerate(refs, start=1):
+        linked = bool((ref.get("oa_id") or "").strip())
+        node_id = ""
+        if linked:
+            node_id = _add_network_node(
+                nodes, ref, "reference", "reference",
+                ref.get("retrieved_at") or references_retrieved,
+                f"reference-{index}")
+            add_edge("seed", node_id, "cited", "Seed cites this work",
+                     ref.get("retrieved_at") or references_retrieved)
+        item = dict(ref)
+        item["linked"] = linked
+        item["node_id"] = node_id
+        references_out.append(item)
+
+    citing_out = []
+    for index, work in enumerate(citing, start=1):
+        node_id = _add_network_node(
+            nodes, work, "citing", "citing", citing_retrieved,
+            f"citing-{index}")
+        add_edge(node_id, "seed", "cites", "This work cites the seed",
+                 citing_retrieved)
+        item = dict(work)
+        item["linked"] = True
+        item["node_id"] = node_id
+        citing_out.append(item)
+
+    for node in nodes.values():
+        node["degree"] = 0
+    for edge in edges:
+        nodes[edge["from"]]["degree"] += 1
+        nodes[edge["to"]]["degree"] += 1
+
+    if errors:
+        status = "partial" if (refs or citing or len(nodes) > 1) else "unavailable"
+    elif edges:
+        status = "ok"
+    else:
+        status = "empty"
+
+    unlinked = sum(1 for r in references_out if not r["linked"])
+    notes = []
+    if len(refs) >= 25:
+        notes.append("The stored reference list is capped at 25 by the "
+                     "verification step.")
+    if citing_total is not None and citing_total > len(citing_out):
+        notes.append(f"OpenAlex reports {citing_total} citing works; showing "
+                     f"the first {len(citing_out)} returned.")
+    if unlinked:
+        notes.append(f"{unlinked} stored reference(s) have no OpenAlex ID and "
+                     "therefore no graph edge.")
+    notes.append("Edges are only OpenAlex-reported citation relationships. "
+                 "Shared keywords are never drawn as citations.")
+    notes.append("Citing totals are provider counts, not independently "
+                 "verified citation totals.")
+
+    retrieved_at = max(
+        [x for x in (seed_retrieved, references_retrieved, citing_retrieved) if x],
+        default=None)
+    return {
+        "paper_id": paper_id,
+        "seed": seed_node,
+        "nodes": list(nodes.values()),
+        "edges": edges,
+        "references": references_out,
+        "citing": citing_out,
+        "counts": {
+            "references": len(references_out),
+            "references_linked": len(references_out) - unlinked,
+            "citing": len(citing_out),
+            "citing_total": citing_total,
+            "nodes": len(nodes),
+            "edges": len(edges),
+        },
+        "sections": {
+            "references": {
+                "status": "ok" if references_out else "empty",
+                "source": "openalex",
+                "retrieved_at": references_retrieved,
+            },
+            "citing": {
+                "status": citing_status,
+                "source": "openalex",
+                "retrieved_at": citing_retrieved,
+                "cached": citing_cached,
+                "total": citing_total,
+            },
+        },
+        "status": status,
+        "errors": errors,
+        "cached": {"citing": citing_cached},
+        "retrieved_at": retrieved_at,
+        "limits": {"references": 25, "citing": limit},
+        "notes": notes,
+    }
 
 
 def _require_paper(paper_id: str):

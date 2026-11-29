@@ -13,7 +13,7 @@ their terms must be re-verified before first use.
 | Provider | Website | API docs | Auth | Licence/ToS highlights | Commercial use | Attribution | Rate limits | Integration method | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | Crossref | crossref.org | crossref.org/documentation/retrieve-metadata/rest-api | none (polite pool w/ mailto) | Metadata open, reuse generally free; abstracts may carry publisher copyright — **we never take abstracts from Crossref** | OK for metadata; check per-record licence | Polite pool: identifying UA + mailto contact | Verified 2026-11-16: polite ~10 req/s single-record, ~3 req/s lists | REST, JSON | **ACTIVE** (`sources/crossref.py`: DOI work lookup + bibliographic works search) |
-| OpenAlex | openalex.org | help.openalex.org/api | none (keyless); optional free key via `OPENALEX_API_KEY` env | **CC0**; 2026 pricing: usage-based freemium — singleton DOI lookups free, list/filter calls cost (~$0.001 per sources search, measured live 2026-11-17) | Yes (budget applies) | Requested: cite OpenAlex; snapshot option | Verified 2026-11-16: keyless 10 req/s; keyless budget ~$0.10/day shared per IP, free key ×10 | REST, JSON | **ACTIVE** (`sources/openalex.py`: work lookup, referenced works, source search, **works search + CC0 abstract reconstruction**) |
+| OpenAlex | openalex.org | help.openalex.org/api | none (keyless); optional free key via `OPENALEX_API_KEY` env | **CC0**; 2026 pricing: usage-based freemium — singleton DOI lookups free, list/filter calls cost (~$0.001 per sources search, measured live 2026-11-17) | Yes (budget applies) | Requested: cite OpenAlex; snapshot option | Verified 2026-11-16: keyless 10 req/s; keyless budget ~$0.10/day shared per IP, free key ×10 | REST, JSON | **ACTIVE** (`sources/openalex.py`: work lookup, referenced works, citing works, source search, **works search + CC0 abstract reconstruction**) |
 | DOAJ | doaj.org | doaj.org/api | none | Journal-level metadata under **CC0 waiver**; DOAJ name/look-and-feel must not be reproduced — factual metadata + link only | Yes | Not required (we still label source + date) | Verified 2026-11-16: no key for search; keep well below limits | REST, JSON (API v4) | **ACTIVE** (`sources/doaj.py`: journal-by-ISSN check, **journal search**) |
 | Semantic Scholar | semanticscholar.org | api.semanticscholar.org/api-docs/ | free key for higher tiers | Metadata API; no bulk redistribution w/o agreement | Limited — review terms | Cite S2 + data release | 1 rps unauth / higher w/ key | REST, JSON | Planned — **to verify before use** |
 | ORCID | orcid.org | info.orcid.org/api | Public API v3.0 is read-only; **no OAuth** in beta (login stays post-beta) | Public records; **non-commercial licence**, no continuous polling, no misleading use | **No — non-commercial only** | ORCID iD display + source + retrieval date | 12.5 rps (public); one request per explicit user consent | REST, JSON (`pub.orcid.org/v3.0/{iD}/works`) | **ACTIVE beta-only** (`orcid.py`: consent-gated public works import) |
@@ -95,6 +95,21 @@ user-triggered and **beta-only**; it must be reviewed against current terms and
 either licensed/permitted or removed before any revenue-generating launch.
 ORCID **login/OAuth** remains post-beta and would require a separate
 application registration.
+
+**Citation network policy (v0.9.4):** Literature → Network uses at most one new
+OpenAlex call per build: a citing-works query
+(`/works?filter=cites:{openalex_id}&select=...&per-page=25`); the seed's
+`referenced_works` are already stored
+from DOI verification. Only the seed's OpenAlex ID is transmitted. The response
+is cached for **24 hours** under provider key `openalex_citing`, so a cache hit
+costs nothing, and live calls share the **30/provider/user/day** OpenAlex cap.
+Up to 25 citing works are displayed and the provider-reported total is shown
+verbatim (e.g. "25 of 106,309") — never presented as a complete citation count.
+Edges are **only** provider citation links: `cites:` results and stored
+`referenced_works`. Shared keywords, topics or co-authorship are **never**
+drawn as citation edges. Node size reflects degree within the one-hop view, not
+a citation metric. References without an OpenAlex ID are listed as unlinked;
+partial, empty and unavailable states are labelled.
 
 ## Standing rules for every adapter (non-negotiable)
 
