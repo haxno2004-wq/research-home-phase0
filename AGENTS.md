@@ -151,6 +151,10 @@ spends work when a worker is queued. A Task Scheduler entry was tried first: it
 registers and reports success but stays `Queued` forever on this machine, so it is
 not used.
 
+**After editing `relay.py`, restart the loop** (`relay_task.ps1 uninstall` then
+`install`): the running process keeps the module it loaded, so a change is invisible
+until it restarts.
+
 **Both agents, every turn:** if a task is going to outlast a normal turn, write a
 `note` so the board timestamp stays fresh — the relay treats a silent pen as stalled
 and hands the work to the other agent after 90 minutes.
