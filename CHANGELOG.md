@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## Unreleased - agent handoff channel
+
+### Added
+- **`HANDOFF.md`** + **`scripts/handoff.py`** (stdlib only): the Freebuff/opencode
+  channel made explicit instead of prose-only. The board carries the round, the pen,
+  the current task, waiting-on, review findings and an append-only log; the CLI is the
+  only writer, and `status --as <agent>` exits 1 when the other agent holds the pen.
+  Commands: `status`, `handover`, `note`, `finding`, `resolve`.
+- **`tests/test_handoff.py`**: handover/round bump, note, finding add + pipe escaping,
+  resolve, the pen guard and the missing-finding error, all on temp boards.
+
+### Changed
+- `AGENTS.md` handoff section now documents the board and the commands both agents run
+  at the start and end of every turn; `README.md` folder map mentions `handoff.py`.
+
 ## v0.10.0 - 2026-12-01 - Ops Desk (multi-agent monitoring)
 
 ### Added
