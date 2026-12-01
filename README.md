@@ -68,8 +68,10 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 141 tests |
+| Tests | `.\scripts\run_tests.ps1` | 161 tests |
 | Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
+| Ops Desk (one check) | `.\.venv\Scripts\python.exe -m ops check` | see `OPS_DESK.md` |
+| Ops Desk (scheduler) | `.\.venv\Scripts\python.exe -m ops loop` | runs in foreground |
 
 **First run (Research Hub):** open the app and create the administrator
 account, then use **Administration → Invite a researcher**. Invite codes are
@@ -88,7 +90,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.6)
+## 6. What works in this build (v0.10.0)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -120,6 +122,15 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   Settings → **System health** is read-only (last run, disk, backup age,
   incidents). No AI calls, no manuscript or user-data transmission. See
   `SENTINEL.md`.
+- **Ops Desk (v0.10.0, Ops Desk 0.1.0)**: a free, stdlib-only multi-agent layer
+  beside Sentinel. A deterministic master plus `sentinel`, `flow`, `security`
+  and `data_guard` sub-agents run on fixed cadences, deduplicate findings into
+  `data/ops.db`, auto-resolve after healthy checks, and notify through a local
+  JSONL log by default (ntfy/Telegram/webhook opt-in). Security checks are
+  defensive and origin-locked; the flow agent exercises the real login, summary,
+  paper-list and CSRF logout journey; data guard is read-only. Only Sentinel may
+  self-heal. AI triage is off by default, capped and advisory only. See
+  `OPS_DESK.md`.
 - **ORCID public-record import (v0.9.3)**: enter a public ORCID iD (checksum
   validated) and, after explicit consent, import the works listed on that
   public record through the read-only ORCID API v3.0. Only the iD is sent; no
@@ -255,6 +266,8 @@ HAXNO_AI_Command_Center/
   modules/     five built-in projects + _template/ (copy for future projects)
   dashboard/   stdlib HTTP dashboard (:8501)
   api/         FastAPI service (:8000)
+  research_hub/ flagship Research Hub (FastAPI + vanilla JS SPA, :8001)
+  ops/         Ops Desk: master + sentinel/flow/security/data_guard agents
   tests/       pytest suite (temp-DB isolated)
   scripts/     install, launchers, new_project.ps1, clean_test_rows.py
   data/        SQLite DB + sample CSV          (git-ignored)
@@ -262,17 +275,21 @@ HAXNO_AI_Command_Center/
   logs/        application logs                (git-ignored)
   docs/        master blueprint, machine-reality notes, design lab
   SENTINEL.md  watchdog safety contract, commands, scheduling
+  OPS_DESK.md  multi-agent monitoring, safety contract, notifications
 ```
 
 ## 10. Next milestones
 
-1. Trading: real market-data adapter + cost model + equity curve + gatekeeper
+1. Research Hub + Ops Desk deployment: free-tier VPS, domain, SSH key, TLS,
+   restore drill and the Ops systemd timer (all currently blocked on owner
+   inputs).
+2. Trading: real market-data adapter + cost model + equity curve + gatekeeper
    (see `docs/03_module_blueprints.md` Module 2).
-2. Content: script → TTS → render pipeline (one short video end-to-end).
-3. Income: pick one niche, seed the programmatic data site.
-4. Products: daily trend collector + idea scorer.
-5. Research SaaS: OpenAlex literature-survey prototype.
-6. Only after local validation: hosted deployment + payments (still ₹0 tiers first).
+3. Content: script → TTS → render pipeline (one short video end-to-end).
+4. Income: pick one niche, seed the programmatic data site.
+5. Products: daily trend collector + idea scorer.
+6. Research SaaS: OpenAlex literature-survey prototype.
+7. Only after local validation: hosted deployment + payments (still ₹0 tiers first).
 
 Do not add paid hosting or paid APIs unless you explicitly decide to change the
 zero-cost constraint.

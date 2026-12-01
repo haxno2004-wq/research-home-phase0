@@ -1,0 +1,32 @@
+{
+  "target": {
+    "name": "research-hub-local",
+    "base_url": "http://127.0.0.1:8001",
+    "allowed_hosts": ["127.0.0.1", "localhost"],
+    "timeout_seconds": 10
+  },
+  "agents": {
+    "sentinel": {"enabled": true, "interval_seconds": 300},
+    "flow": {"enabled": true, "interval_seconds": 300},
+    "security": {"enabled": true, "interval_seconds": 3600},
+    "data_guard": {"enabled": true, "interval_seconds": 900}
+  },
+  "thresholds": {
+    "latency_ms": 1500,
+    "disk_free_mb": 500,
+    "backup_max_age_hours": 48,
+    "tls_warn_days": 21,
+    "log_error_threshold": 3,
+    "resolve_after_ok": 2
+  },
+  "notifications": {
+    "channel": "log",
+    "min_severity": "high",
+    "renotify_hours": 6,
+    "digest_hour_utc": 9
+  },
+  "ai_triage": {
+    "enabled": false,
+    "max_per_hour": 4
+  }
+}

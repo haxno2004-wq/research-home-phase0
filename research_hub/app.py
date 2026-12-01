@@ -31,7 +31,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.6")
+app = FastAPI(title="HAXNO Research Hub", version="0.10.0")
 db.init_db()
 APP_STARTED_AT = time.time()
 

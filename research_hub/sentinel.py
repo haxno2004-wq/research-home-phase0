@@ -375,6 +375,7 @@ def run_check(*, db_path: str | Path | None = None,
               min_free_mb: int | None = None,
               backup_max_age_hours: float | None = None,
               health_timeout: float = 5.0,
+              app_log: str | Path | None = None,
               command_runner=None,
               now: datetime | None = None) -> dict:
     """Run one deterministic check cycle and return a JSON-safe summary."""
@@ -506,13 +507,13 @@ def run_check(*, db_path: str | Path | None = None,
 
     # 6. Optional log rotation.
     try:
-        rotated = rotate_log()
+        rotated = rotate_log(app_log)
     except OSError as exc:
         rotated = False
         add("logs", "warn", f"log rotation failed: {type(exc).__name__}: {exc}")
     else:
         if rotated:
-            action = f"rotated {Path(APP_LOG).name}"
+            action = f"rotated {Path(app_log or APP_LOG).name}"
             actions.append(action)
             add("logs", "ok", "log rotated", action)
 

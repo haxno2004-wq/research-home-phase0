@@ -1,5 +1,69 @@
 # CHANGELOG
 
+## v0.10.0 - 2026-12-01 - Ops Desk (multi-agent monitoring)
+
+### Added
+- **Ops Desk package** (`ops/`, stdlib only, version 0.1.0): a deterministic
+  master agent plus four narrow sub-agents, a CLI (`python -m ops`), SQLite
+  incident/run/notification/audit state in `data/ops.db`, and JSON/Markdown
+  reports. The desk runs outside the web process and never imports `requests`,
+  `httpx` or native packages.
+- **Sentinel sub-agent**: wraps the existing `research_hub.sentinel.run_check`
+  so the only self-heal actions remain verified backup, expired-session/cache
+  purge, log rotation and a bounded operator-supplied restart. A successful
+  first backup is recorded as an action, not kept as an open warning.
+- **Flow sub-agent**: synthetic public and authenticated journey against the
+  real app - SPA shell, static assets, `/healthz`, public auth state, monitor
+  login, `/api/summary`, `/api/papers`, sentinel status, CSRF logout and
+  latency budgets. Read-only; it never creates or edits research data.
+- **Security sub-agent**: defensive, origin-locked header/cookie/CSP checks,
+  unauthenticated API boundary, researcher/admin boundary, CSRF canary,
+  sensitive-file exposure, TLS certificate expiry and Python runtime. No
+  fuzzing, exploitation, brute force or third-party scanning.
+- **Data-guard sub-agent**: read-only schema, `PRAGMA foreign_key_check`,
+  orphan-row queries, newest-backup `quick_check` and recent log traceback
+  counts.
+- **Master decisions**: fingerprint dedupe, open/update/escalate/reopen,
+  auto-resolve after two healthy checks, severity threshold and re-notify
+  window, daily digest, resolution notices and audit rows.
+- **Notifications**: local JSONL fallback by default; opt-in free ntfy,
+  Telegram and webhook adapters. External failures are mirrored locally.
+- **Optional AI triage**: off by default, high/critical open/escalate/reopen
+  only, hard-capped, cached, advisory-only, using the existing free-provider
+  router with no paid fallback.
+- **CLI**: `check`, `loop`, `status`, `incidents`, `ack`, `resolve`, `report`,
+  `notify-test`, `prune`, `config`; ASCII-safe JSON output; exit codes 0/1/2.
+- **Docs/config**: `OPS_DESK.md`, `ops/config.example.json`, Ops variables in
+  `.env.example`, and a git-ignore for `ops/config.json` and `data/ops/`.
+- **Tests**: 20 Ops tests with temporary databases and a local fake HTTP
+  server; suite total **161 passed, 1 warning**.
+
+### Changed
+- `research_hub.sentinel.run_check` accepts an optional `app_log` path so the
+  Ops wrapper rotates the same log the app writes; existing defaults and the
+  Sentinel CLI/API are unchanged.
+- Research Hub version bumped to `0.10.0`; README, architecture and changelog
+  describe the new operations layer.
+
+### Verified
+- `pytest tests/test_ops.py -q`: **20 passed**.
+- `pytest -q`: **161 passed, 1 warning** (existing Starlette/httpx deprecation).
+- `python -m ops config --json`: no secrets exposed.
+- Isolated live smoke against the real app on loopback port 8017 with a
+  throwaway database and a dedicated researcher monitor account: flow (11
+  checks), security (16 checks incl. login/role/CSRF) and data guard (5 checks)
+  passed; Sentinel performed its verified first backup with no open incident.
+- `python -m compileall -q ops research_hub/sentinel.py`: clean.
+
+### Notes
+- Restart remains off by default and requires both `RH_OPS_ALLOW_RESTART=true`
+  and a tested `RH_RESTART_CMD`; do not run standalone Sentinel and the Ops
+  Sentinel schedule together without accounting for duplicate restarts.
+- AI triage is disabled by default; free tiers are not unlimited and can change.
+- No public deployment is included: the VPS, domain, SSH key and free OpenAlex
+  key are still owner inputs. Branding and the company showcase site are not
+  part of this release.
+
 ## v0.9.6 — 2026-12-01 — Multi-user security + Evidence Desk UI (Phase 7)
 
 ### Added

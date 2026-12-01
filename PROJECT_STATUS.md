@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.6 · 2026-12-01
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.10.0 · 2026-12-01
 
 ## Phase tracker
 
@@ -20,6 +20,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 4f | Atlas design system + one-hop citation network (stored references + OpenAlex citing works) | ✅ Done (v0.9.4, 2026-11-29) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ✅ Done (v0.9.6, 2026-12-01, ahead of schedule) |
+| Ops | Ops Desk: multi-agent monitoring (sentinel/flow/security/data_guard), incident lifecycle, notifications, CLI | ✅ Done (v0.10.0, 2026-12-01) |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
 
@@ -434,15 +435,42 @@ journals and papers screens were reviewed, including the 360 px "Your data" card
 the System health card and the mobile drawer. No email is sent; admins share
 invite codes and temporary passwords manually.
 
+**Ops Desk — autonomous monitoring: ✅ Done (v0.10.0, 2026-12-01).**
+A standalone, stdlib-only `ops/` package now runs a deterministic master plus
+four narrow sub-agents: `sentinel` (the only writer, wrapping the existing
+watchdog self-heal allow-list), `flow` (public + authenticated journey and
+latency), `security` (defensive, origin-locked headers, cookies, CSRF, role
+boundary, exposure and TLS checks) and `data_guard` (read-only schema, foreign
+keys, orphans, newest-backup `quick_check`, log traceback count). The master
+fingerprints findings, opens/updates/escalates/reopens incidents, auto-resolves
+after two healthy checks, applies the severity and re-notification policy, and
+records every transition in `data/ops.db`; reports are written without local
+paths or secrets. Notifications default to a local JSONL log, with opt-in free
+ntfy/Telegram/webhook channels mirrored locally. AI triage is off by default,
+hard-capped and advisory only; it never chooses or executes an action. The CLI
+(`python -m ops check|loop|status|incidents|ack|resolve|report|notify-test|
+prune|config`) is ASCII-safe on legacy Windows consoles, and exit codes are
+0 healthy/idle/locked, 1 warn/critical, 2 error/config. No agent edits code,
+schema, configuration or research data; restart needs both `RH_OPS_ALLOW_RESTART`
+and a tested `RH_RESTART_CMD` and remains off. Verification: **20 Ops tests**
+and **161 passing** overall (1 existing Starlette/httpx deprecation warning);
+an isolated live smoke on loopback port 8017 with a throwaway database and a
+dedicated researcher monitor account passed flow (11 checks), security (16
+checks incl. one login, role and CSRF) and data guard (5 checks), and Sentinel
+created its first verified backup with no open incident. No scheduler is
+installed yet; only one scheduler (`ops check` every five minutes or `ops loop`)
+may run, and the SQLite lease prevents overlap.
+
 **Next — Phase 9a deployment (critical path).** Nothing new ships until the
 host exists. Required owner inputs: the free-tier Linux VPS (overdue), the
 domain (due Nov 30, now blocking TLS and invite links), the deployment SSH key
 (due Dec 3) and the free OpenAlex key before more than five testers. Then:
 non-root service user, SSH-key-only access, firewall 22/80/443, Caddy/Let's
 Encrypt TLS, systemd restart policy, `.env` outside git, nightly backups plus an
-executed restore drill, the Sentinel systemd timer, and a clean-browser staging
-smoke. Beta onboarding stays targeted at Dec 15 with the Dec 19 hard cap; scope
-is cut before quality if the host inputs slip further.
+executed restore drill, the Sentinel systemd timer, the Ops Desk timer/service
+(one scheduler only), and a clean-browser staging smoke. Beta onboarding stays
+targeted at Dec 15 with the Dec 19 hard cap; scope is cut before quality if the
+host inputs slip further.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

@@ -7,6 +7,7 @@
 | Command Center dashboard | 8501 | stdlib http.server | Module cards, task history, events, metrics |
 | Command Center API | 8000 | FastAPI | `/health`, `/providers`, `/projects`, `/runs`, module run, `/ai/generate` |
 | **Research Hub** | **8001** | **FastAPI + vanilla JS SPA** | Full research product (flagship) |
+| Ops Desk | — | stdlib Python | Master + 4 sub-agents; reads health/API/SQLite/logs; only Sentinel self-heals |
 | AI router | — | stdlib urllib | Ollama (optional) → Gemini → Groq → OpenRouter; no paid fallback |
 
 ## Research Hub structure
@@ -123,6 +124,50 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
   stored-metadata cover letter, optional declaration, status and actor/
   timestamp history; prior attempts are retained (Phase 6).
 
+## Ops Desk (v0.10.0)
+
+The Ops Desk is a separate stdlib-only package that monitors the Research Hub
+without becoming part of the web process:
+
+```
+ops/
+  cli.py        python -m ops: check, loop, status, incidents, ack/resolve,
+                report, notify-test, prune, config
+  runner.py     scheduler, due-state, SQLite lease, per-agent error backoff
+  master.py     fingerprint dedupe, open/escalate/reopen, notify, resolve, digest
+  agents/
+    sentinel_agent.py  wraps research_hub.sentinel.run_check (only writer)
+    security.py        defensive headers, cookies, CSRF, auth/role, exposure, TLS
+    flow.py            SPA/assets, health, login, read-only APIs, CSRF logout
+    data_guard.py      read-only schema/FK/orphan/backup/log-tail checks
+  http.py       origin-locked urllib client, redirect refusal, TLS inspection
+  store.py      data/ops.db: runs, incidents, notification attempts, audit
+  notify.py     local JSONL default; ntfy/Telegram/webhook opt-in
+  triage.py     optional free-tier advisory text, hard cap, never acts
+  report.py     latest JSON/Markdown snapshot without paths or secrets
+```
+
+**State and trust boundaries.** `data/ops.db` is separate from
+`data/research_hub.db`; it stores check names, sanitised detail, severities,
+counts and audit rows only. The HTTP client is locked to the configured origin
+and host allow-list, refuses cross-origin redirects and never disables TLS
+verification. No agent edits code, schema, configuration or research data.
+Sentinel is the only writer and remains bounded by its existing thresholds,
+cooldown and daily restart cap.
+
+**Decisions.** The master is deterministic: it fingerprints
+`(agent, check, target)`, deduplicates repeat findings, opens/escalates/reopens,
+auto-resolves after two healthy checks, applies the notification threshold and
+re-notification window, and optionally sends a daily digest. AI triage is off by
+default, capped, cached and advisory only - it never chooses or executes an
+action. The default notification channel is a local JSONL log; external free
+channels are opt-in and always mirrored locally.
+
+**Scheduling.** Use one scheduler: `python -m ops check` from Task Scheduler
+every five minutes, or `python -m ops loop` as a long-running service. A SQLite
+lease prevents overlap. A failed agent retries after at most 120 seconds instead
+of waiting its full interval. See `OPS_DESK.md`.
+
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
    pure-Python dependencies (fastapi, uvicorn, apscheduler, pytest, httpx-for-tests).
@@ -161,6 +206,12 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
    rows do not count as Crossref/OpenAlex verification. ORCID's public API
    licence is non-commercial with no continuous polling, so the integration is
    beta-only until reviewed/licensed for any revenue-generating launch.
+10. **Operations are deterministic and scoped (v0.10.0)**: the Ops Desk is a
+    separate stdlib package; the master and sub-agents are decision/read-only
+    except for Sentinel's existing safe self-heal allow-list. HTTP checks are
+    origin-locked, redirects cannot leave scope, TLS verification is never
+    disabled, AI triage is advisory-only and off by default, and notifications
+    default to a local log. No agent edits code, schema or research data.
 
 ## Future-proofing (already in place)
 - Multi-tenant: `is_demo` flags demo rows and Phase 7 enforces per-user `user_id`
