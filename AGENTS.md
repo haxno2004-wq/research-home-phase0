@@ -136,10 +136,14 @@ attempts; a takeover tells the incoming agent to run `git status` first, because
 previous agent may have stopped mid-change; `--dry-run` prints the plan and writes
 nothing. Runtime state, log and wake card live in `.handoff/` (git-ignored).
 
-`./scripts/relay_task.ps1 install` registers the per-user scheduled task
-**`HAXNO-AgentRelay`** (one cycle every 15 minutes, no console window); `status`,
-`run` and `uninstall` manage it. An empty board is a no-op, so the timer only spends
-work when there is a queued worker.
+`./scripts/relay_task.ps1 install` puts a shortcut in the Startup folder and starts
+**`HAXNO-AgentRelay`** immediately: a windowless `relay.py --loop`, one cycle every
+15 minutes, whose pid is recorded in `.handoff/loop.pid`. `status`, `run` and
+`uninstall` manage it — uninstall stops that recorded pid only (never by name) and
+then removes the shortcut. An empty or owner-parked board is a no-op, so a cycle only
+spends work when a worker is queued. A Task Scheduler entry was tried first: it
+registers and reports success but stays `Queued` forever on this machine, so it is
+not used.
 
 **Both agents, every turn:** if a task is going to outlast a normal turn, write a
 `note` so the board timestamp stays fresh — the relay treats a silent pen as stalled

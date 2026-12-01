@@ -19,9 +19,11 @@
   stalled and taken over. Kill switch `.handoff/PAUSE`; runtime state, log and wake card
   live in `.handoff/` (git-ignored). Exit codes: 0 idle, 2 error, 3 human needed,
   4 failover happened.
-- **`scripts/relay_task.ps1`**: registers/removes the `HAXNO-AgentRelay` per-user
-  scheduled task so a cycle runs every 15 minutes (`install`, `status`, `run`,
-  `uninstall`).
+- **`scripts/relay_task.ps1`**: keeps the relay running (`install`, `status`, `run`,
+  `uninstall`) — a Startup shortcut plus a windowless `relay.py --loop` cycle every
+  15 minutes, with its pid in `.handoff/loop.pid` so uninstall stops exactly that
+  process. A Task Scheduler entry was tried first and stayed `Queued` without ever
+  launching (verified), so it was dropped; `install` also clears it if present.
 - **`tests/test_relay.py`** (12 tests): classification (limits vs plain failures vs an
   incompatible binary that still exits 0), clean-run handover, limit failover + finding,
   unavailable launcher, stall takeover, no-fallback parking, cooldown, pause switch and

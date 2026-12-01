@@ -9,7 +9,7 @@ the pen and the findings in sync.
 **Pen:** freebuff
 **Task:** Failover relay shipped and armed; next real work is Phase 9a deployment, blocked on owner inputs
 **Waiting on:** owner - free-tier VPS host, domain, deployment SSH key, free OpenAlex key; finding 5 blocks opencode as a fallback
-**Updated:** 2026-12-01 16:59
+**Updated:** 2026-12-01 17:47
 
 ## Open findings
 
@@ -44,3 +44,7 @@ the pen and the findings in sync.
 - HEAD `7f20b73`; uncommitted: M .gitignore,  M AGENTS.md,  M CHANGELOG.md,  M HANDOFF.md,  M README.md
 - Built the failover channel: scripts/relay.py (classifies ok/limit/unavailable/error, flips the pen, stall takeover, PAUSE switch) and scripts/relay_task.ps1 (HAXNO-AgentRelay timer, 15 min); 13 relay tests, full suite 181 passed 1 warning. End-to-end probe against a copy of this board classified the real npx launcher as unavailable and moved the pen. opencode side still needs a working binary.
 - Task for freebuff: Failover relay shipped and armed; next real work is Phase 9a deployment, blocked on owner inputs
+
+### 2026-12-01 17:47 · round 2 · freebuff
+
+- Timer reality-check: HAXNO-AgentRelay registered under Task Scheduler but stayed Queued and never launched its action (Last Result 0, no log line, no process). Replaced by a Startup shortcut plus a windowless relay loop (pid in .handoff/loop.pid); verified running and logging its first cycle at 17:46. install/status/run/uninstall exercised.
