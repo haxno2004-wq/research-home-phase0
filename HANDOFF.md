@@ -9,7 +9,7 @@ the pen and the findings in sync.
 **Pen:** none
 **Task:** Brand identity v0.2 shipped; next is Phase 9a deployment, blocked on owner inputs
 **Waiting on:** owner — free-tier VPS host, domain, deployment SSH key, free OpenAlex key
-**Updated:** 2026-12-01 16:05
+**Updated:** 2026-12-01 15:58
 
 ## Open findings
 
@@ -18,7 +18,7 @@ the pen and the findings in sync.
 | 1 | freebuff | branding/README.md:112 | App header and favicon still use the in-app HAXNO mark; adopt `veriloquy-mark.svg` only after the owner signs off the logo. | open |
 | 2 | freebuff | branding/README.md (Files) | Wordmark uses the Windows-only `Bahnschrift → Segoe UI → Arial` stack; outline it or license an OFL face before any public or print use. | open |
 | 3 | freebuff | COMPANY_SITE_PLAN.md (Status) | The showcase site stays plan-only until a domain is chosen; do not scaffold `site/` before then. | open |
-| 4 | freebuff | AGENTS.md | `AGENTS.md` is untracked; commit it so both agents share the same instructions. | open |
+| 4 | freebuff | AGENTS.md | `AGENTS.md` is untracked; commit it so both agents share the same instructions. | closed |
 
 ## Log
 
@@ -29,3 +29,11 @@ the pen and the findings in sync.
 - Renamed the brand README, site plan, status and top-level README; removed the three width probes and kept `branding/verify.html`.
 - Added this board and `scripts/handoff.py` so both agents write the same format.
 - Next: owner inputs for Phase 9a. Findings 1–4 are docs/brand/config work, not app code.
+
+### 2026-12-01 15:58 · round 1 · freebuff
+
+- Closed finding 4.
+
+### 2026-12-01 15:58 · round 1 · freebuff
+
+- Committed 14fadbb (board + CLI + AGENTS.md tracked; 168 passed). Findings 1-3 remain docs/brand, waiting on the owner.
