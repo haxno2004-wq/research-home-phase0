@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="haxnoMarkDarkTitle haxnoMarkDarkDesc">
+  <title id="haxnoMarkDarkTitle">HAXNO Labs mark, dark background</title>
+  <desc id="haxnoMarkDarkDesc">A parchment rounded square with a tide H and a coral citation dot.</desc>
+  <rect width="128" height="128" rx="30" fill="#F7F4EE"/>
+  <path d="M44 36V92" fill="none" stroke="#15313A" stroke-width="9" stroke-linecap="round"/>
+  <path d="M58 52H94" fill="none" stroke="#15313A" stroke-width="9" stroke-linecap="round"/>
+  <path d="M58 78H84" fill="none" stroke="#15313A" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="94" cy="94" r="10" fill="#C76B4D"/>
+</svg>

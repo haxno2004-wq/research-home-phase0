@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAXNO Labs — brand preview</title>
+<style>
+  :root {
+    --tide: #15313A;
+    --teal: #0F626B;
+    --coral: #C76B4D;
+    --parchment: #F7F4EE;
+    --paper: #F1ECE3;
+    --ink: #1B2A2E;
+    --muted: #5B6B6E;
+    --line: #D9D1C4;
+    --light-teal: #8FD0D4;
+    --light-muted: #B9C7C8;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  }
+  main { width: min(1080px, 100% - 40px); margin: 0 auto; padding: 32px 0 64px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .kicker { margin: 0; color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { margin: 4px 0 0; font-size: clamp(26px, 5vw, 40px); line-height: 1.1; letter-spacing: -.02em; }
+  .badge { border: 1px solid var(--coral); color: var(--coral); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .card { background: var(--parchment); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 4vw, 40px); margin: 0 0 20px; }
+  .card.dark { background: var(--tide); border-color: var(--tide); color: var(--parchment); }
+  .card h2 { margin: 0 0 16px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .card.dark h2 { color: var(--light-muted); }
+  .lockup { display: block; width: 100%; max-width: 692px; height: auto; }
+  .mark-row { display: flex; flex-wrap: wrap; align-items: end; gap: 28px; }
+  .mark-row figure { margin: 0; text-align: center; }
+  .mark-row img { display: block; margin: 0 auto 8px; }
+  .mark-row figcaption { color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+  .card.dark .mark-row figcaption { color: var(--light-muted); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .swatch { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--parchment); }
+  .swatch .chip { height: 56px; }
+  .swatch div:last-child { padding: 8px 10px; font-size: 12px; }
+  .swatch b { display: block; font-size: 13px; }
+  .swatch code { color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  h3 { margin: 0 0 6px; font-size: 15px; }
+  p, li { max-width: 70ch; }
+  .muted { color: var(--muted); }
+  .card.dark .muted { color: var(--light-muted); }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .note { border-left: 3px solid var(--coral); padding: 10px 14px; background: #FBF7F0; border-radius: 0 10px 10px 0; }
+  @media (max-width: 520px) {
+    main { width: min(1080px, 100% - 24px); padding-top: 20px; }
+    .card { padding: 18px; }
+    .mark-row { gap: 18px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="kicker">Brand proposal v0.1</p>
+      <h1>HAXNO Labs</h1>
+      <p class="muted" style="margin:6px 0 0">Research &amp; AI systems · Evidence-led tools</p>
+    </div>
+    <span class="badge">Draft · not yet cleared</span>
+  </header>
+
+  <section class="card" aria-labelledby="primaryHead">
+    <h2 id="primaryHead">Primary lockup · light</h2>
+    <img class="lockup" src="haxno-labs-logo.svg" alt="HAXNO Labs primary logo: deep tide rounded square with a stylized H and coral citation dot, followed by the HAXNO Labs wordmark and descriptor Research and AI Systems.">
+  </section>
+
+  <section class="card dark" aria-labelledby="darkHead">
+    <h2 id="darkHead">Primary lockup · dark</h2>
+    <img class="lockup" src="haxno-labs-logo-dark.svg" alt="HAXNO Labs dark-background logo: parchment rounded square with a tide H and coral citation dot, followed by the HAXNO Labs wordmark in parchment and light teal.">
+  </section>
+
+  <section class="card" aria-labelledby="markHead">
+    <h2 id="markHead">Mark at working sizes</h2>
+    <div class="mark-row">
+      <figure>
+        <img src="haxno-labs-mark.svg" width="96" height="96" alt="HAXNO Labs mark at 96 pixels.">
+        <figcaption>96 px</figcaption>
+      </figure>
+      <figure>
+        <img src="haxno-labs-mark.svg" width="48" height="48" alt="HAXNO Labs mark at 48 pixels.">
+        <figcaption>48 px</figcaption>
+      </figure>
+      <figure>
+        <img src="haxno-labs-mark.svg" width="32" height="32" alt="HAXNO Labs mark at 32 pixels.">
+        <figcaption>32 px</figcaption>
+      </figure>
+      <figure>
+        <img src="haxno-labs-mark.svg" width="24" height="24" alt="HAXNO Labs mark at 24 pixels.">
+        <figcaption>24 px minimum</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="paletteHead">
+    <h2 id="paletteHead">Palette</h2>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:#15313A"></div><div><b>Deep tide</b><code>#15313A</code></div></div>
+      <div class="swatch"><div class="chip" style="background:#0F626B"></div><div><b>Teal</b><code>#0F626B</code></div></div>
+      <div class="swatch"><div class="chip" style="background:#C76B4D"></div><div><b>Coral</b><code>#C76B4D</code></div></div>
+      <div class="swatch"><div class="chip" style="background:#F7F4EE"></div><div><b>Parchment</b><code>#F7F4EE</code></div></div>
+      <div class="swatch"><div class="chip" style="background:#5B6B6E"></div><div><b>Muted ink</b><code>#5B6B6E</code></div></div>
+      <div class="swatch"><div class="chip" style="background:#8FD0D4"></div><div><b>Light teal</b><code>#8FD0D4</code></div></div>
+    </div>
+    <p class="muted" style="margin-top:14px">Coral is an accent only. Use tide or teal for text; coral on parchment does not meet small-text contrast.</p>
+  </section>
+
+  <section class="card" aria-labelledby="rulesHead">
+    <h2 id="rulesHead">Usage</h2>
+    <div class="cols">
+      <div>
+        <h3>Do</h3>
+        <ul>
+          <li>Keep clear space of at least the citation-dot diameter on every side.</li>
+          <li>Use the light lockup on parchment or white, the dark lockup on tide.</li>
+          <li>Use the mark alone below 160 px lockup width.</li>
+          <li>Keep the coral dot coral.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Do not</h3>
+        <ul>
+          <li>Stretch, rotate, outline or add shadows and gradients.</li>
+          <li>Recolor outside the palette or place on noisy photography.</li>
+          <li>Use the wordmark as body text or a button label.</li>
+          <li>Present the name as registered before clearance.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="checkHead">
+    <h2 id="checkHead">Before public use</h2>
+    <p class="note"><b>Draft only.</b> HAXNO Labs is not yet a registered company name or trademark. Public search on 2026-12-01 found an unrelated “Haxno Crypto Signals” channel and an existing <code>haxno.com</code> site; this is not legal clearance.</p>
+    <ul>
+      <li>Register the entity and trade name in the owner's jurisdiction.</li>
+      <li>Commission a trademark search in classes 9 and 42 (consider 35 and 41).</li>
+      <li>Check domain and handle availability with a registrar; DNS has no records for several candidates, which does not prove availability.</li>
+      <li>Reserve the matching domain email before announcing.</li>
+      <li>Record the clearance date and registration details in <code>README.md</code>.</li>
+    </ul>
+  </section>
+
+  <footer>HAXNO Labs brand proposal v0.1 · prepared 2026-12-01 · original geometric artwork · not legal advice</footer>
+</main>
+</body>
+</html>

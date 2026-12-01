@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 692 200" width="692" height="200" role="img" aria-labelledby="haxnoDarkTitle haxnoDarkDesc">
+  <title id="haxnoDarkTitle">HAXNO Labs, dark background</title>
+  <desc id="haxnoDarkDesc">The HAXNO Labs logo for dark backgrounds: a parchment rounded square containing a tide H and a coral citation dot, beside the HAXNO Labs wordmark.</desc>
+  <g transform="translate(24 36)">
+    <rect width="128" height="128" rx="30" fill="#F7F4EE"/>
+    <path d="M44 36V92" fill="none" stroke="#15313A" stroke-width="9" stroke-linecap="round"/>
+    <path d="M58 52H94" fill="none" stroke="#15313A" stroke-width="9" stroke-linecap="round"/>
+    <path d="M58 78H84" fill="none" stroke="#15313A" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="94" cy="94" r="10" fill="#C76B4D"/>
+  </g>
+  <text x="192" y="112" font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif" font-size="86" font-weight="600" letter-spacing="6" fill="#F7F4EE">HAXNO</text>
+  <text x="532" y="112" font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif" font-size="40" font-weight="500" letter-spacing="9" fill="#8FD0D4">LABS</text>
+  <rect x="192" y="132" width="40" height="3" rx="1.5" fill="#C76B4D"/>
+  <text x="192" y="160" font-family="'Segoe UI', Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="4.2" fill="#B9C7C8">RESEARCH &amp; AI SYSTEMS</text>
+</svg>

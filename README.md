@@ -268,6 +268,7 @@ HAXNO_AI_Command_Center/
   api/         FastAPI service (:8000)
   research_hub/ flagship Research Hub (FastAPI + vanilla JS SPA, :8001)
   ops/         Ops Desk: master + sentinel/flow/security/data_guard agents
+  branding/    HAXNO Labs logo/mark SVGs + local brand preview (draft)
   tests/       pytest suite (temp-DB isolated)
   scripts/     install, launchers, new_project.ps1, clean_test_rows.py
   data/        SQLite DB + sample CSV          (git-ignored)
@@ -276,20 +277,24 @@ HAXNO_AI_Command_Center/
   docs/        master blueprint, machine-reality notes, design lab
   SENTINEL.md  watchdog safety contract, commands, scheduling
   OPS_DESK.md  multi-agent monitoring, safety contract, notifications
+  COMPANY_SITE_PLAN.md  static showcase site plan (not built)
 ```
 
 ## 10. Next milestones
 
-1. Research Hub + Ops Desk deployment: free-tier VPS, domain, SSH key, TLS,
+1. Branding: approve the proposed **HAXNO Labs** name and logo, verify the
+   entity, trademark and domain, then build the static company showcase site
+   (see `branding/README.md` and `COMPANY_SITE_PLAN.md`).
+2. Research Hub + Ops Desk deployment: free-tier VPS, domain, SSH key, TLS,
    restore drill and the Ops systemd timer (all currently blocked on owner
    inputs).
-2. Trading: real market-data adapter + cost model + equity curve + gatekeeper
+3. Trading: real market-data adapter + cost model + equity curve + gatekeeper
    (see `docs/03_module_blueprints.md` Module 2).
-3. Content: script → TTS → render pipeline (one short video end-to-end).
-4. Income: pick one niche, seed the programmatic data site.
-5. Products: daily trend collector + idea scorer.
-6. Research SaaS: OpenAlex literature-survey prototype.
-7. Only after local validation: hosted deployment + payments (still ₹0 tiers first).
+4. Content: script → TTS → render pipeline (one short video end-to-end).
+5. Income: pick one niche, seed the programmatic data site.
+6. Products: daily trend collector + idea scorer.
+7. Research SaaS: OpenAlex literature-survey prototype.
+8. Only after local validation: hosted deployment + payments (still ₹0 tiers first).
 
 Do not add paid hosting or paid APIs unless you explicitly decide to change the
 zero-cost constraint.
