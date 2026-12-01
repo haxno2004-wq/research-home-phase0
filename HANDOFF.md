@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 1
-**Pen:** none
-**Task:** Brand identity v0.2 shipped; next is Phase 9a deployment, blocked on owner inputs
-**Waiting on:** owner — free-tier VPS host, domain, deployment SSH key, free OpenAlex key
-**Updated:** 2026-12-01 15:58
+**Round:** 2
+**Pen:** freebuff
+**Task:** Failover relay shipped and armed; next real work is Phase 9a deployment, blocked on owner inputs
+**Waiting on:** owner - free-tier VPS host, domain, deployment SSH key, free OpenAlex key; finding 5 blocks opencode as a fallback
+**Updated:** 2026-12-01 16:59
 
 ## Open findings
 
@@ -19,6 +19,7 @@ the pen and the findings in sync.
 | 2 | freebuff | branding/README.md (Files) | Wordmark uses the Windows-only `Bahnschrift → Segoe UI → Arial` stack; outline it or license an OFL face before any public or print use. | open |
 | 3 | freebuff | COMPANY_SITE_PLAN.md (Status) | The showcase site stays plan-only until a domain is chosen; do not scaffold `site/` before then. | open |
 | 4 | freebuff | AGENTS.md | `AGENTS.md` is untracked; commit it so both agents share the same instructions. | closed |
+| 5 | freebuff | scripts/relay.py (launcher) | opencode CLI cannot start on this Windows build: npx --yes opencode-ai@latest downloads the package, but its bundled opencode.exe reports 'not compatible with the version of Windows you are running' before any model call (ext code 1). Verified 2026-12-01 through scripts/relay.py, so opencode is not usable as the failover worker until that binary or the OS changes. | open |
 
 ## Log
 
@@ -37,3 +38,9 @@ the pen and the findings in sync.
 ### 2026-12-01 15:58 · round 1 · freebuff
 
 - Committed 14fadbb (board + CLI + AGENTS.md tracked; 168 passed). Findings 1-3 remain docs/brand, waiting on the owner.
+
+### 2026-12-01 16:59 · round 2 · freebuff → freebuff
+
+- HEAD `7f20b73`; uncommitted: M .gitignore,  M AGENTS.md,  M CHANGELOG.md,  M HANDOFF.md,  M README.md
+- Built the failover channel: scripts/relay.py (classifies ok/limit/unavailable/error, flips the pen, stall takeover, PAUSE switch) and scripts/relay_task.ps1 (HAXNO-AgentRelay timer, 15 min); 13 relay tests, full suite 181 passed 1 warning. End-to-end probe against a copy of this board classified the real npx launcher as unavailable and moved the pen. opencode side still needs a working binary.
+- Task for freebuff: Failover relay shipped and armed; next real work is Phase 9a deployment, blocked on owner inputs

@@ -104,6 +104,50 @@ Review findings are rows, not prose — `finding --from freebuff --where "file.p
 --text "what is wrong + suggested fix"` — and the implementing agent closes each one
 with `resolve --id N --from opencode` after it lands.
 
+### Automatic failover (the relay)
+
+A limit, a crash or a machine that cannot start a CLI must not strand the round, so
+**`scripts/relay.py`** drives the board when nobody is typing:
+
+```bash
+./.venv/Scripts/python.exe scripts/relay.py status      # board, attempts, launchers
+./.venv/Scripts/python.exe scripts/relay.py --once      # one cycle
+./.venv/Scripts/python.exe scripts/relay.py --loop --interval 900
+```
+
+Each cycle it reads the board and does exactly one thing, then says which:
+
+| Board says | Relay does | Exit |
+|---|---|---|
+| `Pen: opencode` | runs the configured launcher with the task prompt | 0 clean, 4 limit, 3 unavailable, 2 error |
+| `Pen: freebuff` | writes `.handoff/NEXT_PROMPT.txt` (a wake card); takes the work over only when the pen has been silent past `--stall-minutes` **and** opencode has a working launcher | 3, or 4 on takeover |
+| `Pen: none` | nothing — the owner picks the task | 0 |
+
+The verdict comes from the launcher's own output, not from hope: `usage limit`,
+`rate limit`, `quota`, `429`, `402`, `credits` → **limit** (pen moves to the other
+agent, finding recorded with the quoted evidence); `not compatible with the version
+of Windows`, `command not found` → **unavailable** — even when the process exits 0,
+which is exactly what opencode's bundled binary does on this machine. A limit or an
+unavailable worker is never retried blindly: the pen moves instead.
+
+Safety rails: **`.handoff/PAUSE`** stops every cycle (delete it to resume); the same
+task is launched at most `--max-attempts` (3) times with `--cooldown` (600 s) between
+attempts; a takeover tells the incoming agent to run `git status` first, because the
+previous agent may have stopped mid-change; `--dry-run` prints the plan and writes
+nothing. Runtime state, log and wake card live in `.handoff/` (git-ignored).
+
+`./scripts/relay_task.ps1 install` registers the per-user scheduled task
+**`HAXNO-AgentRelay`** (one cycle every 15 minutes, no console window); `status`,
+`run` and `uninstall` manage it. An empty board is a no-op, so the timer only spends
+work when there is a queued worker.
+
+**Both agents, every turn:** if a task is going to outlast a normal turn, write a
+`note` so the board timestamp stays fresh — the relay treats a silent pen as stalled
+and hands the work to the other agent after 90 minutes.
+
+A round whose `Waiting on` line starts with **owner** is *parked*, not stalled: the
+relay will never take it over, so a task blocked on the human can sit for days.
+
 The loop itself is unchanged:
 
 1. **Owner** states one task in plain language to opencode (or to Freebuff).

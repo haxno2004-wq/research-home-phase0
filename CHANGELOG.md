@@ -11,9 +11,26 @@
 - **`tests/test_handoff.py`**: handover/round bump, note, finding add + pipe escaping,
   resolve, the pen guard and the missing-finding error, all on temp boards.
 
+- **`scripts/relay.py`** (stdlib only): automatic failover, so a dead worker does not
+  strand the round. It reads the board, tries the assigned worker, and classifies the
+  outcome — `ok` (pen goes to the reviewer), `limit` (quota/rate/429/credits → pen goes
+  to the other agent), `unavailable` (launcher missing or incompatible), `error` (retry
+  with cooldown/attempt caps). A silent pen holder past `--stall-minutes` is treated as
+  stalled and taken over. Kill switch `.handoff/PAUSE`; runtime state, log and wake card
+  live in `.handoff/` (git-ignored). Exit codes: 0 idle, 2 error, 3 human needed,
+  4 failover happened.
+- **`scripts/relay_task.ps1`**: registers/removes the `HAXNO-AgentRelay` per-user
+  scheduled task so a cycle runs every 15 minutes (`install`, `status`, `run`,
+  `uninstall`).
+- **`tests/test_relay.py`** (12 tests): classification (limits vs plain failures vs an
+  incompatible binary that still exits 0), clean-run handover, limit failover + finding,
+  unavailable launcher, stall takeover, no-fallback parking, cooldown, pause switch and
+  dry run, all on temp boards and fake launchers.
+
 ### Changed
 - `AGENTS.md` handoff section now documents the board and the commands both agents run
-  at the start and end of every turn; `README.md` folder map mentions `handoff.py`.
+  at the start and end of every turn; `README.md` folder map mentions `handoff.py` and
+  the relay.
 
 ## v0.10.0 - 2026-12-01 - Ops Desk (multi-agent monitoring)
 

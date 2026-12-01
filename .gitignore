@@ -16,3 +16,5 @@ outputs/*
 .aider-desk/
 skills-lock.json
 ops/config.json
+# relay runtime: pause switch, attempt memory, log, wake card
+.handoff/

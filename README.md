@@ -271,7 +271,8 @@ HAXNO_AI_Command_Center/
   branding/    Veriloquy logo/mark SVGs + local brand preview (draft)
   tests/       pytest suite (temp-DB isolated)
   scripts/     install, launchers, new_project.ps1, clean_test_rows.py,
-               handoff.py (the Freebuff <-> opencode board CLI)
+               handoff.py (the Freebuff <-> opencode board CLI),
+               relay.py + relay_task.ps1 (automatic failover on a timer)
   data/        SQLite DB + sample CSV          (git-ignored)
   outputs/     generated drafts and reports    (git-ignored)
   logs/        application logs                (git-ignored)
