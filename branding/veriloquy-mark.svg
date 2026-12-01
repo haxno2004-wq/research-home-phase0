@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="veriloquyMarkTitle veriloquyMarkDesc">
+  <title id="veriloquyMarkTitle">Veriloquy mark</title>
+  <desc id="veriloquyMarkDesc">A deep tide rounded square containing a folded V: a parchment plane and a light teal plane converging into a coral nib.</desc>
+  <rect width="128" height="128" rx="28" fill="#15313A"/>
+  <path d="M24 24H52L76 104H48Z" fill="#F7F4EE"/>
+  <path d="M104 24H76L52 104H80Z" fill="#8FD0D4"/>
+  <path d="M64 64L76 104H52Z" fill="#C76B4D"/>
+</svg>

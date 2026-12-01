@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 128" width="600" height="128" role="img" aria-labelledby="veriloquyCompactTitle veriloquyCompactDesc">
+  <title id="veriloquyCompactTitle">Veriloquy, compact</title>
+  <desc id="veriloquyCompactDesc">The compact Veriloquy lockup: a deep tide rounded square with a folded parchment-and-teal V converging into a coral nib, beside the Veriloquy wordmark.</desc>
+  <g transform="translate(16 16) scale(0.75)">
+    <rect width="128" height="128" rx="28" fill="#15313A"/>
+    <path d="M24 24H52L76 104H48Z" fill="#F7F4EE"/>
+    <path d="M104 24H76L52 104H80Z" fill="#8FD0D4"/>
+    <path d="M64 64L76 104H52Z" fill="#C76B4D"/>
+  </g>
+  <text x="136" y="84" font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif" font-size="60" font-weight="600" letter-spacing="4" fill="#15313A">VERILOQUY</text>
+</svg>

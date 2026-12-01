@@ -268,7 +268,7 @@ HAXNO_AI_Command_Center/
   api/         FastAPI service (:8000)
   research_hub/ flagship Research Hub (FastAPI + vanilla JS SPA, :8001)
   ops/         Ops Desk: master + sentinel/flow/security/data_guard agents
-  branding/    HAXNO Labs logo/mark SVGs + local brand preview (draft)
+  branding/    Veriloquy logo/mark SVGs + local brand preview (draft)
   tests/       pytest suite (temp-DB isolated)
   scripts/     install, launchers, new_project.ps1, clean_test_rows.py
   data/        SQLite DB + sample CSV          (git-ignored)
@@ -282,9 +282,9 @@ HAXNO_AI_Command_Center/
 
 ## 10. Next milestones
 
-1. Branding: approve the proposed **HAXNO Labs** name and logo, verify the
-   entity, trademark and domain, then build the static company showcase site
-   (see `branding/README.md` and `COMPANY_SITE_PLAN.md`).
+1. Branding: the **Veriloquy** name is approved; sign off the logo, verify the
+   entity, trademark and domain, then build the static showcase site (see
+   `branding/README.md` and `COMPANY_SITE_PLAN.md`).
 2. Research Hub + Ops Desk deployment: free-tier VPS, domain, SSH key, TLS,
    restore drill and the Ops systemd timer (all currently blocked on owner
    inputs).

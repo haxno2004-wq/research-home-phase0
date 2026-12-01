@@ -21,7 +21,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ✅ Done (v0.9.6, 2026-12-01, ahead of schedule) |
 | Ops | Ops Desk: multi-agent monitoring (sentinel/flow/security/data_guard), incident lifecycle, notifications, CLI | ✅ Done (v0.10.0, 2026-12-01) |
-| Brand | Company name, logo and static showcase plan | 🟡 Draft: HAXNO Labs proposed; clearance + owner approval pending |
+| Brand | Studio name, logo and static showcase plan | 🟡 Draft: Veriloquy approved by owner (2026-12-01); clearance + logo sign-off pending |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
 
@@ -462,18 +462,22 @@ created its first verified backup with no open incident. No scheduler is
 installed yet; only one scheduler (`ops check` every five minutes or `ops loop`)
 may run, and the SQLite lease prevents overlap.
 
-**Branding — company name + logo: 🟡 Draft (2026-12-01).**
-Proposed company name **HAXNO Labs** for the studio, with **HAXNO Research Hub**
-as the flagship product and the **Evidence Mark** as the logo: a tide rounded
-page, an H built from a spine and two text lines, and a coral citation dot.
-Original SVG lockups, square marks, dark variants and a local preview are in
-`branding/`; the static showcase plan is `COMPANY_SITE_PLAN.md`. Public search
-found an unrelated "Haxno Crypto Signals" channel and an existing `haxno.com`
-site, and several candidate domains had no DNS A record on 2026-12-01 - none of
-that is legal or purchase clearance. Before public use: verify/register the
-entity and trade name, commission a trademark search (classes 9 and 42), confirm
-the domain and handles, and record the clearance date. The name and logo await
-owner approval; no company registration, trademark or domain is claimed.
+**Branding — studio name + logo: 🟡 Draft (2026-12-01).**
+The owner approved **Veriloquy** as the studio name ("A Technology Lab"), with
+**HAXNO Research Hub** still the flagship product inside the HAXNO AI Command
+Center. The identity is v0.2 and replaces the short-lived HAXNO Labs proposal:
+the **Folded V** mark is a tide rounded square holding a parchment plane and a
+light-teal plane that converge into a coral nib, with primary, dark, compact and
+square-mark SVGs plus a local preview in `branding/`; the static showcase plan is
+`COMPANY_SITE_PLAN.md`. Checks on 2026-12-01 found `veriloquy.com` already
+registered (2025-10-31, privacy-protected, no live DNS), RDAP 404 for `.io`,
+`.ai`, `.dev`, `.org` and `.in`, no UK Companies House record, zero Trademarkia
+USPTO hits, an unrelated Veriloquent Inc. consultancy, and an empty `veriloquy`
+GitHub placeholder - none of that is legal or purchase clearance. Before public
+use: register the entity and trade name, commission a trademark search (classes 9
+and 42), confirm the domain and handles, outline or license the wordmark
+font, and record the clearance date. No company registration, trademark or domain
+is claimed, and the app header does not adopt the new mark yet.
 
 **Next — Phase 9a deployment (critical path).** Nothing new ships until the
 host exists. Required owner inputs: the free-tier Linux VPS (overdue), the

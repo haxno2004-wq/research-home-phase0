@@ -1,97 +1,124 @@
-# HAXNO Labs — brand proposal v0.1
+# Veriloquy — brand identity v0.2
 
-Status: **draft, awaiting owner approval**. This is not a registered company
-name or trademark. Do not print merchandise, buy paid advertising or announce
-the name publicly until the verification checklist below is complete.
+Status: **draft identity, name approved by the owner on 2026-12-01**. Veriloquy is
+not a registered company name or trademark. Do not print merchandise, buy paid
+advertising or announce the name publicly until the verification checklist below
+is complete.
+
+Supersedes the v0.1 **HAXNO Labs** proposal. The old `haxno-labs-*.svg` files stay
+in this folder as history only; they are no longer the company identity. **HAXNO
+Research Hub** remains the flagship product name.
 
 ## Decision
 
-- **Company / studio name:** HAXNO Labs
+- **Studio name:** Veriloquy
+- **Descriptor:** A Technology Lab
 - **Flagship product:** HAXNO Research Hub
 - **Umbrella project:** HAXNO AI Command Center
-- **Descriptor:** Research & AI systems
-- **Logo concept:** the Evidence Mark
+- **Logo concept:** the **Folded V** — a parchment plane and a light-teal plane
+  converge into a coral nib inside a deep-tide rounded square
 
-The name keeps the existing HAXNO identity used by the app and the owner, while
-"Labs" leaves room for the Research Hub and later projects. The mark continues
-the app's existing monogram: a rounded page, an H built from a spine and two
-text lines, and a coral dot that reads as a citation or reference marker.
+The name reads as *veri-* (truth, evidence) + *-loquy* (speech, discourse):
+evidence-led discourse, which is what the Research Hub is for. That is a naming
+rationale, not a claim about the company's status.
+
+The mark keeps the app's existing palette and the coral "reference marker" idea,
+but the letterform is new: two folded planes form a V whose lower point is a pen
+nib. It has to work at 24 px as a favicon, so the geometry is four flat shapes
+with no strokes, gradients or fine detail.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `haxno-labs-logo.svg` | Primary horizontal lockup for light backgrounds |
-| `haxno-labs-logo-dark.svg` | Horizontal lockup for dark backgrounds |
-| `haxno-labs-mark.svg` | Square mark for light backgrounds, favicon, app icon |
-| `haxno-labs-mark-dark.svg` | Square mark for dark backgrounds |
-| `preview.html` | Local visual preview and usage sheet |
+| `veriloquy-logo.svg` | Primary horizontal lockup, light backgrounds (760 × 200) |
+| `veriloquy-logo-dark.svg` | Primary horizontal lockup, dark backgrounds |
+| `veriloquy-logo-compact.svg` | Compact lockup without descriptor (600 × 128) |
+| `veriloquy-logo-compact-dark.svg` | Compact lockup for dark backgrounds |
+| `veriloquy-mark.svg` | Square mark: favicon, app icon, social avatar (128 × 128) |
+| `veriloquy-mark-dark.svg` | Square mark for dark backgrounds |
+| `preview.html` | Local visual preview and usage sheet (v0.2) |
+| `verify.html` | Frames `preview.html` at 360 / 768 / 1024 / 1440 px |
+| `haxno-labs-*.svg` | **Superseded** v0.1 proposal, kept for history only |
 
-All assets are plain SVG, editable text, no external fonts or images. The
-wordmark currently uses the Windows system stack `Bahnschrift` → `Segoe UI` →
-`Arial`. Before a public launch, either outline the wordmark or license/bundle
-an open font (for example Inter or IBM Plex Sans, both OFL) so it renders
-identically on Linux, macOS, Android and iOS.
+All assets are plain SVG with editable text, no external fonts, images or
+scripts. The wordmark uses the Windows system stack `Bahnschrift` → `Segoe UI` →
+`Arial`, so it will **not** render identically on Linux, macOS, Android or iOS.
+Before a public launch, either outline the wordmark or license/bundle an open
+font (Inter and IBM Plex Sans are both OFL) and re-export.
 
 ## Palette
 
 | Role | Hex | Use |
 |---|---|---|
 | Deep tide | `#15313A` | Primary ink, mark field, dark backgrounds |
-| Teal | `#0F626B` | Secondary brand colour, links, LABS on light |
-| Coral | `#C76B4D` | Citation dot and small accents only |
+| Teal | `#0F626B` | Secondary brand colour, links, mark plane on parchment |
+| Coral | `#C76B4D` | The nib, rules and accents only |
 | Parchment | `#F7F4EE` | Mark field on dark, primary light background |
 | Muted ink | `#5B6B6E` | Descriptor text on light |
-| Light teal | `#8FD0D4` | LABS on dark |
-| Light muted | `#B9C7C8` | Descriptor on dark |
+| Light teal | `#8FD0D4` | The right-hand V plane on tide |
+| Light muted | `#B9C7C8` | Descriptor text on dark |
 
-Coral is an accent, not a body-text colour: `#C76B4D` on parchment is below the
-WCAG AA threshold for small text. Use tide or teal for text.
+Coral is an accent, not a text colour: `#C76B4D` on parchment is about 3.4:1,
+below the WCAG AA threshold for small text. Use tide or teal for text and reserve
+coral for the nib, the short rule and large marks.
 
 ## Construction
 
-- Mark canvas: 128 × 128; corner radius 30; H stroke 9; citation dot radius 10.
-- Clear space: at least the diameter of the citation dot (20 units at the
-  128-unit mark size) on every side. Never crowd the mark.
-- Minimum sizes: mark 24 px; horizontal lockup 160 px wide. Below that, use the
-  mark alone.
-- Do not stretch, rotate, outline, add shadows/gradients, or recolor outside the
-  palette. Keep the coral dot coral.
-- On photography or a busy background, use a solid parchment or tide panel
-  behind the lockup; do not place the mark directly on noise.
+- **Mark:** 128 × 128 canvas, corner radius 28. Left plane
+  `M24 24 H52 L76 104 H48 Z` in parchment (tide on the dark variant); right plane
+  `M104 24 H76 L52 104 H80 Z` in light teal (`#0F626B` on the dark variant);
+  coral nib `M64 64 L76 104 H52 Z`.
+- **Primary lockup:** 760 × 200. Mark at 128 units placed at (24, 36); wordmark
+  baseline 112, size 78, tracking 6; coral rule 44 × 3 at y 130; descriptor
+  baseline 158, size 17, tracking 4.4.
+- **Compact lockup:** 600 × 128. Mark scaled 0.75 and placed at (16, 16);
+  wordmark baseline 84, size 60, tracking 4.
+- **Clear space:** at least one arm's width, about 20% of the mark (26 units at
+  the 128-unit size), on every side. Never crowd the mark.
+- **Minimum sizes:** mark 24 px; compact lockup 240 px wide; primary lockup
+  560 px wide. Below those, step down to the next size.
+- **Do not** stretch, rotate, outline, bevel or add shadows, gradients or glows;
+  recolor outside the palette; or separate the nib from the V.
+- On photography or a busy background, place the lockup on a solid parchment or
+  tide panel; never on noise.
 
 ## Verification checklist (required before public use)
 
-1. **Entity** — decide the legal form (sole proprietorship, LLP, private
-   limited) and register the trade name in the owner's jurisdiction. "HAXNO
-   Labs" is currently a brand proposal, not a registered entity.
-2. **Trademark** — commission a search in the relevant classes (at least
-   class 9 for software and class 42 for SaaS/research services; consider 35
-   and 41 if the company later offers business or education services). A public
-   web search is not a trademark clearance.
-3. **Domain** — `haxno.com` already resolves to an unrelated site. At the time
-   of this note, `haxno.in`, `haxno.ai`, `haxno.io`, `haxno.dev`, `haxno.co`
-   and `haxnolabs.com` had no A records; that is **not** proof they are
-   available. Check a registrar and prefer a name you can defensibly own.
-4. **Handles and email** — reserve the matching social handles and a domain
-   email before announcing.
-5. **Public conflict check** — a search on 2026-12-01 found an unrelated
-   "Haxno Crypto Signals" channel and the existing `haxno.com` site. No
-   research-software conflict was obvious, but this is not legal advice.
-6. **Record the decision** — once cleared, add the registration details and
-   clearance date here; do not invent a registration number.
+Facts below were checked on **2026-12-01** and must be rechecked at the source
+before launch. None of this is legal advice or clearance.
+
+1. **Entity** — decide the legal form (sole proprietorship, LLP, private limited)
+   and register the trade name in the owner's jurisdiction. UK Companies House had
+   no matching "Veriloquy" record that day; that does not register anything.
+2. **Trademark** — commission a search in the relevant classes (at least class 9
+   for software and class 42 for SaaS/research services; consider 35 and 41 if the
+   studio later offers business or education services). Trademarkia showed zero
+   USPTO hits on the wordmark, which is a lead, not a clearance. A similarly named
+   **Veriloquent Inc.** consultancy exists; check for confusion risk with an IP
+   lawyer.
+3. **Domain** — `veriloquy.com` was registered on 2025-10-31 through Cloudflare
+   with privacy protection and had no live DNS. `veriloquy.io`, `.ai`, `.dev`,
+   `.org` and `.in` returned RDAP 404, which is **not** proof they are available.
+   Confirm at a registrar before writing a domain into any page.
+4. **Handles and email** — the GitHub handle `veriloquy` exists as an empty
+   placeholder; LinkedIn and YouTube returned 404; X and Instagram could not be
+   verified. Reserve the handles and a domain email before announcing.
+5. **Record the decision** — once cleared, add the registration details and
+   clearance date here. Never invent a registration number.
 
 ## Adoption
 
-The current app header and favicon still use the in-app outlined mark. Once the
-name is approved:
+The app header and favicon still use the in-app outlined mark. Once the logo is
+signed off:
 
-1. replace the header mark/favicon with `haxno-labs-mark.svg`;
-2. add the primary lockup to the future company showcase site;
-3. keep "HAXNO Research Hub" as the product name, with "by HAXNO Labs" in the
+1. replace the header mark and favicon with `veriloquy-mark.svg` and its dark
+   variant;
+2. add the primary lockup to the future static showcase site
+   (`COMPANY_SITE_PLAN.md`);
+3. keep "HAXNO Research Hub" as the product name, with "by Veriloquy" in the
    site footer and legal pages;
-4. do not add fake client logos, awards, registration numbers or testimonials
-   to the showcase site.
+4. do not add fake client logos, awards, registration numbers or testimonials.
 
-Prepared 2026-12-01. Brand assets are original geometric artwork; the name and
-mark still need the checks above.
+Prepared 2026-12-01. Brand assets are original geometric artwork; the name,
+domain and trademark still need the checks above.

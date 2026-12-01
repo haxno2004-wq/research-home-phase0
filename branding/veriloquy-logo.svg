@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" width="760" height="200" role="img" aria-labelledby="veriloquyTitle veriloquyDesc">
+  <title id="veriloquyTitle">Veriloquy</title>
+  <desc id="veriloquyDesc">Veriloquy logo: a deep tide rounded square with a folded parchment-and-teal V converging into a coral nib, beside the Veriloquy wordmark and the descriptor A Technology Lab.</desc>
+  <g transform="translate(24 36)">
+    <rect width="128" height="128" rx="28" fill="#15313A"/>
+    <path d="M24 24H52L76 104H48Z" fill="#F7F4EE"/>
+    <path d="M104 24H76L52 104H80Z" fill="#8FD0D4"/>
+    <path d="M64 64L76 104H52Z" fill="#C76B4D"/>
+  </g>
+  <text x="192" y="112" font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif" font-size="78" font-weight="600" letter-spacing="6" fill="#15313A">VERILOQUY</text>
+  <rect x="192" y="130" width="44" height="3" rx="1.5" fill="#C76B4D"/>
+  <text x="192" y="158" font-family="'Segoe UI', Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="4.4" fill="#5B6B6E">A TECHNOLOGY LAB</text>
+</svg>

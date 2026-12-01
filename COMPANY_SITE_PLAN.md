@@ -1,12 +1,13 @@
-# COMPANY SITE PLAN — HAXNO Labs
+# COMPANY SITE PLAN — Veriloquy
 
-Status: **plan only, not built**. Public launch is blocked on owner decisions and
-the Phase 9a host/domain. Nothing in this plan claims that a site, domain, email
-address, company registration or trademark already exists.
+Status: **plan only, not built**. The studio name was approved by the owner on
+2026-12-01; the domain is unresolved and public launch is blocked on the Phase 9a
+host. Nothing in this plan claims that a site, domain, email address, company
+registration or trademark already exists.
 
 ## Purpose
 
-Build one small, fast, zero-cost showcase site for HAXNO Labs that:
+Build one small, fast, zero-cost showcase site for Veriloquy that:
 
 1. explains what the studio is and what it actually ships;
 2. presents **HAXNO Research Hub** as the flagship product, honestly marked as
@@ -23,10 +24,12 @@ deployment so a marketing change can never touch research data.
 ## Recommended architecture
 
 ```
-haxnolabs.<tld>            static showcase      Cloudflare Pages (free)
-research.haxnolabs.<tld>   Research Hub app     Phase 9a VPS + Caddy TLS
-hello@haxnolabs.<tld>      forwarding only     Cloudflare Email Routing (free)
+veriloquy.<tld>            static showcase      Cloudflare Pages (free)
+research.veriloquy.<tld>   Research Hub app     Phase 9a VPS + Caddy TLS
+hello@veriloquy.<tld>      forwarding only     Cloudflare Email Routing (free)
 ```
+
+The host names are placeholders: no domain has been bought.
 
 - **Showcase:** plain HTML + CSS, maybe one small JS file only if needed.
   No React, no bundler, no database.
@@ -35,10 +38,11 @@ hello@haxnolabs.<tld>      forwarding only     Cloudflare Email Routing (free)
   fallback. Both are free and give TLS.
 - **App:** stays on the VPS decided in Phase 9a; the site links to it with a
   clear "invite-only beta" label.
-- **Domain:** not chosen yet. `haxno.com` is already in use; `haxno.in`,
-  `haxno.ai`, `haxno.io`, `haxno.dev`, `haxno.co` and `haxnolabs.com` had no A
-  records on 2026-12-01, which does **not** prove availability. Confirm at a
-  registrar before writing it into any page.
+- **Domain:** not chosen yet. On 2026-12-01, `veriloquy.com` was already
+  registered (2025-10-31, Cloudflare privacy protection, no live DNS) and
+  `veriloquy.io`, `.ai`, `.dev`, `.org` and `.in` returned RDAP 404 — which does
+  **not** prove availability. Confirm at a registrar before writing a domain into
+  any page, and prefer one the studio can defensibly own.
 - **Email:** activate `hello@` only after the domain exists. Do not publish a
   fake address or a contact form that silently drops messages.
 
@@ -62,7 +66,7 @@ placeholder projects just to fill the grid.
 
 ## Home page outline
 
-1. **Hero:** HAXNO Labs logo, "Research & AI systems", one sentence:
+1. **Hero:** Veriloquy lockup, "A Technology Lab", one sentence:
    "Independent tools for evidence-led research, built in the open where
    possible and private by default." Adjust only if true.
 2. **Flagship:** HAXNO Research Hub — private scholarly workspace, source-linked
@@ -79,8 +83,9 @@ placeholder projects just to fill the grid.
 
 ## Visual system
 
-- Use `branding/haxno-labs-logo.svg` and the Evidence Desk palette: tide
-  `#15313A`, teal `#0F626B`, coral `#C76B4D`, parchment `#F7F4EE`.
+- Use `branding/veriloquy-logo.svg` (and the compact lockup below 560 px) with
+  the Evidence Desk palette: tide `#15313A`, teal `#0F626B`, coral `#C76B4D`,
+  parchment `#F7F4EE`.
 - System UI headings; Cambria/serif for editorial reading titles only.
 - Sentence case, generous whitespace, one accent per screen.
 - No stock photos of fake teams or offices. Use real product screenshots with
@@ -132,7 +137,7 @@ placeholder projects just to fill the grid.
 
 ## Open owner inputs
 
-- Final company/legal name and jurisdiction.
+- Legal form and jurisdiction (the name Veriloquy is approved; the entity is not).
 - Domain choice and registrar account.
 - Whether the owner's name/bio appears on `/about`.
 - Real contact email and response expectation.
@@ -140,5 +145,6 @@ placeholder projects just to fill the grid.
 - Legal review of privacy/terms before the beta opens.
 - Final approval of the logo and whether the app header adopts it.
 
-Prepared 2026-12-01. This plan does not create or reserve any domain, account,
-company or trademark.
+Prepared 2026-12-01 for the approved Veriloquy name (supersedes the HAXNO Labs
+draft). This plan does not create or reserve any domain, account, company or
+trademark.
