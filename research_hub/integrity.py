@@ -20,11 +20,13 @@ def _now() -> str:
 
 
 def create_declaration(paper_id: str, statement: str, ai_used: bool,
-                       tools: str = "", scope: str = "", actor: str = "") -> dict:
+                       tools: str = "", scope: str = "", actor: str = "",
+                       user_id=None) -> dict:
     statement = (statement or "").strip()
     tools = (tools or "").strip()
     scope = (scope or "").strip()
-    if not db.get_paper(paper_id):
+    paper = db.get_paper(paper_id, user_id)
+    if not paper:
         raise KeyError(paper_id)
     if len(statement) < MIN_STATEMENT:
         raise ValueError(
@@ -46,10 +48,11 @@ def create_declaration(paper_id: str, statement: str, ai_used: bool,
     try:
         with con:
             con.execute(
-                "INSERT INTO authorship_declarations(id,paper_id,statement,ai_used,"
-                "tools,scope,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                (did, paper_id, statement, 1 if ai_used else 0, tools, scope,
-                 actor, now))
+                "INSERT INTO authorship_declarations(id,user_id,paper_id,statement,"
+                "ai_used,tools,scope,created_by,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (did, paper["user_id"], paper_id, statement, 1 if ai_used else 0,
+                 tools, scope, actor, now))
     finally:
         con.close()
     return get_declaration(did)
@@ -74,34 +77,46 @@ def _disclosure_text(d: dict) -> str:
             "of this work.")
 
 
-def get_declaration(did: str):
+def get_declaration(did: str, user_id=None):
     con = db.connect()
     try:
-        row = con.execute("SELECT * FROM authorship_declarations WHERE id = ?",
-                          (did,)).fetchone()
+        sql = "SELECT * FROM authorship_declarations WHERE id = ?"
+        params = [did]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql, params).fetchone()
         return _pub(row) if row else None
     finally:
         con.close()
 
 
-def latest_for_paper(paper_id: str):
+def latest_for_paper(paper_id: str, user_id=None):
     con = db.connect()
     try:
+        sql = ("SELECT * FROM authorship_declarations WHERE paper_id = ?")
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
         row = con.execute(
-            "SELECT * FROM authorship_declarations WHERE paper_id = ? "
-            "ORDER BY created_at DESC, rowid DESC LIMIT 1", (paper_id,)).fetchone()
+            sql + " ORDER BY created_at DESC, rowid DESC LIMIT 1", params).fetchone()
         return _pub(row) if row else None
     finally:
         con.close()
 
 
-def history_for_paper(paper_id: str, limit: int = 20) -> list:
+def history_for_paper(paper_id: str, limit: int = 20, user_id=None) -> list:
     con = db.connect()
     try:
+        sql = "SELECT * FROM authorship_declarations WHERE paper_id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        params.append(limit)
         rows = con.execute(
-            "SELECT * FROM authorship_declarations WHERE paper_id = ? "
-            "ORDER BY created_at DESC, rowid DESC LIMIT ?",
-            (paper_id, limit)).fetchall()
+            sql + " ORDER BY created_at DESC, rowid DESC LIMIT ?", params).fetchall()
         return [_pub(r) for r in rows]
     finally:
         con.close()

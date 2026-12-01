@@ -34,6 +34,7 @@ def authed(client):
     res = client.post("/api/auth/setup", json={
         "username": "haxno", "password": PASSWORD, "display_name": "Dr. Local"})
     assert res.status_code == 200
+    client.headers["X-CSRF-Token"] = client.cookies.get("rh_csrf")
     return client
 
 

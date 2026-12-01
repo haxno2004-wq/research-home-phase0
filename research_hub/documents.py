@@ -42,9 +42,10 @@ def _pub_version(row) -> dict:
     return v
 
 
-def _check_paper_link(con, paper_id):
+def _check_paper_link(con, paper_id, user_id):
     if paper_id and not con.execute(
-            "SELECT 1 FROM papers WHERE id = ?", (paper_id,)).fetchone():
+            "SELECT 1 FROM papers WHERE id = ? AND user_id = ?",
+            (paper_id, user_id)).fetchone():
         raise ValueError("Linked paper not found")
 
 
@@ -65,7 +66,7 @@ def create_document(user_id: str, filename: str, content: bytes, title: str = ""
                 f"An identical file is already stored as \"{dup['title']}\" — "
                 "duplicate uploads are blocked")
         try:
-            _check_paper_link(con, paper_id)
+            _check_paper_link(con, paper_id, user_id)
         except ValueError:
             storage.delete_file(info["storage_name"])
             raise
@@ -209,7 +210,7 @@ def update_document(user_id: str, doc_id: str, fields: dict) -> dict:
         if not con.execute("SELECT 1 FROM documents WHERE id = ? AND user_id = ?",
                            (doc_id, user_id)).fetchone():
             raise KeyError(doc_id)
-        _check_paper_link(con, allowed.get("paper_id", ""))
+        _check_paper_link(con, allowed.get("paper_id", ""), user_id)
         if allowed:
             sets = ", ".join(f"{k} = ?" for k in allowed)
             params = list(allowed.values()) + [_now(), doc_id]

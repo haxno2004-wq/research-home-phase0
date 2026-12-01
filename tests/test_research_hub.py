@@ -38,11 +38,17 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
+def _csrf(client):
+    """Carry the double-submit token on state-changing test requests."""
+    client.headers["X-CSRF-Token"] = client.cookies.get("rh_csrf")
+
+
 @pytest.fixture()
 def authed(client):
     res = client.post("/api/auth/setup", json={
         "username": "haxno", "password": PASSWORD, "display_name": "Dr. Local"})
     assert res.status_code == 200
+    _csrf(client)
     return client
 
 
@@ -50,6 +56,7 @@ def _setup_user(client, username="haxno"):
     res = client.post("/api/auth/setup", json={
         "username": username, "password": PASSWORD, "display_name": "Dr. Local"})
     assert res.status_code == 200
+    _csrf(client)
     return res.json()["user"]
 
 
@@ -128,6 +135,7 @@ def test_change_password_revokes_other_sessions(client):
     other = TestClient(app)   # a second session on the same install
     assert other.post("/api/auth/login",
                       json={"username": "haxno", "password": PASSWORD}).status_code == 200
+    _csrf(other)
     res = client.post("/api/auth/change-password", json={
         "current_password": PASSWORD, "new_password": "fresh-password-9"})
     assert res.status_code == 200
@@ -805,9 +813,9 @@ def test_login_accepts_email(client):
 def test_shell_navigation_merges_workspaces(client):
     html = client.get("/").text
     assert 'data-nav="papers"' in html
-    assert "Papers &amp; Submissions" in html
+    assert "Papers &amp; submissions" in html
     assert 'data-nav="literature"' in html
-    assert "Literature &amp; Integrity" in html
+    assert "Literature &amp; integrity" in html
     # the old separate navigation entries are gone
     assert 'data-nav="submissions"' not in html
     assert 'data-nav="similarity"' not in html
@@ -900,6 +908,7 @@ def test_extraction_is_scoped_to_the_owner(authed):
     other = TestClient(app)
     assert other.post("/api/auth/login", json={
         "username": "second", "password": "another-pass-9"}).status_code == 200
+    _csrf(other)
     assert other.get(f"/api/documents/{doc['id']}/text").status_code == 404
     assert other.post(f"/api/documents/{doc['id']}/extract").status_code == 404
 

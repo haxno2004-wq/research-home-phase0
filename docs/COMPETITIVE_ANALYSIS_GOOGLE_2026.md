@@ -111,14 +111,16 @@ HAXNO's opportunity is the **workspace**, not another model:
 
 1. **Atlas citation map** — the citation graph is a first-class way to navigate
    a field, with a list equivalent and honest partial states.
-2. **Journal-fit and format lab** — recommendation now; submission checklist and
-   formatting guidance in Phase 6.
+2. **Journal-fit and format lab** — recommendation plus the Phase 6 submission
+   checklist/export now; publisher-specific formatting guidance remains
+   post-beta.
 3. **Evidence-linked manuscript studio** — claims and references stay connected
    to stored metadata, not to a chat transcript.
 4. **Reproducible figures** — charts generated from the user's data, with the
    data source and transformation recorded. Not decorative AI visuals.
-5. **Invite-only lab collaboration** — private workspaces and roles in Phase 7,
-   with no public profiles, follower counts, likes or comments.
+5. **Invite-only lab collaboration** — private accounts, admin/researcher roles
+   and per-user isolation shipped in Phase 7 (v0.9.6), with no public profiles,
+   follower counts, likes or comments.
 6. **Privacy and zero cost** — documents stay local; only a DOI, ISSN or search
    phrase leaves the machine; free tiers are labelled as free tiers.
 
@@ -131,11 +133,11 @@ dimensions Google's products do not optimise for:
 |---|---|---|
 | Verification | Review comments; API-grounded generation | DOI resolution, stored source + retrieval date, no fabricated fields |
 | Organisation | One document or one generated manuscript | Library, comparison matrices, typed citation network, submission board |
-| Journal fit | Conference templates (PaperOrchestra) | Journal recommendation now; per-journal checklist in Phase 6 |
+| Journal fit | Conference templates (PaperOrchestra) | Journal recommendation plus per-journal checklist/export (Phase 6) |
 | Discovery | Model-driven synthesis | OpenAlex + Crossref metadata only; no Scholar/ResearchGate scraping |
 | Privacy | Hosted uploads (Deep Review) | Local documents; only identifiers or phrases transmitted |
 | Cost | Free tier + API-key upsell | Free tiers only; no paid fallback; explicit limits |
-| Collaboration | Individual use / open-source framework | Invite-only lab workspace in Phase 7 |
+| Collaboration | Individual use / open-source framework | Invite-only accounts, roles and isolation shipped (v0.9.6); no social layer |
 | Figures | Generated visuals | Data-only, reproducible charts (planned, not shipped) |
 
 ---
@@ -155,10 +157,10 @@ limited or adjacent capability; **No** = not the product's purpose; **Planned**
 | Citation network with typed edges | No | No | **Yes, one-hop, OpenAlex-only** |
 | Library, tags, notes, comparison matrix | No | No | **Yes** |
 | Journal recommendation | No | No | **Yes** (keyword-overlap estimate, not acceptance prediction) |
-| Per-journal submission checklist | No | No | **Planned (Phase 6)** |
-| Publisher-specific formatting | No | Conference templates | **Planned (Phase 6, checklist/export, not typesetting)** |
+| Per-journal submission checklist | No | No | **Yes** (Phase 6, stored facts + explicit tasks) |
+| Publisher-specific formatting | No | Conference templates | **Partial** (checklist/export, not typesetting) |
 | Data-only reproducible figures | No | Generated visuals | **Planned (post-beta)** |
-| Invite-only lab workspace | No | No | **Planned (Phase 7)** |
+| Invite-only lab workspace | No | No | **Yes** (Phase 7 accounts, roles and isolation; no social features) |
 | Local-only manuscript storage | No (hosted uploads) | Depends on deployment | **Yes** |
 | Zero-cost operating model | Free tier + API key | Open-source + model/API cost | **Yes, free tiers only** |
 | Public profiles / followers / likes | No | No | **No, by policy** |
@@ -169,11 +171,12 @@ limited or adjacent capability; **No** = not the product's purpose; **Planned**
 
 The December 2026 beta should be narrow enough to verify:
 
-### Shipping in this integration
+### Shipped in v0.9.4–v0.9.6
 
-- **Atlas visual system** in the live app: parchment canvas, navy masthead,
-  copper accent, Georgia titles, Segoe UI metadata, light-first with a designed
-  dark theme.
+- **Evidence Desk visual system** (active since v0.9.6): mineral canvas, deep
+  tide rail, teal + coral accents, system-UI controls and Cambria reading
+  titles, light-first with a designed dark theme. The earlier Atlas structure,
+  dark tokens and network styles remain in the stylesheet.
 - **Citation Network tab** in Literature & Integrity:
   - seed paper selector;
   - stored OpenAlex references (up to 25) plus OpenAlex citing works (up to 25);
@@ -184,7 +187,7 @@ The December 2026 beta should be narrow enough to verify:
     OpenAlex budget is consumed only on a cache miss;
   - honest `ok` / `partial` / `empty` / `unavailable` states.
 
-### Phase 6 (next)
+### Phase 6 — shipped (v0.9.5)
 
 - Submission workspace inside Papers & Submissions.
 - Per-journal checklist generated only from stored facts.
@@ -192,12 +195,13 @@ The December 2026 beta should be narrow enough to verify:
 - Draft → approved → submitted workflow with actor and timestamp.
 - Tests proving no fabricated fields.
 
-### Phase 7
+### Phase 7 — shipped (v0.9.6)
 
-- Invites, roles, per-user isolation, rate limits, export/delete.
+- One-time invites, admin/researcher roles, per-user isolation, login and
+  registration throttles, CSRF, security headers, audit log, export/delete.
 - No public profiles, follower counts, likes, comments or posting.
 
-### Phase 9a
+### Phase 9a — next
 
 - Deployment on the VPS once the host, domain and SSH key exist.
 - TLS, backups, monitoring, and the Sentinel schedule.
@@ -230,7 +234,8 @@ These limits belong in the product copy, not only in this document.
 4. **Citing totals are provider totals.** OpenAlex's `cited_by_count` is not an
    independently verified citation count.
 5. **Journal fit is an estimate.** The current score is lexical overlap, not an
-   acceptance prediction. Phase 6 adds compliance checks, not a guarantee.
+   acceptance prediction. The Phase 6 checklist adds compliance checks, not a
+   guarantee.
 6. **Formatting is not typesetting.** A checklist and export can catch missing
    requirements; it cannot guarantee a publisher's production system will
    accept the file.

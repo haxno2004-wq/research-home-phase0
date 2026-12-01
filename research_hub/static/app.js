@@ -23,6 +23,12 @@ const fmtSize = (n) =>
 
 async function api(path, opts = {}) {
   const init = { headers: { "Content-Type": "application/json" }, ...opts };
+  init.headers = { ...init.headers };
+  const method = (init.method || "GET").toUpperCase();
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const match = document.cookie.match(/(?:^|;\s*)rh_csrf=([^;]+)/);
+    if (match) init.headers["X-CSRF-Token"] = decodeURIComponent(match[1]);
+  }
   if (init.body && typeof init.body !== "string") init.body = JSON.stringify(init.body);
   const res = await fetch(path, init);
   if (res.status === 401 && !path.startsWith("/api/auth/")) {
@@ -101,6 +107,10 @@ function updateProfileUI() {
   if (metaEl) metaEl.textContent = u.affiliation || meta;
   const subEl = $("#profileSub");
   if (subEl) subEl.textContent = u.affiliation || meta;
+  const profileBtn = $("#profileBtn");
+  if (profileBtn) profileBtn.setAttribute("aria-label", "Account menu for " + name);
+  const adminLink = $("#adminMenuLink");
+  if (adminLink) adminLink.classList.toggle("hidden", !u.is_admin);
 }
 
 function closeProfileMenu() {
@@ -116,7 +126,10 @@ function closeMobileNav() {
   if (!nav) return;
   nav.classList.remove("open");
   const btn = $("#navToggle");
-  if (btn) btn.setAttribute("aria-expanded", "false");
+  if (btn) {
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", "Open workspace navigation");
+  }
 }
 
 function closeSearch() {
@@ -150,8 +163,12 @@ $("#logoutBtn").addEventListener("click", async () => {
 
 $("#navToggle").addEventListener("click", (e) => {
   e.stopPropagation();
-  const open = $("#topnav").classList.toggle("open");
+  const nav = $("#topnav");
+  const open = nav.classList.toggle("open");
   $("#navToggle").setAttribute("aria-expanded", open ? "true" : "false");
+  $("#navToggle").setAttribute("aria-label",
+    open ? "Close workspace navigation" : "Open workspace navigation");
+  if (open && e.detail === 0) nav.querySelector("a")?.focus();
 });
 $$("#topnav a").forEach(a => a.addEventListener("click", closeMobileNav));
 
@@ -286,7 +303,10 @@ function closeModal() {
 }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    const returnToNavToggle = !document.body.classList.contains("modal-open")
+      && $("#topnav")?.classList.contains("open");
     closeModal(); closeProfileMenu(); closeMobileNav(); closeSearch();
+    if (returnToNavToggle) $("#navToggle")?.focus();
   }
 });
 
@@ -308,6 +328,24 @@ function authFormHTML(mode) {
       <label>Confirm password *<input name="confirm" type="password" required autocomplete="new-password"></label>
       <div class="form-actions"><button class="btn btn-primary" type="submit">Create account &amp; sign in</button></div>
     </form>`;
+  if (mode === "register") return `
+    <div class="auth-form-head">
+      <p class="eyebrow">Invitation</p>
+      <h2>Create your account</h2>
+      <p class="muted small">Your administrator issued a one-time invite code.
+      It expires and can be used only once.</p>
+    </div>
+    <form id="authForm" class="form">
+      <label>Invite code *<input name="code" required autocomplete="off" spellcheck="false" placeholder="hx_…"></label>
+      <label>Username *<input name="username" required autocomplete="username"></label>
+      <label>Display name<input name="display_name" placeholder="Dr. Jane Doe"></label>
+      <label>Email<input name="email" type="email" placeholder="you@university.edu"></label>
+      <label>Password *<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Confirm password *<input name="confirm" type="password" required autocomplete="new-password"></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Create researcher account</button></div>
+    </form>
+    <p class="auth-switch">Already have an account?
+      <button type="button" class="linklike" data-auth-mode="login">Sign in</button></p>`;
   return `
     <div class="auth-form-head">
       <p class="eyebrow">Invite-only beta</p>
@@ -318,58 +356,42 @@ function authFormHTML(mode) {
       <label>Username or email *<input name="username" required autocomplete="username"></label>
       <label>Password *<input name="password" type="password" required autocomplete="current-password"></label>
       <div class="form-actions"><button class="btn btn-primary" type="submit">Sign in</button></div>
-    </form>`;
+    </form>
+    <p class="auth-switch">Have an invite code?
+      <button type="button" class="linklike" data-auth-mode="register">Create your account</button></p>`;
 }
 
-function showAuth() {
-  $("#appShell").classList.add("hidden");
-  const v = $("#authView");
-  v.classList.remove("hidden");
-  v.innerHTML = `
-    <div class="auth-card">
-      <aside class="auth-aside">
-        <div class="auth-brand">
-          <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
-            <rect x="3" y="5" width="20" height="24" rx="3" fill="#145c5c"/>
-            <rect x="9" y="9" width="20" height="18" rx="3" fill="#a3542a"/>
-          </svg>
-          <div class="brand-text"><b>HAXNO</b><span>Research Hub</span></div>
-        </div>
-        <p class="eyebrow light">Scholarly workspace</p>
-        <h1>Research with the evidence attached.</h1>
-        <p class="auth-lead">Journal intelligence, literature discovery and
-        integrity checks — built for researchers who need to show where every
-        fact came from.</p>
-        <ul class="auth-points">
-          <li><b>Source-linked</b> journal and literature data</li>
-          <li><b>Local-only</b> manuscript similarity checks</li>
-          <li><b>ORCID</b> portfolio import after sign-in</li>
-        </ul>
-        <p class="auth-aside-foot">Private by design. Uploaded manuscripts are
-        never sent to external providers.</p>
-      </aside>
-      <section class="auth-panel">
-        ${authFormHTML(AUTH.setup_required ? "setup" : "login")}
-        <p class="auth-err hidden" id="authErr"></p>
-        <p class="auth-foot">Access is by invitation during the beta. ORCID
-        profile import is available after sign-in; institutional SSO is not
-        enabled yet.</p>
-      </section>
-    </div>`;
-  $("#authForm").addEventListener("submit", async (e) => {
+function wireAuthForm() {
+  const host = $("#authFormHost");
+  const form = $("#authForm");
+  if (!form) return;
+  $$("[data-auth-mode]", host).forEach(btn => btn.addEventListener("click", () => {
+    host.innerHTML = authFormHTML(btn.dataset.authMode);
+    const err = $("#authErr");
+    if (err) err.classList.add("hidden");
+    wireAuthForm();
+  }));
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     const val = (k) => (f.get(k) || "").toString();
+    const mode = AUTH.setup_required ? "setup"
+      : form.querySelector('[name="code"]') ? "register" : "login";
     const errEl = $("#authErr");
     errEl.classList.add("hidden");
     try {
-      if (AUTH.setup_required && val("password") !== val("confirm")) {
+      if (mode !== "login" && val("password") !== val("confirm")) {
         throw new Error("Passwords do not match");
       }
-      const endpoint = AUTH.setup_required ? "/api/auth/setup" : "/api/auth/login";
-      const body = AUTH.setup_required
+      const endpoint = mode === "setup" ? "/api/auth/setup"
+        : mode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const body = mode === "setup"
         ? { username: val("username").trim(), password: val("password"),
             display_name: val("display_name").trim(), email: val("email").trim() }
+        : mode === "register"
+        ? { code: val("code").trim(), username: val("username").trim(),
+            password: val("password"), display_name: val("display_name").trim(),
+            email: val("email").trim() }
         : { username: val("username").trim(), password: val("password") };
       const r = await api(endpoint, { method: "POST", body });
       AUTH = { setup_required: false, authenticated: true, user: r.user };
@@ -381,12 +403,64 @@ function showAuth() {
   });
 }
 
+function showAuth() {
+  $("#appShell").classList.add("hidden");
+  const v = $("#authView");
+  v.classList.remove("hidden");
+  v.innerHTML = `
+    <div class="auth-card">
+      <aside class="auth-aside">
+        <div class="auth-brand">
+          <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
+            <rect x="4" y="4" width="24" height="24" rx="5" fill="none"
+              stroke="currentColor" stroke-width="1.8"/>
+            <path d="M11 8.5v15M14.5 12h9M14.5 16h6" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="23.5" cy="22.5" r="2.4" fill="#A33B2E"/>
+          </svg>
+          <div class="brand-text"><b>HAXNO</b><span>Research Hub</span></div>
+        </div>
+        <p class="eyebrow light">A private scholarly workspace</p>
+        <h1>A workspace for research you can trace.</h1>
+        <p class="auth-lead">Find literature, organize manuscripts, and prepare
+        journal submissions with the source history kept in view.</p>
+        <div class="auth-map" aria-hidden="true">
+          <svg viewBox="0 0 520 142" role="presentation">
+            <path class="map-link" d="M90 72h112m20 0h84m20 0h96M153 43l35 22m130-23-35 22M302 92l-20-16"/>
+            <rect class="map-node map-node-source" x="22" y="49" width="68" height="46" rx="5"/>
+            <rect class="map-node" x="202" y="36" width="104" height="72" rx="6"/>
+            <rect class="map-node" x="422" y="49" width="76" height="46" rx="5"/>
+            <circle class="map-point" cx="132" cy="43" r="5"/><circle class="map-point" cx="282" cy="41" r="5"/>
+            <circle class="map-point" cx="282" cy="99" r="5"/><circle class="map-point" cx="352" cy="72" r="5"/>
+            <path class="map-page" d="M230 55h48M230 67h48M230 79h34M230 91h42"/>
+          </svg>
+          <span>Source → record → decision</span>
+        </div>
+        <ul class="auth-points">
+          <li><b>Discover</b> literature from Crossref and OpenAlex</li>
+          <li><b>Explore</b> recorded citation links and journal facts</li>
+          <li><b>Keep</b> manuscript files on this installation</li>
+        </ul>
+        <p class="auth-aside-foot">Private by design. Uploaded manuscripts are
+        never sent to external providers.</p>
+      </aside>
+      <section class="auth-panel">
+        <div id="authFormHost">${authFormHTML(AUTH.setup_required ? "setup" : "login")}</div>
+        <p class="auth-err hidden" id="authErr"></p>
+        <p class="auth-foot">Access is by invitation during the beta. ORCID
+        profile import is available after sign-in; institutional SSO is not
+        enabled yet.</p>
+      </section>
+    </div>`;
+  wireAuthForm();
+}
+
 async function enterApp() {
   $("#authView").classList.add("hidden");
   $("#appShell").classList.remove("hidden");
   updateProfileUI();
   await loadLifecycle();
-  await render();
+  await render({ transition: false });
 }
 
 /* ---------- shared actions ---------- */
@@ -573,10 +647,9 @@ function homeFeedCard(item, index, feedKey) {
     <div class="feed-item-top">
       <span class="feed-type">${esc(typeLabel)}</span>
       ${item.open_access ? `<span class="feed-oa">Open access</span>` : ""}
-      <span class="muted small">${esc(item.venue || "Venue unavailable")}
-        ${date ? ` · ${esc(fmtDate(date))}` : ""}
-        ${item.citations_openalex != null
-          ? ` · cited ${esc(item.citations_openalex)}× (provider count)` : ""}</span>
+      <span class="muted small">${esc(item.venue || "Venue unavailable")}${date
+        ? `, ${esc(fmtDate(date))}` : ""}${item.citations_openalex != null
+        ? `; cited ${esc(item.citations_openalex)}× by OpenAlex` : ""}</span>
     </div>
     <h3 class="feed-title">${link
       ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(item.title || "Title unavailable")}</a>`
@@ -589,7 +662,7 @@ function homeFeedCard(item, index, feedKey) {
       ${details.length > 4 ? `<span class="muted small author-more">+${details.length - 4} more</span>` : ""}
     </div>` : ""}
     <div class="feed-foot">
-      <span class="muted small">Source: OpenAlex · retrieved ${esc(fmtDateTime(item.retrieved_at))}</span>
+      <span class="muted small">Source: OpenAlex. Retrieved ${esc(fmtDateTime(item.retrieved_at))}.</span>
       <span class="row-set">
         ${doi ? `<a class="btn btn-mini" href="https://doi.org/${esc(doi)}" target="_blank"
           rel="noopener">DOI</a>` : ""}
@@ -619,9 +692,9 @@ function homeFreshness(r) {
   if (!r || !r.retrieved_at) return "";
   const age = (Date.now() - new Date(r.retrieved_at).getTime()) / 60000;
   const cool = Math.max(0, Math.round((r.refresh_cooldown_minutes || 15) - age));
-  return `Retrieved ${fmtDateTime(r.retrieved_at)}${r.cached ? " (cached)" : ""}`
-    + ` · ${cool > 0 ? `refresh available in ${cool} min` : "refresh available now"}`
-    + ` · results cached up to ${r.cache_hours || 6} h`;
+  return `Retrieved ${fmtDateTime(r.retrieved_at)}${r.cached ? " (cached)" : ""}. `
+    + `${cool > 0 ? `Refresh available in ${cool} min` : "Refresh available now"}. `
+    + `Results cached up to ${r.cache_hours || 6} h.`;
 }
 
 function homeErrorsHTML(r) {
@@ -669,7 +742,7 @@ function homeFollowingHTML() {
   }
   const followRows = follows.map(f => `<span class="follow-chip">
       <span><b>${esc(f.display_name)}</b>
-        ${f.institution ? ` <span class="muted small">· ${esc(f.institution)}</span>` : ""}
+        ${f.institution ? ` <span class="muted small">, ${esc(f.institution)}</span>` : ""}
         ${f.orcid ? ` <a class="small" href="https://orcid.org/${esc(f.orcid)}"
           target="_blank" rel="noopener">ORCID</a>` : ""}</span>
       <button class="btn btn-mini btn-danger" data-unfollow="${esc(f.id)}"
@@ -708,7 +781,7 @@ function homeRailHTML() {
   return `
     ${s ? `<div class="card rail-card">
       <div class="rail-head"><h3>Your workspace</h3>
-        <a class="small" href="#/papers">Open →</a></div>
+        <a class="small" href="#/papers">Open workspace</a></div>
       <div class="rail-stats">
         <div><b>${s.total_papers}</b><span>papers</span></div>
         <div><b>${s.buckets.submitted + s.buckets.revision}</b><span>in review</span></div>
@@ -718,7 +791,7 @@ function homeRailHTML() {
     </div>` : ""}
     <div class="card rail-card">
       <div class="rail-head"><h3>Upcoming deadlines</h3>
-        <a class="small" href="#/portfolio">Portfolio →</a></div>
+        <a class="small" href="#/portfolio">View portfolio</a></div>
       ${upcoming.length ? upcoming.slice(0, 3).map(d => `
         <a class="rail-deadline" href="#/papers/${esc(d.id)}">
           <span>${esc(d.title)}</span><b>${esc(fmtDate(d.revision_deadline))}</b></a>`).join("")
@@ -741,7 +814,7 @@ function homeRailHTML() {
             : "No suggestions right now — follow an author from a card, or add a paper to sharpen the feed."}</p>`}
     </div>
     ${r ? `<div class="card rail-card rail-source">
-      <h4>About this feed</h4>
+      <h4>Where this feed comes from</h4>
       <p class="muted small">OpenAlex open metadata (CC0), cached ${r.cache_hours || 6} h;
       manual refresh every ${r.refresh_cooldown_minutes || 15} min. “Latest” means
       recently published or indexed by the provider — coverage varies by field and
@@ -931,16 +1004,16 @@ async function renderHome() {
   homeState.summary = summary;
   homeState.latest = feed;
   $("#view").innerHTML = `
-    <div class="page-head">
-      <div><h2>What’s new in research</h2>
-        <p class="muted">Latest work in your field from open bibliographic metadata,
-        plus updates from researchers you follow. Private by design.</p></div>
+    <div class="page-head home-page-head">
+      <div><h2>Your research workspace</h2>
+        <p class="muted">Discover recent literature, keep manuscripts moving, and trace each record to its source.</p></div>
       <div class="head-actions">
+        <a class="btn btn-primary" href="#/literature/discover">Discover literature</a>
         <button class="btn" id="homeRefresh">Refresh feed</button>
       </div>
     </div>
     <div class="section-tabs home-tabs" id="homeTabs">
-      <a href="#/home" data-home-tab="latest">Latest in my field</a>
+      <a href="#/home" data-home-tab="latest">Recent works</a>
       <a href="#/home" data-home-tab="following">Following<span id="homeFollowCount"></span></a>
     </div>
     <div class="home-grid">
@@ -980,7 +1053,7 @@ function orcidImportSummary(imp) {
   const parts = [`${imp.created} new`, `${imp.linked} linked or refreshed`];
   if (imp.skipped) parts.push(`${imp.skipped} skipped`);
   return `Last import ${when} — ${parts.join(", ")}${imp.total
-    ? ` · ${imp.total} public work(s) in the response` : ""}.`;
+    ? `, ${imp.total} public work(s) in the response` : ""}.`;
 }
 
 function openOrcidImport(imp) {
@@ -1069,10 +1142,10 @@ async function renderPortfolio() {
             ${orcid ? `<a class="orcid-badge" href="https://orcid.org/${esc(orcid)}"
               target="_blank" rel="noopener" title="Open ORCID record">ORCID iD</a>` : ""}</h2>
           <p class="muted" style="margin:2px 0 0">${esc(u.affiliation || "Affiliation not set")}
-            ${u.email ? ` · ${esc(u.email)}` : ""}</p>
+            ${u.email ? `, ${esc(u.email)}` : ""}</p>
           ${orcid ? `<p class="muted small" style="margin:4px 0 0">ORCID:
             <a href="https://orcid.org/${esc(orcid)}" target="_blank"
-              rel="noopener">${esc(orcid)}</a> · used only for the public
+              rel="noopener">${esc(orcid)}</a>, used only for the public
             works import; no OAuth token is stored.
             ${p.orcid_valid ? "" : `<br><span class="badge s-demo">invalid format or checksum</span>
               Fix the iD in Settings before importing.`}</p>`
@@ -1094,8 +1167,8 @@ async function renderPortfolio() {
                <p class="muted small">Sum over Crossref-verified papers</p>`}</div>
       </div>
       <p class="muted small" style="margin:10px 0 0">DOI recorded on
-        ${p.verified.papers_with_doi} paper(s) · ${p.verified.papers_verified}
-        verified against Crossref/OpenAlex · ${p.documents.count} document(s)
+        ${p.verified.papers_with_doi} paper(s), ${p.verified.papers_verified}
+        verified against Crossref/OpenAlex, ${p.documents.count} document(s)
         (${fmtSize(p.documents.size_bytes)}) in your library</p>
       <div class="orcid-strip">
         <div>
@@ -1160,7 +1233,7 @@ async function updatePaperTable() {
           <td>${esc(p.authors || "—")}</td>
           <td>${esc(p.journal_name || "—")}</td>
           <td>${badge(p.status)}</td>
-          <td class="muted">${esc(fmtDate(p.updated_at))}</td>
+          <td class="muted col-date">${esc(fmtDate(p.updated_at))}</td>
         </tr>`).join("")}</tbody></table></div>`
     : `<div class="card empty-state"><h3>No papers found</h3>
        <p class="muted">Try clearing the search or add a new paper.</p></div>`;
@@ -1176,7 +1249,7 @@ async function renderPapers(arg) {
     LIFECYCLE.map(s => `<option value="${s}" ${papersState.status === s ? "selected" : ""}>${esc(label(s))}</option>`)).join("");
   $("#view").innerHTML = `
     <div class="page-head">
-      <div><h2>Papers &amp; Submissions</h2>
+      <div><h2>Papers &amp; submissions</h2>
         <p class="muted">Manuscripts, lifecycle history and every journal
         submission in one workspace. One paper can have many submission attempts.</p></div>
       <button class="btn btn-primary" id="addPaper">+ Add paper</button>
@@ -1242,8 +1315,8 @@ async function renderPaperDetail(id) {
       ${(p.keywords || "").trim() ? `<div class="meta-chips" style="margin-top:10px">
         ${(p.keywords || "").split(",").filter(k => k.trim()).map(k =>
           `<span class="tag-chip">${esc(k.trim())}</span>`).join("")}</div>` : ""}
-      ${p.abstract ? `<div class="notes"><span class="muted small">ABSTRACT</span><p>${esc(p.abstract)}</p></div>` : ""}
-      ${p.notes ? `<div class="notes"><span class="muted small">NOTES</span><p>${esc(p.notes)}</p></div>` : ""}
+      ${p.abstract ? `<div class="notes"><span class="muted small">Abstract</span><p>${esc(p.abstract)}</p></div>` : ""}
+      ${p.notes ? `<div class="notes"><span class="muted small">Notes</span><p>${esc(p.notes)}</p></div>` : ""}
     </div>
     <div class="card"><h3>Record sources &amp; references</h3>
       <p class="muted small">Verification sends only this paper's DOI to
@@ -1282,7 +1355,7 @@ async function renderPaperDetail(id) {
             ${e.from_status ? ` — ${badge(e.from_status)} → ${badge(e.to_status)}`
               : (e.event_type === "created" ? ` — ${badge(e.to_status)}` : "")}
             ${e.note ? `<div class="muted small">${esc(e.note)}</div>` : ""}
-            <div class="muted small">${esc(e.created_at)} · by ${esc(e.actor)}</div>
+            <div class="muted small">${esc(e.created_at)}, by ${esc(e.actor)}</div>
           </div></div>`).join("")}</div>`
         : `<p class="empty">No history recorded.</p>`}
     </div>`;
@@ -1301,7 +1374,7 @@ async function renderPaperDetail(id) {
         else if (st === "unavailable") parts.push(`${key}: unavailable`);
       }
       if (r.references && r.references.status === "ok") parts.push(`${r.references.count} references`);
-      toast("Verification: " + parts.join(" · "));
+      toast("Verification: " + parts.join(", "));
       render();
     } catch (e) {
       toast(e.message, "err");
@@ -1360,7 +1433,7 @@ function sourceBlock(s) {
       ? `<span class="badge s-orcid" title="Public ORCID metadata - not Crossref/OpenAlex verification">ORCID import</span>`
       : `<span class="badge s-ok">✓ Verified</span>`}
       <b>${esc(names[s.source] || s.source)}</b>
-      <span class="muted small">· retrieved ${esc(fmtDate(s.retrieved_at))}</span></p>
+      <span class="muted small">retrieved ${esc(fmtDate(s.retrieved_at))}</span></p>
     <div class="meta-grid">${rows.join("")}</div>
     ${isOrcid ? `<p class="muted small" style="margin:8px 0 0">ORCID work
       summaries often omit the author list. Blank authors mean “not provided”,
@@ -1446,7 +1519,7 @@ function packFactsHTML(facts) {
   const weeks = facts.publication_time_weeks != null
     ? `About ${facts.publication_time_weeks} weeks (provider estimate)` : "";
   const source = facts.source
-    ? `${facts.source} · retrieved ${fmtDate(facts.retrieved_at)}` : "";
+    ? `${facts.source}, retrieved ${fmtDate(facts.retrieved_at)}` : "";
   return `<div class="meta-grid pack-facts">
     ${row("Publisher", facts.publisher)}
     ${row("ISSN", facts.issn)}
@@ -1702,7 +1775,7 @@ function renderSubmissionPackCard(data) {
           <select id="packJournal">
             <option value="">Choose a stored journal…</option>
             ${options.map(o => `<option value="${esc(o.title)}"
-              ${o.title === selected ? "selected" : ""}>${esc(o.title)}${o.is_in_doaj ? " · DOAJ" : ""}</option>`).join("")}
+              ${o.title === selected ? "selected" : ""}>${esc(o.title)}${o.is_in_doaj ? ", DOAJ" : ""}</option>`).join("")}
             <option value="__other" ${journalValue === "__other" ? "selected" : ""}>Other journal (enter the exact name)</option>
           </select>
         </label>
@@ -1748,7 +1821,7 @@ function renderSubmissionPackCard(data) {
           <tbody>${data.history.map(h => `<tr>
             <td>${esc(packStateLabel(h.state))}</td><td>${esc(h.journal_name)}</td>
             <td class="muted small">${esc(fmtDateTime(h.created_at))}</td>
-            <td class="muted small">${esc(h.approved_at ? `${fmtDateTime(h.approved_at)} · ${h.approved_by}` : "—")}</td>
+            <td class="muted small">${esc(h.approved_at ? `${fmtDateTime(h.approved_at)}, ${h.approved_by}` : "—")}</td>
             <td class="muted small">${esc(h.submitted_at ? fmtDateTime(h.submitted_at) : "—")}</td>
           </tr>`).join("")}</tbody>
         </table></div>
@@ -1844,7 +1917,7 @@ async function updateDocTable() {
                 `<span class="tag-chip">${esc(t.trim())}</span>`).join("") || "—"}</td>
           <td>v${d.version}</td>
           <td class="muted">${fmtSize(d.size_bytes)}</td>
-          <td class="muted">${esc(fmtDate(d.updated_at))}</td>
+          <td class="muted col-date">${esc(fmtDate(d.updated_at))}</td>
         </tr>`).join("")}</tbody></table></div>`
     : `<div class="card empty-state"><h3>No documents</h3>
        <p class="muted">Upload a manuscript, reference paper or note to get started.
@@ -1896,7 +1969,7 @@ async function uploadModal(existing, isVersion) {
       <label>File *<input type="file" id="fileInput" required
         accept=".pdf,.docx,.doc,.txt,.md,.tex,.csv,.bib,.rtf,.zip"></label>
       <p class="docfile" id="fileMeta">Allowed: PDF, DOCX, DOC, TXT, MD, TEX, CSV,
-      BIB, RTF, ZIP · up to 25 MB · renamed executables are rejected</p>
+      BIB, RTF, ZIP; up to 25 MB; renamed executables are rejected</p>
       ${isVersion
         ? `<label>Version note<input name="note" placeholder="e.g. addressed reviewer 2 comments"></label>`
         : `<label>Title<input name="title" placeholder="Auto-filled from the file name"></label>
@@ -1920,7 +1993,7 @@ async function uploadModal(existing, isVersion) {
   fileInput.addEventListener("change", () => {
     picked = fileInput.files[0] || null;
     if (picked) {
-      $("#fileMeta").textContent = `${picked.name} · ${fmtSize(picked.size)}`;
+      $("#fileMeta").textContent = `${picked.name}, ${fmtSize(picked.size)}`;
       if (!isVersion && !$("#uploadForm").title.value.trim()) {
         $("#uploadForm").title.value = picked.name.replace(/\.[^.]+$/, "");
       }
@@ -1996,7 +2069,7 @@ async function renderDocumentDetail(id) {
         <div><h2>${esc(d.title)}</h2>
           <div class="meta-chips"><span class="badge">${esc(typeLabel(d.doc_type))}</span>
             ${d.folder ? `<span class="badge">${esc(d.folder)}</span>` : ""}</div>
-          <div class="docfile">${esc(d.filename)} · ${fmtSize(d.size_bytes)} ·
+          <div class="docfile">${esc(d.filename)}, ${fmtSize(d.size_bytes)};
             sha256 ${esc((d.sha256 || "").slice(0, 12))}…</div></div>
         <div class="head-actions">
           <a class="btn" href="/api/documents/${d.id}/download" target="_blank" rel="noopener">⬇ Download</a>
@@ -2013,7 +2086,7 @@ async function renderDocumentDetail(id) {
       </div>
       ${d.paper_title ? `<div class="notes"><span class="muted small">LINKED PAPER</span>
         <p><a href="#/papers/${d.paper_id}">${esc(d.paper_title)}</a></p></div>` : ""}
-      ${d.notes ? `<div class="notes"><span class="muted small">NOTES</span><p>${esc(d.notes)}</p></div>` : ""}
+      ${d.notes ? `<div class="notes"><span class="muted small">Notes</span><p>${esc(d.notes)}</p></div>` : ""}
     </div>
     <div class="card"><h3>Version history</h3>
       <div class="table-wrap"><table class="data">
@@ -2023,7 +2096,7 @@ async function renderDocumentDetail(id) {
             <td>${esc(v.filename)}</td>
             <td class="muted">${fmtSize(v.size_bytes)}</td>
             <td>${esc(v.note || "—")}</td>
-            <td class="muted">${esc(fmtDate(v.created_at))} · ${esc(v.created_by)}</td>
+            <td class="muted">${esc(fmtDate(v.created_at))}, ${esc(v.created_by)}</td>
             <td><a class="btn btn-mini" href="/api/documents/${d.id}/download?version=${v.version}"
               target="_blank" rel="noopener" title="Download this version">⬇</a></td>
           </tr>`).join("")}</tbody></table></div>
@@ -2070,7 +2143,7 @@ function sourceBadges(src) {
 function integrityShell(tab, inner) {
   $("#view").innerHTML = `
     <div class="page-head">
-      <div><h2>Literature &amp; Integrity</h2>
+      <div><h2>Literature &amp; integrity</h2>
         <p class="muted">Discovery, comparison, local similarity and authorship
         declarations — every record keeps its source and retrieval date.</p></div>
     </div>
@@ -2135,7 +2208,7 @@ async function loadLitUsage() {
     const r = await api("/api/lit/usage");
     const u = r.usage || {};
     const txt = Object.entries(u).map(([p, v]) =>
-      `${SOURCE_LABELS[p] || p} ${v.used}/${v.limit}`).join(" · ");
+      `${SOURCE_LABELS[p] || p} ${v.used}/${v.limit}`).join(", ");
     const el = $("#litUsage");
     if (el) el.textContent = txt + " searches today";
   } catch { /* usage is informational only */ }
@@ -2175,15 +2248,15 @@ function litResultsHTML(r) {
         <div class="lit-item-head">
           <div>
             <h3>${esc(x.title || "Title unavailable in source")}</h3>
-            <p class="muted small">${esc(x.authors || "Authors not available")}${x.year ? " · " + esc(x.year) : ""}${x.venue ? " · " + esc(x.venue) : ""}</p>
+            <p class="muted small">${esc(x.authors || "Authors not available")}${x.year ? ", " + esc(x.year) : ""}${x.venue ? ", " + esc(x.venue) : ""}</p>
           </div>
           <div class="lit-item-side">${sourceBadges(x.source)}</div>
         </div>
         ${x.abstract ? `<details class="lit-abstract"><summary>Abstract (from OpenAlex, CC0)</summary><p>${esc(x.abstract)}</p></details>` : ""}
         <div class="lit-item-foot">
           <span class="muted small">Retrieved ${esc(fmtDate(x.retrieved_at))}
-            ${x.cited_by_count != null ? ` · cited ${esc(x.cited_by_count)}× (provider count)` : ""}
-            ${x.open_access ? " · open access" : ""}</span>
+            ${x.cited_by_count != null ? `, cited ${esc(x.cited_by_count)}× (provider count)` : ""}
+            ${x.open_access ? ", open access" : ""}</span>
           <span class="row-set">
             ${x.doi ? `<a class="btn btn-mini" href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">DOI</a>` : ""}
             <button class="btn btn-mini btn-primary" data-save="${i}">Save to library</button>
@@ -2261,7 +2334,7 @@ function networkStatusHTML(r) {
   return `<div class="notice ${cls}">
     <b>${esc(headline)}</b>
     <p class="small" style="margin:4px 0 0">${esc(countText)}</p>
-    ${dates.length ? `<p class="small" style="margin:4px 0 0">${esc(dates.join(" · "))}</p>` : ""}
+    ${dates.length ? `<p class="small" style="margin:4px 0 0">${esc(dates.join(", "))}</p>` : ""}
     ${errHTML}
   </div>`;
 }
@@ -2540,7 +2613,7 @@ function networkListHTML(r) {
   const item = (x, badge, nodeId) => {
     const isFocus = nodeId && focus === nodeId;
     const inner = `<b>${esc(x.title || "Title unavailable in source")}</b>
-      <small>${esc(x.authors || "Authors not available")}${x.year ? " · " + esc(x.year) : ""}${x.venue ? " · " + esc(x.venue) : ""}</small>
+      <small>${esc(x.authors || "Authors not available")}${x.year ? ", " + esc(x.year) : ""}${x.venue ? ", " + esc(x.venue) : ""}</small>
       <span class="rel-badge ${badge.cls}">${esc(badge.label)}</span>`;
     if (!nodeId) {
       return `<div class="network-item unlinked">${inner}</div>`;
@@ -2575,7 +2648,7 @@ function networkDetailHTML(r) {
   if (!node) {
     return `<div class="card network-detail">
       <h3>${esc(r.seed.title)}</h3>
-      <p class="muted small">${esc(r.seed.authors || "Authors not available")}${r.seed.year ? " · " + esc(r.seed.year) : ""}${r.seed.venue ? " · " + esc(r.seed.venue) : ""}</p>
+      <p class="muted small">${esc(r.seed.authors || "Authors not available")}${r.seed.year ? ", " + esc(r.seed.year) : ""}${r.seed.venue ? ", " + esc(r.seed.venue) : ""}</p>
       <div class="network-detail-grid">
         ${networkFact("Role", "Seed paper")}
         ${networkFact("OpenAlex ID", oaShort(r.seed.oa_id) || "Not stored")}
@@ -2598,7 +2671,7 @@ function networkDetailHTML(r) {
       : "OpenAlex lists this work in the seed's referenced_works.";
   return `<div class="card network-detail">
     <h3>${esc(node.title)}</h3>
-    <p class="muted small">${esc(node.authors || "Authors not available")}${node.year ? " · " + esc(node.year) : ""}${node.venue ? " · " + esc(node.venue) : ""}</p>
+    <p class="muted small">${esc(node.authors || "Authors not available")}${node.year ? ", " + esc(node.year) : ""}${node.venue ? ", " + esc(node.venue) : ""}</p>
     <div class="network-detail-grid">
       ${networkFact("Relationship", relationship)}
       ${networkFact("DOI", node.doi || "Not available")}
@@ -2626,7 +2699,7 @@ function networkEmptyHTML(r) {
       <h4>Stored references (${refs.length})</h4>
       ${refs.map(x => `<div class="network-item unlinked">
         <b>${esc(x.title || "Title unavailable in source")}</b>
-        <small>${esc(x.authors || "Authors not available")}${x.year ? " · " + esc(x.year) : ""}${x.venue ? " · " + esc(x.venue) : ""}</small>
+        <small>${esc(x.authors || "Authors not available")}${x.year ? ", " + esc(x.year) : ""}${x.venue ? ", " + esc(x.venue) : ""}</small>
         <span class="rel-badge unlinked">${x.linked ? "Linked" : "No graph edge"}</span>
       </div>`).join("")}
     </div>` : ""}
@@ -2679,14 +2752,14 @@ function libItemsHTML() {
       <div class="lit-item-head">
         <div>
           <h3>${esc(i.title)}</h3>
-          <p class="muted small">${esc(i.authors || "Authors not available")}${i.year ? " · " + esc(i.year) : ""}${i.venue ? " · " + esc(i.venue) : ""}</p>
+          <p class="muted small">${esc(i.authors || "Authors not available")}${i.year ? ", " + esc(i.year) : ""}${i.venue ? ", " + esc(i.venue) : ""}</p>
         </div>
         <div class="lit-item-side">${sourceBadges(i.source)}</div>
       </div>
       <div class="lit-item-foot">
         <span class="muted small">Retrieved ${esc(fmtDate(i.retrieved_at))}
-          ${i.paper_title ? ` · linked to ${esc(i.paper_title)}` : ""}
-          ${i.tags ? ` · ${esc(i.tags)}` : ""}</span>
+          ${i.paper_title ? `, linked to ${esc(i.paper_title)}` : ""}
+          ${i.tags ? `, ${esc(i.tags)}` : ""}</span>
         <span class="row-set">
           ${i.doi ? `<a class="btn btn-mini" href="https://doi.org/${esc(i.doi)}" target="_blank" rel="noopener">DOI</a>` : ""}
           <button class="btn btn-mini" data-edit="${i.id}">Notes &amp; link</button>
@@ -2855,7 +2928,7 @@ function compareListHTML() {
         <article class="lit-item">
           <div class="lit-item-head">
             <div><h3>${esc(m.title)}</h3>
-              <p class="muted small">${m.row_count} row(s) · updated ${esc(fmtDate(m.updated_at))}</p></div>
+              <p class="muted small">${m.row_count} row(s), updated ${esc(fmtDate(m.updated_at))}</p></div>
             <div class="lit-item-side"><button class="btn btn-mini btn-primary" data-open="${m.id}">Open matrix</button></div>
           </div>
         </article>`).join("")}</div>`
@@ -3032,7 +3105,7 @@ function targetListHTML() {
           ${d.extracted ? "" : "disabled"}>
         <span>${esc(d.title)}
           <span class="muted small">${d.extracted
-            ? `v${d.extracted_version} · ${d.char_count.toLocaleString()} chars`
+            ? `v${d.extracted_version}, ${d.char_count.toLocaleString()} chars`
             : "extract text first"}</span></span>
       </label>`).join("")}</div>`;
 }
@@ -3049,8 +3122,8 @@ function simResultHTML() {
     <div class="card">
       <div class="detail-head">
         <div><h3>Similarity estimate</h3>
-          <p class="muted small">${esc(r.document.title)} · compared
-          ${r.compared.length} document(s) locally · ${esc(fmtDate(r.created_at))}</p></div>
+          <p class="muted small">${esc(r.document.title)}. Compared
+          ${r.compared.length} document(s) locally on ${esc(fmtDate(r.created_at))}.</p></div>
         <span class="badge ${tone}">${r.overall_pct}% highest</span>
       </div>
       <div class="stat-row">
@@ -3075,10 +3148,10 @@ function simResultHTML() {
       <h4>Matched passages</h4>
       ${r.passages.length ? r.passages.map(p => `
         <div class="passage"><span class="pct">${p.score_pct}%</span>
-          <p class="small"><b>Your text</b> · paragraph ${p.source_paragraph ?? "—"}
-            ${p.source_start != null ? ` · offset ${p.source_start}` : ""}</p>
+          <p class="small"><b>Your text</b>, paragraph ${p.source_paragraph ?? "—"}
+            ${p.source_start != null ? `, offset ${p.source_start}` : ""}</p>
           <p>${esc(p.source_text)}</p>
-          <p class="small"><b>${esc(p.document_title)}</b> · paragraph ${p.target_paragraph ?? "—"}</p>
+          <p class="small"><b>${esc(p.document_title)}</b>, paragraph ${p.target_paragraph ?? "—"}</p>
           <p class="muted">${esc(p.target_text)}</p>
         </div>`).join("")
         : `<p class="muted small">No paragraph-level matches above the reporting threshold.</p>`}
@@ -3123,8 +3196,8 @@ function declarationStateHTML() {
       ${esc(d.latest.created_at)}. ${esc(d.latest.attestation)}</p>
     ${d.history.length > 1 ? `<details><summary>Earlier declarations
       (${d.history.length - 1})</summary><ul>
-      ${d.history.slice(1).map(h => `<li><span class="muted small">${esc(h.created_at)}
-        · ${esc(h.created_by)}</span><br>${esc(h.disclosure)}</li>`).join("")}
+      ${d.history.slice(1).map(h => `<li><span class="muted small">${esc(h.created_at)},
+       by ${esc(h.created_by)}</span><br>${esc(h.disclosure)}</li>`).join("")}
       </ul></details>` : ""}`;
 }
 
@@ -3134,7 +3207,7 @@ function drawOriginality() {
   integrityShell("originality", `
     <div class="two-col">
       <div class="card">
-        <h3>1 · Manuscript</h3>
+        <h3>1. Manuscript</h3>
         <p class="muted small">Choose the document to check. Text extraction runs
         locally — the file never leaves this machine.</p>
         <label class="field-label">Document
@@ -3144,14 +3217,14 @@ function drawOriginality() {
         </label>
         ${doc && !doc.extracted ? `<div class="notice">No text extracted for the
           current version. <button class="btn btn-mini" id="extractSelected">Extract text now</button></div>` : ""}
-        ${doc && doc.extracted ? `<p class="muted small">${esc(doc.method)} ·
-          ${doc.char_count.toLocaleString()} characters · version ${doc.extracted_version}
-          · extracted ${esc(fmtDate(doc.extracted_at))}</p>` : ""}
+        ${doc && doc.extracted ? `<p class="muted small">${esc(doc.method)};
+          ${doc.char_count.toLocaleString()} characters, version ${doc.extracted_version},
+          extracted ${esc(fmtDate(doc.extracted_at))}</p>` : ""}
         ${!litState.docs.length ? `<p class="muted small">Upload a DOCX, PDF, TXT or
           Markdown file in <a href="#/documents">Documents</a> first.</p>` : ""}
       </div>
       <div class="card">
-        <h3>2 · Compare against</h3>
+        <h3>2. Compare against</h3>
         <p class="muted small">Only documents you uploaded and extracted can be
         compared. The check never searches the web.</p>
         ${targetListHTML()}
@@ -3305,6 +3378,177 @@ async function renderLitDrafts() {
     </div>`);
 }
 
+/* ---------- Phase 7: administration ---------- */
+
+function secretModal(title, secret, note) {
+  openModal(`
+    <div class="modal-head"><h3>${esc(title)}</h3></div>
+    <p class="muted small">${esc(note)}</p>
+    <div class="secret-code"><code id="secretCode">${esc(secret)}</code></div>
+    <div class="row-set">
+      <button class="btn btn-primary" id="copySecret" type="button">Copy</button>
+      <button class="btn" id="closeSecret" type="button">Done</button>
+    </div>`);
+  $("#copySecret").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(secret);
+      toast("Copied to clipboard");
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($("#secretCode"));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      toast("Code selected — press Ctrl+C to copy");
+    }
+  });
+  $("#closeSecret").addEventListener("click", closeModal);
+}
+
+async function renderAdmin() {
+  const [data, invites, audit] = await Promise.all([
+    api("/api/admin/users"),
+    api("/api/admin/invites"),
+    api("/api/admin/audit?limit=100"),
+  ]);
+  const me = AUTH.user || {};
+  const userRows = data.users.map(u => {
+    const self = u.id === me.id;
+    const role = u.is_admin
+      ? '<span class="badge s-ok">Administrator</span>'
+      : '<span class="badge">Researcher</span>';
+    const roleBtn = self
+      ? '<span class="muted small">Current account</span>'
+      : `<button class="btn btn-mini" data-role="${u.is_admin ? "0" : "1"}"
+           data-id="${esc(u.id)}" data-name="${esc(u.username)}">
+           ${u.is_admin ? "Make researcher" : "Make administrator"}</button>`;
+    return `<tr>
+      <td><b>${esc(u.username)}</b>${self ? ' <span class="muted small">(you)</span>' : ""}
+        <br><span class="muted small">${esc(u.display_name || "No display name")}
+        ${u.email ? ", " + esc(u.email) : ""}</span></td>
+      <td>${role}</td>
+      <td class="col-date">${esc(fmtDate(u.created_at))}</td>
+      <td class="admin-actions">${roleBtn}
+        <button class="btn btn-mini" data-reset="${esc(u.id)}"
+          data-name="${esc(u.username)}">Reset password</button></td>
+    </tr>`;
+  }).join("");
+  const inviteRows = invites.invites.length ? invites.invites.map(i => `<tr>
+      <td><span class="badge ${i.state === "active" ? "s-ok" : i.state === "revoked" ? "s-bad" : ""}">${esc(i.state)}</span></td>
+      <td>${esc(i.note || "—")}<br><span class="muted small">by ${esc(i.created_by_username || "—")}</span></td>
+      <td>${esc(fmtDate(i.created_at))}<br><span class="muted small">expires ${esc(fmtDate(i.expires_at))}</span></td>
+      <td>${i.used_by_username ? esc(i.used_by_username) : "—"}</td>
+      <td>${i.state === "active"
+        ? `<button class="btn btn-mini btn-danger" data-revoke="${esc(i.id)}">Revoke</button>`
+        : ""}</td>
+    </tr>`).join("")
+    : `<tr><td colspan="5" class="muted">No invites yet.</td></tr>`;
+  const auditRows = audit.entries.length ? audit.entries.map(e => `<tr>
+      <td class="muted small">${esc(String(e.created_at || "").replace("T", " ").slice(0, 19))}</td>
+      <td>${esc(e.actor_username || "—")}</td>
+      <td><b>${esc(e.action)}</b></td>
+      <td>${esc(e.target || "—")}</td>
+      <td class="muted small">${esc(e.detail || "")}</td>
+      <td class="muted small">${esc(e.ip || "")}</td>
+    </tr>`).join("")
+    : `<tr><td colspan="6" class="muted">No audit entries yet.</td></tr>`;
+  $("#view").innerHTML = `
+    <h2>Administration</h2>
+    <p class="muted">Invite-only accounts, roles and a security audit trail.
+    No email is sent — share invite codes through your own channel.</p>
+    <div class="card"><h3>Invite a researcher</h3>
+      <form id="inviteForm" class="form">
+        <div class="row">
+          <label>Expires in (days)<input name="days" type="number" min="1" max="30" value="${invites.ttl_days}"></label>
+          <label>Note (optional)<input name="note" maxlength="200" placeholder="e.g. Dr. Rao — materials group"></label>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Create one-time invite</button></div>
+      </form>
+      <p class="muted small">The code is shown once, stored only as a hash,
+      expires automatically and stops working after one registration.</p>
+    </div>
+    <div class="card"><h3>Accounts <span class="muted small">(${data.total})</span></h3>
+      <div class="table-wrap"><table class="data"><thead><tr>
+        <th>Account</th><th>Role</th><th>Created</th><th>Actions</th>
+      </tr></thead><tbody>${userRows}</tbody></table></div>
+    </div>
+    <div class="card"><h3>Invites</h3>
+      <div class="table-wrap"><table class="data"><thead><tr>
+        <th>State</th><th>Note</th><th>Created</th><th>Used by</th><th></th>
+      </tr></thead><tbody>${inviteRows}</tbody></table></div>
+    </div>
+    <div class="card"><h3>Security audit</h3>
+      <p class="muted small">Administrator actions are recorded with actor,
+      time and IP. Audit entries contain no manuscript content.</p>
+      <div class="table-wrap"><table class="data"><thead><tr>
+        <th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th>
+      </tr></thead><tbody>${auditRows}</tbody></table></div>
+    </div>`;
+
+  $("#inviteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      const inv = await api("/api/admin/invites", { method: "POST", body: {
+        days: Number(f.get("days") || 7),
+        note: (f.get("note") || "").toString().trim() } });
+      secretModal("Invite created", inv.code,
+        `Share this code with the researcher. It expires ${fmtDate(inv.expires_at)} and works once.`);
+      render();
+    } catch (err) { toast(err.message, "err"); }
+  });
+  $$("[data-role]", $("#view")).forEach(btn => btn.addEventListener("click", async () => {
+    const makeAdmin = btn.dataset.role === "1";
+    if (!confirm(`${makeAdmin ? "Make" : "Make"} ${btn.dataset.name} ${makeAdmin ? "an administrator" : "a researcher"}?`)) return;
+    try {
+      await api(`/api/admin/users/${btn.dataset.id}/role`,
+        { method: "PATCH", body: { is_admin: makeAdmin } });
+      toast("Role updated");
+      render();
+    } catch (err) { toast(err.message, "err"); }
+  }));
+  $$("[data-reset]", $("#view")).forEach(btn => btn.addEventListener("click", () => {
+    openModal(`
+      <div class="modal-head"><h3>Reset password</h3></div>
+      <p class="muted small">Set a password for <b>${esc(btn.dataset.name)}</b>, or
+      leave the field blank to generate a one-time temporary password. All of
+      their sessions are signed out.</p>
+      <form id="resetForm" class="form">
+        <label>New password (optional)<input name="password" type="password"
+          minlength="8" autocomplete="new-password" placeholder="Leave blank to generate"></label>
+        <div class="form-actions">
+          <button type="button" class="btn" id="cancelReset">Cancel</button>
+          <button type="submit" class="btn btn-primary">Reset password</button>
+        </div>
+      </form>`);
+    $("#cancelReset").addEventListener("click", closeModal);
+    $("#resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = (new FormData(e.target).get("password") || "").toString();
+      try {
+        const r = await api(`/api/admin/users/${btn.dataset.reset}/reset-password`,
+          { method: "POST", body: { new_password: pw } });
+        closeModal();
+        if (r.generated) {
+          secretModal("Temporary password", r.temporary_password,
+            "Give this to the researcher through a secure channel. It is shown once and cannot be retrieved.");
+        } else {
+          toast("Password set — their sessions were signed out");
+        }
+        render();
+      } catch (err) { toast(err.message, "err"); }
+    });
+  }));
+  $$("[data-revoke]", $("#view")).forEach(btn => btn.addEventListener("click", async () => {
+    if (!confirm("Revoke this invite? It will stop working immediately.")) return;
+    try {
+      await api(`/api/admin/invites/${btn.dataset.revoke}/revoke`, { method: "POST" });
+      toast("Invite revoked");
+      render();
+    } catch (err) { toast(err.message, "err"); }
+  }));
+}
+
 async function renderSettings() {
   const [me, s] = await Promise.all([api("/api/auth/me"), api("/api/summary")]);
   $("#view").innerHTML = `
@@ -3360,10 +3604,10 @@ async function renderSettings() {
       <div class="table-wrap"><table class="data"><tbody>
         <tr><td>Research Hub (this app)</td><td>${esc(location.origin)}</td></tr>
         <tr><td>Command Center dashboard</td><td>
-          <a href="http://127.0.0.1:8501" target="_blank" rel="noopener">http://127.0.0.1:8501</a>
+          <a class="service-url" href="http://127.0.0.1:8501" target="_blank" rel="noopener">http://127.0.0.1:8501</a>
           <span class="muted small">(local default)</span></td></tr>
         <tr><td>Command Center API</td><td>
-          <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a>
+          <a class="service-url" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a>
           <span class="muted small">(local default)</span></td></tr>
       </tbody></table></div>
     </div>
@@ -3377,6 +3621,20 @@ async function renderSettings() {
       details and uploaded files are never sent to those providers. No
       third-party analytics or advertising scripts are loaded. See
       <b>SECURITY_AND_COMPLIANCE.md</b> for the full posture.</p>
+    </div>
+    <div class="card"><h3>Your data</h3>
+      <p class="muted small">Download a ZIP containing <b>data.json</b> (profile,
+      papers, library, comparisons, declarations, submission packs, follows and
+      import history) plus every stored document version. The archive is built
+      locally and returned only to you.</p>
+      <div class="row-set">
+        <a class="btn" href="/api/account/export" download>Download my data (ZIP)</a>
+        <button class="btn btn-danger" id="deleteAccount" type="button">Delete my account…</button>
+      </div>
+      <p class="muted small">Deleting removes your papers, documents, library,
+      comparisons, declarations, submission packs, follows and account. Stored
+      files are deleted from disk. Administrator audit entries are retained as
+      security records and contain no manuscript content. This cannot be undone.</p>
     </div>
     <div class="card" id="sentinelCard">
       <h3>System health</h3>
@@ -3429,6 +3687,37 @@ async function renderSettings() {
     try { const r = await api("/api/demo/clear", { method: "POST" });
       toast(`Cleared ${r.cleared} demo papers`); render(); }
     catch (e) { toast(e.message, "err"); }
+  });
+  $("#deleteAccount").addEventListener("click", () => {
+    openModal(`
+      <div class="modal-head"><h3>Delete your account</h3></div>
+      <p class="muted small">This permanently removes your papers, uploaded
+      files, library, comparisons, declarations, submission packs and profile.
+      It cannot be undone. Your current password is required.</p>
+      <form id="deleteAccountForm" class="form">
+        <label>Current password<input name="password" type="password" required
+          autocomplete="current-password"></label>
+        <label>Type DELETE to confirm<input name="confirm" required
+          autocomplete="off" spellcheck="false" placeholder="DELETE"></label>
+        <div class="form-actions">
+          <button type="button" class="btn" id="cancelDelete">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete permanently</button>
+        </div>
+      </form>`);
+    $("#cancelDelete").addEventListener("click", closeModal);
+    $("#deleteAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const typed = (f.get("confirm") || "").toString().trim();
+      if (typed !== "DELETE") { toast('Type DELETE exactly to confirm', "err"); return; }
+      try {
+        await api("/api/account/delete", { method: "POST",
+          body: { password: (f.get("password") || "").toString() } });
+        closeModal();
+        AUTH = { setup_required: false, authenticated: false, user: null };
+        showAuth();
+      } catch (err) { toast(err.message, "err"); }
+    });
   });
   loadSentinelStatus();
 }
@@ -3504,7 +3793,7 @@ async function renderJournals() {
     `${esc(p.title)}${p.is_demo ? " (DEMO)" : ""}</option>`).join("");
   $("#view").innerHTML = `
     <div class="page-head">
-      <div><h2>Journal Finder</h2>
+      <div><h2>Journal finder</h2>
         <p class="muted">Candidate journals searched in DOAJ and OpenAlex, scored by
         keyword overlap with your paper's text. These are match estimates —
         <b>not acceptance predictions</b>.</p></div>
@@ -3575,8 +3864,8 @@ function renderJResults() {
       `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
     <p class="muted small" style="margin-top:8px">Search queries sent to providers:
     ${esc((r.queries && r.queries.length ? r.queries
-           : (r.query ? [r.query] : [])).map(q => `“${q}”`).join(" · "))}
-    · run retrieved ${esc(fmtDate(r.retrieved_at))} · stored locally, one run per paper.</p>
+           : (r.query ? [r.query] : [])).map(q => `“${q}”`).join(", "))}.
+    Run retrieved ${esc(fmtDate(r.retrieved_at))}; stored locally, one run per paper.</p>
     ${errs.length ? `<div class="error-box" style="padding:8px 12px;margin-top:8px">
       ${errs.map(([k, v]) => `<p class="small" style="margin:2px 0"><b>${esc(k)}</b>
       unavailable — ${esc(v)} (no invented results shown)</p>`).join("")}</div>` : ""}
@@ -3636,7 +3925,7 @@ function renderJResults() {
       c.source.includes("doaj") && c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">DOAJ page ↗</a>` : "",
       c.homepage ? `<a href="${esc(c.homepage)}" target="_blank" rel="noopener">Homepage ↗</a>` : "",
       c.aims_scope_url ? `<a href="${esc(c.aims_scope_url)}" target="_blank" rel="noopener">Aims &amp; scope ↗</a>` : "",
-    ].filter(Boolean).join('<span class="muted"> · </span>');
+    ].filter(Boolean).join('<span class="muted">, </span>');
     parts.push(`<div class="card j-card">
       <div class="j-head"><b>${i + 1}. ${esc(c.title || "Untitled source")}</b>
         ${c.is_in_doaj ? `<span class="badge s-ok">Open access</span>` : ""}${srcBadges}</div>
@@ -3645,8 +3934,8 @@ function renderJResults() {
         ${c.matched_terms.map(t => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>` : ""}
       <div class="meta-grid">${facts}</div>
       ${links ? `<p style="margin:8px 0 0" class="small">${links}</p>` : ""}
-      <p class="muted small" style="margin:6px 0 0">Source: ${esc(c.source)} ·
-      retrieved ${esc(fmtDate(c.retrieved_at))} · metrics are real indexed values,
+      <p class="muted small" style="margin:6px 0 0">Source: ${esc(c.source)}.
+      Retrieved ${esc(fmtDate(c.retrieved_at))}. Metrics are real indexed values,
       not acceptance rates or impact factors.</p>
     </div>`);
   });
@@ -3663,12 +3952,33 @@ function renderJResults() {
 
 /* ---------- router ---------- */
 
+/* Tables collapse into labelled rows on narrow screens. The label is copied
+   from the table head once, so every table keeps its context without a
+   second source of truth in the markup. */
+function labelTables(root) {
+  if (!root) return;
+  root.querySelectorAll("table.data").forEach(table => {
+    const heads = [...table.querySelectorAll("thead th")]
+      .map(th => th.textContent.trim());
+    if (!heads.length) return;
+    table.dataset.labeled = "1";
+    table.querySelectorAll("tbody tr").forEach(tr => {
+      [...tr.children].forEach((cell, index) => {
+        if (heads[index]) cell.dataset.label = heads[index];
+      });
+    });
+  });
+}
+
+const viewObserver = new MutationObserver(() => labelTables($("#view")));
+viewObserver.observe($("#view"), { childList: true, subtree: true });
+
 const titles = {
-  home: "Research Home", dashboard: "Research Home", portfolio: "Portfolio",
-  papers: "Papers & Submissions", submissions: "Papers & Submissions",
-  documents: "Documents", literature: "Literature & Integrity",
-  journals: "Journal Finder", similarity: "Literature & Integrity",
-  settings: "Settings",
+  home: "Research home", dashboard: "Research home", portfolio: "Portfolio",
+  papers: "Papers & submissions", submissions: "Papers & submissions",
+  documents: "Documents", literature: "Literature & integrity",
+  journals: "Journal finder", similarity: "Literature & integrity",
+  settings: "Settings", admin: "Administration",
 };
 
 const routes = {
@@ -3682,6 +3992,7 @@ const routes = {
   literature: renderIntegrity,
   similarity: () => renderIntegrity("compare"),
   settings: renderSettings,
+  admin: renderAdmin,
 };
 
 function setActiveNav(page) {
@@ -3703,7 +4014,7 @@ function setActiveNav(page) {
   }
 }
 
-async function render() {
+async function render({ transition = true } = {}) {
   if (!AUTH.authenticated) return;   // hashchange while signed out: auth screen decides
   closeProfileMenu();
   closeMobileNav();
@@ -3716,11 +4027,21 @@ async function render() {
   const view = $("#view");
   view.dataset.page = current;
   view.setAttribute("aria-busy", "true");
-  view.innerHTML = `<div class="loading">Loading…</div>`;
-  try {
+  const updatePage = async () => {
     const s = await api("/api/summary");
     $("#demoBanner").classList.toggle("hidden", !s.has_demo);
     await routes[current](arg);
+  };
+  try {
+    if (transition && document.startViewTransition
+        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const transition = document.startViewTransition(updatePage);
+      await transition.updateCallbackDone;
+      // A viewport resize aborts the animation, not the page update.
+      await transition.finished.catch(() => {});
+    } else {
+      await updatePage();
+    }
   } catch (e) {
     view.innerHTML = errBox(e.message);
   } finally {

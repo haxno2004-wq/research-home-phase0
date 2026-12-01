@@ -122,7 +122,7 @@ def _focus_queries(user: dict) -> list:
         if len(raw) >= 3 and raw not in queries:
             queries.append(raw)
 
-    for paper in db.list_papers():
+    for paper in db.list_papers(user["id"]):
         if paper.get("is_demo"):
             continue          # demo records must never steer a real feed
         for phrase in journals.build_queries(paper):
@@ -130,10 +130,7 @@ def _focus_queries(user: dict) -> list:
             if len(queries) >= MAX_FOCUS_QUERIES:
                 return queries
 
-    for item in literature.list_items():
-        owner = item.get("created_by") or ""
-        if owner and owner != user.get("id"):
-            continue
+    for item in literature.list_items(user["id"]):
         text = " ".join([item.get("title") or "", item.get("tags") or "",
                          item.get("notes") or ""])
         for phrase in textproc.bigrams(text, limit=1):

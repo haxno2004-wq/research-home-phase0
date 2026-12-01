@@ -1,5 +1,68 @@
 # CHANGELOG
 
+## v0.9.6 — 2026-12-01 — Multi-user security + Evidence Desk UI (Phase 7)
+
+### Added
+- **Invite-only accounts**: an administrator creates one-time invite codes
+  (hashed at rest, 7-day default expiry, revocable); the invitee sets their own
+  username and password. Registration is throttled at 10 attempts per IP per
+  hour. No email is sent — the code is shown once to the admin for manual
+  sharing.
+- **Roles and admin console**: admin/researcher roles; the administrator can
+  create or revoke invites, promote/demote accounts, reset a password (generated
+  one-time temporary password or chosen), and read the admin audit log. The last
+  administrator cannot be demoted or deleted while other accounts exist.
+- **Per-user isolation**: papers and lifecycle events, documents and versions,
+  extracted text, library items, comparison matrices, similarity runs,
+  declarations, submission packs, follows, ORCID imports and API usage are
+  scoped by the signed-in user server-side. Cross-user reads and writes are
+  refused; no account sees another account's rows.
+- **Account data controls**: a signed-in ZIP export built locally (`data.json`
+  plus every stored document version) and password-confirmed deletion that
+  removes the account, its rows and its stored files. Admin audit entries are
+  retained as security records and contain no manuscript content.
+- **Security middleware**: double-submit CSRF (`rh_csrf` cookie plus
+  `X-CSRF-Token`) on state-changing API calls; login throttling at 5 failures
+  per 15 minutes per identifier + IP; CSP, `X-Frame-Options: DENY`, nosniff,
+  no-referrer and a permissions policy; HSTS and Secure cookies when the request
+  is HTTPS.
+- **Evidence Desk UI refresh**: the Codex redesign is now the active theme —
+  mineral/tide/coral palette (teal `#0F626B`, coral `#C76B4D`, tide rail
+  `#15313A`), split auth page, workspace home, icon navigation, system-UI
+  controls with Cambria reading titles, sentence-case labels and responsive
+  tables. Earlier Atlas layers remain in the stylesheet; Evidence Desk is active
+  last because shared network, pack and print styles still depend on them.
+
+### Changed
+- **In-app transitions**: View Transitions run only for in-app route changes,
+  are skipped on initial sign-in and under reduced motion, and aborted
+  transitions no longer surface unhandled rejections.
+- **Mobile shell**: section tabs wrap at ≤700 px; the home rail becomes a
+  stretched single-column stack, removing the 505 px min-content overflow; the
+  drawer uses 46 px targets, exposes open/close labels, closes on Escape and
+  returns focus to the menu button.
+- **Copy**: page titles and navigation use sentence case ("Research home",
+  "Papers & submissions", "Literature & integrity", "Journal finder").
+
+### Verified
+- **16 new Phase 7 tests; 141 total passing** (1 Starlette/httpx deprecation
+  warning); `node --check research_hub/static/app.js` passes.
+- Isolated browser audit at 360/768/1024/1440 px in light and dark: zero
+  page-level overflow, zero console errors, no interactive targets below 24 px,
+  and automated contrast sampling found no text below 3:1. Keyboard focus rings
+  were visible on every tabbed control; mobile drawer open/close/Escape was
+  exercised; auth, home, admin, settings, literature, journals and papers
+  screens were reviewed.
+- The "Your data" export/delete card and the read-only System health card were
+  checked at 360 px in both themes.
+
+### Notes
+- Implementation and local verification are complete. Deployment (TLS, VPS,
+  domain, SSH key and a free OpenAlex key before more than five testers) is
+  still required before real users are invited.
+- No email is sent: invite codes and temporary passwords must be shared by the
+  administrator out of band.
+
 ## v0.9.5 — 2026-11-29 — Submission workspace (Phase 6)
 
 ### Added

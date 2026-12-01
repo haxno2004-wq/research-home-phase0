@@ -282,7 +282,7 @@ def import_works(user: dict, requested_orcid: str = "") -> dict:
     ignored = fetched["skipped"]
     total = len(works) + ignored
 
-    papers = [p for p in db.list_papers() if not p.get("is_demo")]
+    papers = [p for p in db.list_papers(user["id"]) if not p.get("is_demo")]
     by_doi, by_title = {}, {}
     for paper in papers:
         _add_to_indexes(paper, by_doi, by_title)
@@ -291,7 +291,7 @@ def import_works(user: dict, requested_orcid: str = "") -> dict:
     used = set()
     for work in works:
         mapped = db.orcid_work_paper(user["id"], oid, work["work_key"])
-        paper = db.get_paper(mapped) if mapped else None
+        paper = db.get_paper(mapped, user["id"]) if mapped else None
         if paper and paper.get("is_demo"):
             paper = None
 
@@ -336,7 +336,7 @@ def import_works(user: dict, requested_orcid: str = "") -> dict:
             "journal_name": "",
             "publication_date": work["publication_date"],
             "notes": _import_note(oid, imported_at, work),
-        }, actor=user["username"])
+        }, user_id=user["id"], actor=user["username"])
         db.record_source(paper["id"], "orcid", work["doi"], payload)
         db.link_orcid_work(user["id"], oid, work["work_key"], paper["id"])
         _add_to_indexes(paper, by_doi, by_title)

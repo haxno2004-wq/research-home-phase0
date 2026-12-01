@@ -64,6 +64,7 @@ BUCKETS = {
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS papers (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL,
     authors TEXT NOT NULL DEFAULT '',
     year INTEGER,
@@ -85,6 +86,7 @@ CREATE TABLE IF NOT EXISTS papers (
 );
 CREATE TABLE IF NOT EXISTS paper_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT '',
     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     event_type TEXT NOT NULL,
     from_status TEXT NOT NULL DEFAULT '',
@@ -104,7 +106,7 @@ CREATE TABLE IF NOT EXISTS users (
     affiliation TEXT NOT NULL DEFAULT '',
     orcid TEXT NOT NULL DEFAULT '',
     bio TEXT NOT NULL DEFAULT '',
-    is_admin INTEGER NOT NULL DEFAULT 1,
+    is_admin INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -151,6 +153,7 @@ CREATE INDEX IF NOT EXISTS idx_documents_user ON documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_versions_doc ON document_versions(document_id);
 CREATE TABLE IF NOT EXISTS paper_sources (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT '',
     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     source TEXT NOT NULL,
     doi TEXT NOT NULL DEFAULT '',
@@ -159,6 +162,7 @@ CREATE TABLE IF NOT EXISTS paper_sources (
 );
 CREATE TABLE IF NOT EXISTS paper_references (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT '',
     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     position INTEGER NOT NULL DEFAULT 0,
     title TEXT NOT NULL DEFAULT '',
@@ -174,6 +178,7 @@ CREATE INDEX IF NOT EXISTS idx_ps_paper ON paper_sources(paper_id);
 CREATE INDEX IF NOT EXISTS idx_pref_paper ON paper_references(paper_id);
 CREATE TABLE IF NOT EXISTS journal_recommendations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT '',
     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     terms TEXT NOT NULL DEFAULT '[]',
     payload TEXT NOT NULL,
@@ -196,6 +201,7 @@ CREATE TABLE IF NOT EXISTS document_texts (
 );
 CREATE TABLE IF NOT EXISTS literature_items (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     doi TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL,
     authors TEXT NOT NULL DEFAULT '',
@@ -213,8 +219,6 @@ CREATE TABLE IF NOT EXISTS literature_items (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_lit_doi
-    ON literature_items(doi) WHERE doi <> '';
 CREATE INDEX IF NOT EXISTS idx_lit_paper ON literature_items(paper_id);
 CREATE TABLE IF NOT EXISTS search_cache (
     key TEXT PRIMARY KEY,
@@ -232,6 +236,7 @@ CREATE TABLE IF NOT EXISTS api_usage (
 );
 CREATE TABLE IF NOT EXISTS comparison_matrices (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL,
     columns TEXT NOT NULL DEFAULT '[]',
     created_by TEXT NOT NULL DEFAULT '',
@@ -240,6 +245,7 @@ CREATE TABLE IF NOT EXISTS comparison_matrices (
 );
 CREATE TABLE IF NOT EXISTS comparison_rows (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     matrix_id TEXT NOT NULL REFERENCES comparison_matrices(id) ON DELETE CASCADE,
     source_id TEXT NOT NULL DEFAULT '',
     label TEXT NOT NULL DEFAULT '',
@@ -250,6 +256,7 @@ CREATE TABLE IF NOT EXISTS comparison_rows (
 CREATE INDEX IF NOT EXISTS idx_crow_matrix ON comparison_rows(matrix_id);
 CREATE TABLE IF NOT EXISTS similarity_runs (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
     compared_ids TEXT NOT NULL DEFAULT '[]',
     overall REAL NOT NULL DEFAULT 0,
@@ -260,6 +267,7 @@ CREATE TABLE IF NOT EXISTS similarity_runs (
 CREATE INDEX IF NOT EXISTS idx_sim_doc ON similarity_runs(document_id);
 CREATE TABLE IF NOT EXISTS authorship_declarations (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     statement TEXT NOT NULL,
     ai_used INTEGER NOT NULL DEFAULT 0,
@@ -273,6 +281,7 @@ CREATE INDEX IF NOT EXISTS idx_decl_paper ON authorship_declarations(paper_id);
 -- ---- Phase 6: submission packs --------------------------------------------
 CREATE TABLE IF NOT EXISTS submission_packs (
     id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT '',
     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     journal_name TEXT NOT NULL DEFAULT '',
     journal_facts TEXT NOT NULL DEFAULT '{}',
@@ -289,6 +298,39 @@ CREATE TABLE IF NOT EXISTS submission_packs (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_pack_paper ON submission_packs(paper_id);
+
+-- ---- Phase 7: invite-only accounts, admin audit, login throttling ----------
+CREATE TABLE IF NOT EXISTS invites (
+    id TEXT PRIMARY KEY,
+    code_hash TEXT UNIQUE NOT NULL,
+    created_by TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_by TEXT NOT NULL DEFAULT '',
+    used_at TEXT NOT NULL DEFAULT '',
+    revoked_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_invites_creator ON invites(created_by);
+CREATE TABLE IF NOT EXISTS admin_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_id TEXT NOT NULL DEFAULT '',
+    actor_username TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL,
+    target TEXT NOT NULL DEFAULT '',
+    detail TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit(created_at);
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    attempted_at TEXT NOT NULL,
+    success INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_login_attempt_key
+    ON login_attempts(key, attempted_at);
 
 -- ---- Phase 4c: private researcher follows (local only) --------------------
 CREATE TABLE IF NOT EXISTS followed_authors (
@@ -371,37 +413,135 @@ def init_db():
     try:
         with con:
             con.executescript(SCHEMA)
-            # additive migration for databases created before a column existed
+            # additive migrations for databases created before a column existed
             cols = {r["name"] for r in con.execute("PRAGMA table_info(papers)")}
             for col in ("abstract", "keywords"):
                 if col not in cols:
                     con.execute(f"ALTER TABLE papers ADD COLUMN {col} "
                                 "TEXT NOT NULL DEFAULT ''")
+            _migrate_ownership(con)
+            _backfill_ownerless(con)
+            # The old DOI index was global; ownership makes it per user.
+            con.execute("DROP INDEX IF EXISTS idx_lit_doi")
+            con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_lit_doi "
+                        "ON literature_items(user_id, doi) WHERE doi <> ''")
     finally:
         con.close()
 
 
-def _insert_paper(con, data, is_demo=0, actor="local_user", note="Paper created"):
+# Tables whose rows belong to one user. Child tables keep a copy of the owner
+# so every query can be filtered without relying on a join alone.
+OWNED_TABLES = (
+    "papers", "paper_events", "paper_sources", "paper_references",
+    "journal_recommendations", "literature_items", "comparison_matrices",
+    "comparison_rows", "similarity_runs", "authorship_declarations",
+    "submission_packs",
+)
+
+
+def _migrate_ownership(con):
+    """Add Phase 7 user_id columns to databases created before multi-user."""
+    for table in OWNED_TABLES:
+        cols = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
+        if "user_id" not in cols:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN user_id "
+                        "TEXT NOT NULL DEFAULT ''")
+    # Indexes are created after the columns exist on upgraded databases.
+    for table in OWNED_TABLES:
+        con.execute(f"CREATE INDEX IF NOT EXISTS idx_{table}_user "
+                    f"ON {table}(user_id)")
+
+
+def _legacy_owner(con) -> str:
+    row = con.execute(
+        "SELECT id FROM users ORDER BY is_admin DESC, created_at, rowid LIMIT 1"
+    ).fetchone()
+    return row["id"] if row else ""
+
+
+def _sync_child_owners(con):
+    """Copy the owner from the parent row for paper/matrix/document children."""
+    paper_children = ("paper_events", "paper_sources", "paper_references",
+                      "journal_recommendations", "authorship_declarations",
+                      "submission_packs")
+    for table in paper_children:
+        con.execute(
+            f"UPDATE {table} SET user_id = COALESCE(("
+            f"SELECT p.user_id FROM papers p WHERE p.id = {table}.paper_id), '') "
+            f"WHERE user_id = '' OR user_id <> COALESCE(("
+            f"SELECT p.user_id FROM papers p WHERE p.id = {table}.paper_id), '')")
+    con.execute(
+        "UPDATE comparison_rows SET user_id = COALESCE(("
+        "SELECT m.user_id FROM comparison_matrices m "
+        "WHERE m.id = comparison_rows.matrix_id), '') "
+        "WHERE user_id = '' OR user_id <> COALESCE(("
+        "SELECT m.user_id FROM comparison_matrices m "
+        "WHERE m.id = comparison_rows.matrix_id), '')")
+    con.execute(
+        "UPDATE similarity_runs SET user_id = COALESCE(("
+        "SELECT d.user_id FROM documents d WHERE d.id = similarity_runs.document_id), '') "
+        "WHERE user_id = '' OR user_id <> COALESCE(("
+        "SELECT d.user_id FROM documents d WHERE d.id = similarity_runs.document_id), '')")
+
+
+def _backfill_ownerless(con):
+    """Assign pre-Phase-7 rows to the first administrator, once, at startup."""
+    owner = _legacy_owner(con)
+    if not owner:
+        return 0
+    moved = 0
+    for table in ("papers", "literature_items", "comparison_matrices"):
+        cur = con.execute(f"UPDATE {table} SET user_id = ? WHERE user_id = ''",
+                          (owner,))
+        moved += cur.rowcount
+    _sync_child_owners(con)
+    return moved
+
+
+def claim_ownerless(user_id: str) -> int:
+    """Attach legacy rows to the first account created after an upgrade."""
+    con = connect()
+    try:
+        with con:
+            moved = 0
+            for table in ("papers", "literature_items", "comparison_matrices"):
+                cur = con.execute(
+                    f"UPDATE {table} SET user_id = ? WHERE user_id = ''",
+                    (user_id,))
+                moved += cur.rowcount
+            _sync_child_owners(con)
+            # Runs whose document is already owned get that owner; anything
+            # still unowned can safely follow the first account.
+            con.execute("UPDATE similarity_runs SET user_id = ? WHERE user_id = ''",
+                        (user_id,))
+            return moved
+    finally:
+        con.close()
+
+
+def _insert_paper(con, data, user_id="", is_demo=0, actor="local_user",
+                  note="Paper created"):
     pid = uuid.uuid4().hex[:12]
     now = _now()
     con.execute(
-        "INSERT INTO papers(id,title,authors,year,venue,doi,status,journal_name,"
-        "manuscript_id,submission_date,revision_deadline,decision_date,"
-        "publication_date,notes,abstract,keywords,is_demo,created_at,updated_at) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (pid, data["title"], data["authors"], data["year"], data["venue"],
+        "INSERT INTO papers(id,user_id,title,authors,year,venue,doi,status,"
+        "journal_name,manuscript_id,submission_date,revision_deadline,"
+        "decision_date,publication_date,notes,abstract,keywords,is_demo,"
+        "created_at,updated_at) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (pid, user_id, data["title"], data["authors"], data["year"], data["venue"],
          data["doi"], data["status"], data["journal_name"], data["manuscript_id"],
          data["submission_date"], data["revision_deadline"], data["decision_date"],
          data["publication_date"], data["notes"], data.get("abstract", ""),
          data.get("keywords", ""), is_demo, now, now))
     con.execute(
-        "INSERT INTO paper_events(paper_id,event_type,from_status,to_status,"
-        "note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
-        (pid, "created", "", data["status"], note, actor, now))
+        "INSERT INTO paper_events(user_id,paper_id,event_type,from_status,"
+        "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (user_id, pid, "created", "", data["status"], note, actor, now))
     return pid
 
 
-def create_paper(fields: dict, actor="local_user"):
+def create_paper(fields: dict, user_id="", actor="local_user"):
     data = {k: fields.get(k, "") for k in PAPER_FIELDS}
     if not str(data["title"]).strip():
         raise ValueError("title is required")
@@ -414,15 +554,18 @@ def create_paper(fields: dict, actor="local_user"):
     con = connect()
     try:
         with con:
-            pid = _insert_paper(con, data, actor=actor)
+            pid = _insert_paper(con, data, user_id=user_id, actor=actor)
     finally:
         con.close()
-    return get_paper(pid)
+    return get_paper(pid, user_id or None)
 
 
-def list_papers(status=None, q=None):
+def list_papers(user_id=None, status=None, q=None):
     sql = "SELECT * FROM papers WHERE 1=1"
     params = []
+    if user_id is not None:
+        sql += " AND user_id = ?"
+        params.append(user_id)
     if status in LIFECYCLE:
         sql += " AND status = ?"
         params.append(status)
@@ -437,10 +580,15 @@ def list_papers(status=None, q=None):
         con.close()
 
 
-def get_paper(paper_id):
+def get_paper(paper_id, user_id=None):
     con = connect()
     try:
-        row = con.execute("SELECT * FROM papers WHERE id = ?", (paper_id,)).fetchone()
+        sql = "SELECT * FROM papers WHERE id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql, params).fetchone()
         if not row:
             return None
         paper = dict(row)
@@ -452,14 +600,20 @@ def get_paper(paper_id):
         con.close()
 
 
-def update_paper(paper_id, fields, actor="local_user"):
+def update_paper(paper_id, fields, actor="local_user", user_id=None):
     allowed = {k: v for k, v in fields.items() if k in PAPER_FIELDS and k != "status"}
     if allowed and "year" in allowed and allowed["year"] in ("", None):
         allowed["year"] = None
     if allowed:
         con = connect()
         try:
-            if not con.execute("SELECT 1 FROM papers WHERE id = ?", (paper_id,)).fetchone():
+            sql = "SELECT * FROM papers WHERE id = ?"
+            params = [paper_id]
+            if user_id is not None:
+                sql += " AND user_id = ?"
+                params.append(user_id)
+            row = con.execute(sql, params).fetchone()
+            if not row:
                 raise KeyError(paper_id)
             sets, params = [], []
             for k, v in allowed.items():
@@ -471,21 +625,27 @@ def update_paper(paper_id, fields, actor="local_user"):
             with con:
                 con.execute(f"UPDATE papers SET {', '.join(sets)} WHERE id = ?", params)
                 con.execute(
-                    "INSERT INTO paper_events(paper_id,event_type,from_status,"
-                    "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
-                    (paper_id, "update", "", "",
+                    "INSERT INTO paper_events(user_id,paper_id,event_type,"
+                    "from_status,to_status,note,actor,created_at) "
+                    "VALUES(?,?,?,?,?,?,?,?)",
+                    (row["user_id"], paper_id, "update", "", "",
                      "Details updated: " + ", ".join(sorted(allowed)), actor, _now()))
         finally:
             con.close()
-    return get_paper(paper_id)
+    return get_paper(paper_id, user_id)
 
 
-def change_status(paper_id, new_status, note="", actor="local_user"):
+def change_status(paper_id, new_status, note="", actor="local_user", user_id=None):
     if new_status not in LIFECYCLE:
         raise ValueError("Unknown status: " + str(new_status))
     con = connect()
     try:
-        row = con.execute("SELECT * FROM papers WHERE id = ?", (paper_id,)).fetchone()
+        sql = "SELECT * FROM papers WHERE id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql, params).fetchone()
         if not row:
             raise KeyError(paper_id)
         if row["status"] == new_status:
@@ -494,17 +654,27 @@ def change_status(paper_id, new_status, note="", actor="local_user"):
             con.execute("UPDATE papers SET status = ?, updated_at = ? WHERE id = ?",
                         (new_status, _now(), paper_id))
             con.execute(
-                "INSERT INTO paper_events(paper_id,event_type,from_status,to_status,"
-                "note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
-                (paper_id, "status_change", row["status"], new_status, note, actor, _now()))
+                "INSERT INTO paper_events(user_id,paper_id,event_type,"
+                "from_status,to_status,note,actor,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (row["user_id"], paper_id, "status_change", row["status"],
+                 new_status, note, actor, _now()))
     finally:
         con.close()
-    return get_paper(paper_id)
+    return get_paper(paper_id, user_id)
 
 
-def delete_paper(paper_id):
+def delete_paper(paper_id, user_id=None):
     con = connect()
     try:
+        sql = "SELECT id FROM papers WHERE id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql, params).fetchone()
+        if not row:
+            return False
         with con:
             cur = con.execute("DELETE FROM papers WHERE id = ?", (paper_id,))
             con.execute("DELETE FROM paper_events WHERE paper_id = ?", (paper_id,))
@@ -515,26 +685,36 @@ def delete_paper(paper_id):
         con.close()
 
 
-def summary():
+def summary(user_id=None):
     con = connect()
     try:
+        where, params = "", []
+        if user_id is not None:
+            where = " WHERE user_id = ?"
+            params = [user_id]
         by_status = {r["status"]: r["c"] for r in con.execute(
-            "SELECT status, COUNT(*) AS c FROM papers GROUP BY status")}
+            f"SELECT status, COUNT(*) AS c FROM papers{where} GROUP BY status", params)}
         total = sum(by_status.values())
         buckets = {name: sum(by_status.get(s, 0) for s in statuses)
                    for name, statuses in BUCKETS.items()}
         has_demo = bool(con.execute(
-            "SELECT 1 FROM papers WHERE is_demo = 1 LIMIT 1").fetchone())
+            f"SELECT 1 FROM papers{where}{' AND' if where else ' WHERE'} is_demo = 1 LIMIT 1",
+            params).fetchone())
         today = date.today().isoformat()
         deadlines = [dict(r) for r in con.execute(
-            "SELECT id, title, journal_name, revision_deadline FROM papers "
-            "WHERE revision_deadline != '' AND revision_deadline >= ? "
-            "ORDER BY revision_deadline LIMIT 8", (today,))]
+            f"SELECT id, title, journal_name, revision_deadline FROM papers"
+            f"{where}{' AND' if where else ' WHERE'} revision_deadline != '' "
+            "AND revision_deadline >= ? ORDER BY revision_deadline LIMIT 8",
+            params + [today])]
+        event_where, event_params = "", []
+        if user_id is not None:
+            event_where = " WHERE e.user_id = ?"
+            event_params = [user_id]
         activity = [dict(r) for r in con.execute(
             "SELECT e.id, e.paper_id, e.event_type, e.from_status, e.to_status, "
             "e.note, e.actor, e.created_at, p.title "
             "FROM paper_events e LEFT JOIN papers p ON p.id = e.paper_id "
-            "ORDER BY e.id DESC LIMIT 12")]
+            f"{event_where} ORDER BY e.id DESC LIMIT 12", event_params)]
         return {"total_papers": total, "by_status": by_status, "buckets": buckets,
                 "has_demo": has_demo, "upcoming_deadlines": deadlines,
                 "recent_activity": activity}
@@ -542,7 +722,7 @@ def summary():
         con.close()
 
 
-def demo_load():
+def demo_load(user_id=""):
     con = connect()
     n = 0
     try:
@@ -554,7 +734,7 @@ def demo_load():
                     "manuscript_id": "", "submission_date": sub_date,
                     "revision_deadline": rev_dead, "decision_date": "",
                     "publication_date": "", "notes": "Demo record for UI exploration.",
-                }, is_demo=1, actor="demo_loader",
+                }, user_id=user_id, is_demo=1, actor="demo_loader",
                     note="Demo paper loaded — labelled DEMO DATA — NOT REAL.")
                 n += 1
     finally:
@@ -562,15 +742,21 @@ def demo_load():
     return n
 
 
-def demo_clear():
+def demo_clear(user_id=None):
     con = connect()
     try:
-        ids = [r["id"] for r in con.execute(
-            "SELECT id FROM papers WHERE is_demo = 1")]
+        sql = "SELECT id FROM papers WHERE is_demo = 1"
+        params = []
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        ids = [r["id"] for r in con.execute(sql, params)]
         with con:
             con.executemany("DELETE FROM paper_events WHERE paper_id = ?",
                             [(i,) for i in ids])
-            con.execute("DELETE FROM papers WHERE is_demo = 1")
+            con.execute("DELETE FROM papers WHERE is_demo = 1"
+                        + (" AND user_id = ?" if user_id is not None else ""),
+                        ((user_id,) if user_id is not None else ()))
         return len(ids)
     finally:
         con.close()
@@ -578,31 +764,41 @@ def demo_clear():
 
 # ---------- verified external sources (Phase 3: never fabricated) ----------
 
+def _paper_owner(con, paper_id: str) -> str:
+    row = con.execute("SELECT user_id FROM papers WHERE id = ?", (paper_id,)).fetchone()
+    return row["user_id"] if row else ""
+
+
 def record_source(paper_id: str, source: str, doi: str, payload: dict) -> str:
     """Store one provider result, replacing any previous row for that source
     (the UI shows the latest retrieval). Returns the retrieval timestamp."""
     con = connect()
     try:
         con.execute("PRAGMA foreign_keys = ON")
+        owner = _paper_owner(con, paper_id)
         retrieved = _now()
         with con:
             con.execute("DELETE FROM paper_sources WHERE paper_id = ? AND source = ?",
                         (paper_id, source))
             con.execute(
-                "INSERT INTO paper_sources(paper_id,source,doi,payload,retrieved_at) "
-                "VALUES(?,?,?,?,?)",
-                (paper_id, source, doi, json.dumps(payload), retrieved))
+                "INSERT INTO paper_sources(user_id,paper_id,source,doi,payload,"
+                "retrieved_at) VALUES(?,?,?,?,?,?)",
+                (owner, paper_id, source, doi, json.dumps(payload), retrieved))
         return retrieved
     finally:
         con.close()
 
 
-def get_sources(paper_id: str) -> list:
+def get_sources(paper_id: str, user_id=None) -> list:
     con = connect()
     try:
-        rows = [dict(r) for r in con.execute(
-            "SELECT source, doi, payload, retrieved_at FROM paper_sources "
-            "WHERE paper_id = ? ORDER BY retrieved_at", (paper_id,))]
+        sql = ("SELECT source, doi, payload, retrieved_at FROM paper_sources "
+               "WHERE paper_id = ?")
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        rows = [dict(r) for r in con.execute(sql + " ORDER BY retrieved_at", params)]
     finally:
         con.close()
     for r in rows:
@@ -701,12 +897,14 @@ def replace_references(paper_id: str, refs: list, source: str, retrieved_at: str
     con = connect()
     try:
         con.execute("PRAGMA foreign_keys = ON")
+        owner = _paper_owner(con, paper_id)
         with con:
             con.execute("DELETE FROM paper_references WHERE paper_id = ?", (paper_id,))
             con.executemany(
-                "INSERT INTO paper_references(paper_id,position,title,authors,year,"
-                "doi,venue,oa_id,source,retrieved_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                [(paper_id, r.get("position", i + 1), r.get("title", ""),
+                "INSERT INTO paper_references(user_id,paper_id,position,title,"
+                "authors,year,doi,venue,oa_id,source,retrieved_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                [(owner, paper_id, r.get("position", i + 1), r.get("title", ""),
                   r.get("authors", ""), r.get("year"), r.get("doi", ""),
                   r.get("venue", ""), r.get("oa_id", ""), source, retrieved_at)
                  for i, r in enumerate(refs)])
@@ -714,18 +912,21 @@ def replace_references(paper_id: str, refs: list, source: str, retrieved_at: str
         con.close()
 
 
-def get_references(paper_id: str) -> list:
+def get_references(paper_id: str, user_id=None) -> list:
     con = connect()
     try:
-        return [dict(r) for r in con.execute(
-            "SELECT position, title, authors, year, doi, venue, oa_id, source, "
-            "retrieved_at FROM paper_references WHERE paper_id = ? "
-            "ORDER BY position", (paper_id,))]
+        sql = ("SELECT position, title, authors, year, doi, venue, oa_id, source, "
+               "retrieved_at FROM paper_references WHERE paper_id = ?")
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        return [dict(r) for r in con.execute(sql + " ORDER BY position", params)]
     finally:
         con.close()
 
 
-def verified_paper_count() -> int:
+def verified_paper_count(user_id=None) -> int:
     """Papers with an official Crossref or OpenAlex record.
 
     ORCID-imported and DOAJ-only rows are provenance, not independent
@@ -733,9 +934,13 @@ def verified_paper_count() -> int:
     """
     con = connect()
     try:
-        return con.execute(
-            "SELECT COUNT(DISTINCT paper_id) AS c FROM paper_sources "
-            "WHERE source IN ('crossref', 'openalex')").fetchone()["c"]
+        sql = ("SELECT COUNT(DISTINCT paper_id) AS c FROM paper_sources "
+               "WHERE source IN ('crossref', 'openalex')")
+        params = []
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        return con.execute(sql, params).fetchone()["c"]
     finally:
         con.close()
 
@@ -745,38 +950,46 @@ def save_recommendations(paper_id: str, terms: list, payload: dict) -> str:
     con = connect()
     try:
         con.execute("PRAGMA foreign_keys = ON")
+        owner = _paper_owner(con, paper_id)
         retrieved = payload.get("retrieved_at") or _now()
         with con:
             con.execute("DELETE FROM journal_recommendations WHERE paper_id = ?",
                         (paper_id,))
             con.execute(
-                "INSERT INTO journal_recommendations(paper_id,terms,payload,"
-                "retrieved_at) VALUES(?,?,?,?)",
-                (paper_id, json.dumps(terms), json.dumps(payload), retrieved))
+                "INSERT INTO journal_recommendations(user_id,paper_id,terms,payload,"
+                "retrieved_at) VALUES(?,?,?,?,?)",
+                (owner, paper_id, json.dumps(terms), json.dumps(payload), retrieved))
         return retrieved
     finally:
         con.close()
 
 
-def get_recommendations(paper_id: str):
+def get_recommendations(paper_id: str, user_id=None):
     """The stored recommendation run for a paper, or None."""
     con = connect()
     try:
-        row = con.execute(
-            "SELECT payload FROM journal_recommendations WHERE paper_id = ?",
-            (paper_id,)).fetchone()
+        sql = "SELECT payload FROM journal_recommendations WHERE paper_id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql, params).fetchone()
     finally:
         con.close()
     return json.loads(row["payload"]) if row else None
 
 
-def verified_citation_sum():
+def verified_citation_sum(user_id=None):
     """Sum of citation counts across Crossref-verified papers, or None when
     nothing is verified (the UI shows 'Data unavailable' instead of 0)."""
     con = connect()
     try:
-        rows = con.execute(
-            "SELECT payload FROM paper_sources WHERE source = 'crossref'").fetchall()
+        sql = "SELECT payload FROM paper_sources WHERE source = 'crossref'"
+        params = []
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        rows = con.execute(sql, params).fetchall()
     finally:
         con.close()
     total = 0

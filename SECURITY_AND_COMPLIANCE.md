@@ -12,6 +12,25 @@ Honest current state — do not claim production compliance until Phase 9 review
   username or email (case-insensitive email match); **no outbound email is
   sent** and no ORCID OAuth tokens are stored. Every /api endpoint except the
   auth endpoints requires a valid session (401 otherwise).
+- **Multi-user security (Phase 7, v0.9.6)**: after first-run setup, registration
+  is **invite-only** — one-time codes are hashed at rest, expire after 7 days by
+  default and are revocable. Admin/researcher roles; admin console for invites,
+  roles, password resets and the audit log; the last administrator cannot be
+  demoted or deleted while other accounts exist. Papers/events,
+  documents/versions, extracted text, library items, comparison matrices,
+  similarity runs, declarations, submission packs, follows, ORCID imports and
+  API usage are scoped server-side by `user_id`; cross-user reads and writes are
+  refused. State-changing API calls require a double-submit CSRF token
+  (`rh_csrf` cookie + `X-CSRF-Token`; setup, login and invite registration are
+  the only exempt paths). Login is throttled at 5 failures per 15 minutes per
+  identifier + IP and registration at 10 attempts/IP/hour. CSP,
+  `X-Frame-Options: DENY`, nosniff, no-referrer and a permissions policy are
+  sent on every response; HSTS and Secure cookies are added when the request is
+  HTTPS. Signed-in users can export a local ZIP (`data.json` + every stored
+  document version) and delete their account after confirming their password;
+  admin audit rows are retained as security records without manuscript content.
+  No email is sent: invite codes and temporary passwords are shown once to the
+  administrator for manual sharing.
 - **Authenticated actor on every record**: paper events store the signed-in
   username; the client cannot forge attribution.
 - **Document upload hardening (Phase 2)**: extension whitelist
@@ -111,23 +130,25 @@ Honest current state — do not claim production compliance until Phase 9 review
 
 | Gap | Plan |
 |---|---|
-| No HTTPS; cookie lacks `Secure` flag (loopback HTTP today) | Phase 9: TLS termination + Secure flag |
-| No login rate limiting / lockout | Deployment phase (loopback-only today; add throttling with exposure) |
-| CSRF posture is SameSite=Lax only | Strict same-origin deployment config + CSRF tokens reviewed in Phase 9 |
-| Single admin user, no roles | Phase 7: multi-user + RBAC + org isolation (row-level user_id already enforced for documents) |
+| No HTTPS yet (loopback HTTP today); Secure cookie + HSTS only activate when the app sees HTTPS | Phase 9: Caddy/Let's Encrypt TLS termination in front of the app |
+| Throttling and audit are SQLite-backed for a single instance; no reverse-proxy/WAF limit | Add edge rate limits during Phase 9; keep the in-app login/registration limits as defence in depth |
 | No malware scanning of uploads | Hook a scanner (e.g. Windows Defender CLI) in Phase 9; sniffing + whitelist today |
-| No audit log beyond paper_events + auth actions | Extend event coverage to admin/org actions in Phase 7 |
 | No scheduled backup execution yet | Sentinel can create and verify backups (Phase 4e). Enable its systemd timer (VPS) or Task Scheduler task (local) — see `SENTINEL.md`; no scheduler is installed by default |
+| No email delivery, email verification or self-service password recovery | Invite codes and temporary passwords are shared manually; an administrator reset is the only recovery path. Revisit post-beta |
+| No org/team model or per-org external-AI switch | Accounts and roles are per user in the beta; organisation policy controls remain post-beta |
+| No independent penetration test or legal review yet | Phase 9: staging smoke, security review, qualified legal review of privacy/ToS/DPA drafts |
 | ORCID Public API licence is **non-commercial** and prohibits continuous polling | Beta-only, user-triggered integration. Review ORCID terms, obtain permission/licence, or remove the integration before any revenue-generating launch (Phase 9 commercial review) |
 
 ## Privacy commitments (design constraints, enforced in later phases)
 
 1. **Manuscripts are confidential**: uploaded documents stay on-device; never
    transmitted to any external AI provider without explicit, per-action user
-   consent + provider disclosure; org-level "external AI off" switch planned
-   (Phase 7). Document deletion removes stored files from disk immediately.
-2. Account + document deletion: implemented (Phase 2). Data export and
-   retention controls: Phase 7 API surface.
+   consent + provider disclosure; an org-level "external AI off" switch remains
+   post-beta (no organisation model yet). Document deletion removes stored files
+   from disk immediately.
+2. Account + document deletion: implemented (Phase 2). Account ZIP export and
+   password-confirmed account deletion: implemented (Phase 7). Configurable
+   retention windows remain post-beta.
 3. Privacy policy, ToS, DPA, takedown procedure: drafted in Phase 9, then **reviewed
    by a qualified legal professional** — autogenerated text is a draft, not advice.
 4. Frameworks to assess before launch: GDPR (EU), India DPDP Act, consumer-

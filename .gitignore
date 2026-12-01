@@ -11,3 +11,6 @@ logs/*
 outputs/*
 !outputs/.gitkeep
 !logs/.gitkeep
+.agents/
+.aider-desk/
+skills-lock.json

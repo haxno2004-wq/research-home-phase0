@@ -16,7 +16,10 @@ research_hub/
   app.py        FastAPI app: UI shell + /api/* JSON endpoints (session-protected);
                 shell injects mtime-based asset versions (cache-busting)
   auth.py       scrypt password hashing, opaque sessions, username-or-email login
-                (Phase 2/4a)
+                (Phase 2/4a); invite-only registration, roles, CSRF helpers,
+                login/registration throttling and admin audit (Phase 7)
+  account.py    local ZIP export (data.json + stored versions) and
+                password-confirmed account deletion (Phase 7)
   db.py         research domain storage (separate SQLite file)
   documents.py  document library domain layer + version history (Phase 2)
   storage.py    validated file storage outside web root (Phase 2)
@@ -39,21 +42,25 @@ research_hub/
                 DOI cleaning, honest identification), crossref.py, openalex.py,
                 doaj.py — independent modules, one contract
   static/
-    index.html  SPA shell (sticky top masthead, global search, hash router, auth screen)
-    style.css   scholarly design system (warm paper, serif headings, light/dark,
-                responsive, print rules)
+    index.html  SPA shell (sticky top masthead, tide workspace rail, global
+                search, hash router, split auth screen)
+    style.css   Evidence Desk design system (mineral/tide/coral palette,
+                system-UI controls, Cambria reading titles, light/dark,
+                responsive, print rules); earlier Atlas layers retained
     app.js      Research Home feed (Latest/Following, private follows, rail),
                 top-nav/search/profile/mail/notification bindings,
                 merged Papers & Submissions workspace, Literature & Integrity
                 tabs (Discover/Library/Compare/Originality/Drafts), forms,
                 kanban, timeline, portfolio, ORCID import consent dialog,
-                verification, journal finder, toasts
+                verification, journal finder, admin console, account export/
+                deletion, toasts
 data/research_hub.db   papers, paper_events, users, sessions, documents,
                        document_versions, paper_sources, paper_references,
                        journal_recommendations, document_texts, literature_items,
                        search_cache, api_usage, comparison_matrices,
                        comparison_rows, similarity_runs, authorship_declarations,
-                       followed_authors, orcid_imports, orcid_work_map
+                       followed_authors, orcid_imports, orcid_work_map,
+                       submission_packs, invites, admin_audit, login_attempts
 data/documents/        uploaded files (NOT web-served; authenticated downloads only)
 ```
 
@@ -63,8 +70,15 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
   keywords, `is_demo` flag.
 - `paper_events` — append-only history: created / status_change (from→to) / update;
   timestamp + actor on every row (actor = authenticated username since Phase 2).
-- `users` — username, scrypt password hash, profile fields; single admin until Phase 7.
+- `users` — username, scrypt password hash, profile fields, `is_admin` role;
+  invite-only registration after first-run setup (Phase 7).
 - `sessions` — SHA-256 token digests, expiry, revocation; raw tokens never stored.
+- `invites` — one-time invite digest, creator, note, expiry and used/revoked
+  timestamps; raw codes are never stored (Phase 7).
+- `admin_audit` — append-only admin action log (actor, action, target, detail,
+  IP, timestamp); contains no manuscript content (Phase 7).
+- `login_attempts` — hashed identifier/IP attempt keys with timestamps for the
+  5-failure/15-minute login and 10/IP/hour registration throttles (Phase 7).
 - `documents` — owner (user_id), optional paper link, folder/type/tags, current
   version, size, sha256, is_demo flag.
 - `document_versions` — immutable per-version records (storage file, size, sha256,
@@ -105,6 +119,9 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
 - `orcid_work_map` — stable `(user_id, orcid, work_key)` → paper mapping for
   safe re-imports; cascades with the paper; demo papers are never mapped
   (Phase 5).
+- `submission_packs` — per-paper/per-attempt journal candidate, checklist,
+  stored-metadata cover letter, optional declaration, status and actor/
+  timestamp history; prior attempts are retained (Phase 6).
 
 ### Design rules
 1. **Stdlib-first core** (Windows Smart App Control blocks numpy's DLL): only
@@ -113,9 +130,12 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
    explicit placeholders; demo data is flagged and isolated.
 3. **Hub integration**: research metrics/events reach the Command Center through the
    module agent (`modules/research_saas/agent.py`); Command Center links to :8001.
-4. **Loopback-only**; session authentication required for all API endpoints
-   (Phase 2): scrypt password hashing, opaque hashed session tokens, HttpOnly +
-   SameSite=Lax cookie, 7-day expiry. Secure flag + TLS at deployment (Phase 9).
+4. **Loopback-only in development**; session authentication required for all
+   API endpoints (Phase 2): scrypt password hashing, opaque hashed session
+   tokens, HttpOnly + SameSite=Lax cookie, 7-day expiry. Phase 7 adds
+   invite-only registration, admin/researcher roles, server-side `user_id`
+   scoping, double-submit CSRF, throttling, security headers and an admin audit
+   log. Secure flag + HSTS + TLS at deployment (Phase 9).
 5. **Uploaded files** are validated (extension whitelist + magic-byte sniffing +
    25 MB cap), stored under `data/documents/` outside any web-served directory,
    and reachable only via authenticated download endpoints.
@@ -143,8 +163,9 @@ data/documents/        uploaded files (NOT web-served; authenticated downloads o
    beta-only until reviewed/licensed for any revenue-generating launch.
 
 ## Future-proofing (already in place)
-- Multi-tenant: `is_demo` pattern shows row-level flags; Phase 7 adds tenant/user
-  columns + RBAC without schema redesign (papers/events are the core entities).
+- Multi-tenant: `is_demo` flags demo rows and Phase 7 enforces per-user `user_id`
+  scoping plus admin/researcher RBAC without a schema redesign (papers/events are
+  the core entities). An organisation/team model remains post-beta.
 - Journal integrations (Phase 3): live in `research_hub/sources/` as independent
   adapters with per-source terms in DATA_SOURCES.md (Crossref/OpenAlex/DOAJ
   active; add/remove freely).

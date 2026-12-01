@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.5 · 2026-11-29
+Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** · v0.9.6 · 2026-12-01
 
 ## Phase tracker
 
@@ -16,10 +16,10 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 4d | Full UI/UX audit at 360/768/1024/1440 px + accessibility hardening | ✅ Done (v0.9.1, 2026-11-21) |
 | 4e | Sentinel Layer 1: deterministic local watchdog, health probe, verified backups, bounded restart | ✅ Done (v0.9.2, 2026-11-24) |
 | 5 | ORCID portfolio import via public API (ORCID login post-beta) | ✅ Done (v0.9.3, 2026-11-27) |
-| Design | Next-generation UI direction lab: five concepts, light/dark tokens, graph view, contrast audit | ✅ Atlas chosen · live in app (v0.9.4) |
+| Design | Next-generation UI direction lab: five concepts, light/dark tokens, graph view, contrast audit | ✅ Atlas chosen (v0.9.4) · Evidence Desk refresh active (v0.9.6) |
 | 4f | Atlas design system + one-hop citation network (stored references + OpenAlex citing works) | ✅ Done (v0.9.4, 2026-11-29) |
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
-| 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ⬜ Planned (Dec 3–7) |
+| 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ✅ Done (v0.9.6, 2026-12-01, ahead of schedule) |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
 
@@ -43,11 +43,12 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
     retrieval date.
   - **Rail**: workspace stats, upcoming deadlines, researcher suggestions from
     the current page, and an explicit provider/caching disclaimer.
-- **Top masthead navigation (v0.9.0)** — the left sidebar is replaced by a
-  sticky top header: brand, horizontal primary nav, global scholarly search
-  (real Crossref + OpenAlex Discover query), notification and mail buttons with
-  honest invite-only-beta placeholders, theme toggle, settings, profile dropdown
-  and Add paper. Responsive menu at narrow widths; no fake badges or messages.
+- **Masthead + workspace rail (v0.9.0; Evidence Desk v0.9.6)** — a sticky top
+  header carries the brand, global scholarly search (real Crossref + OpenAlex
+  Discover query), Add paper, theme toggle, settings and profile menu. Primary
+  sections live in a deep tide rail on desktop and a full-width drawer at narrow
+  widths; notification and mail buttons remain honest invite-only-beta
+  placeholders. No fake badges or messages.
 - **UI/UX audit (v0.9.1)** — all 11 routes verified at 360/768/1024/1440 px:
   no page-level horizontal overflow, compact 109 px tablet header with a
   search overlay, rail above the feed on narrow screens, 32 px header avatar,
@@ -132,6 +133,49 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   - **Journal filtering**: OpenAlex conferences/workshops/repositories are
     excluded from the journal dropdown when the stored type is known; legacy
     candidates without a type are kept rather than guessed.
+- **Multi-user security (Phase 7, v0.9.6, 2026-12-01)** — the beta is now
+  invite-only with real accounts and server-side isolation:
+  - **Invites**: an administrator creates one-time codes that are hashed at
+    rest, expire after 7 days by default, and can be revoked. The invitee sets
+    their own username and password; registration is throttled at 10 attempts
+    per IP per hour. No email is sent — the code is shown once for manual
+    sharing.
+  - **Roles + admin console**: admin/researcher roles. Admins can invite,
+    revoke, promote/demote, reset a password (generated temporary password or
+    chosen) and read the audit log. The last administrator cannot be demoted or
+    deleted while other accounts exist; every admin action is audited.
+  - **Isolation**: papers, lifecycle events, documents/versions, extracted text,
+    library items, comparison matrices, similarity runs, declarations,
+    submission packs, follows, ORCID imports and API usage are scoped by the
+    signed-in user in server-side queries. Cross-user reads and writes are
+    refused.
+  - **Account controls**: a locally built ZIP export (`data.json` + every stored
+    document version) and password-confirmed deletion that removes the account,
+    its rows and its stored files. Admin audit entries are retained as security
+    records with no manuscript content.
+  - **Transport/API hardening**: double-submit CSRF (`rh_csrf` +
+    `X-CSRF-Token`) on state-changing API calls; login throttling at 5 failures
+    per 15 minutes per identifier + IP; CSP, `X-Frame-Options: DENY`, nosniff,
+    no-referrer and a permissions policy; HSTS and Secure cookies when the
+    request is HTTPS. Safe first-run setup, login and invite registration are
+    the only CSRF-exempt API paths.
+  - **Verified**: 16 new Phase 7 tests; **141 total passing** with 1
+    Starlette/httpx deprecation warning; `node --check` passes. The suite covers
+    cross-account papers/documents/library/comparisons, one-time and expired
+    invites, throttling, role enforcement, last-admin protection, audit
+    entries, CSRF, ZIP export and password-confirmed deletion. Deployment is
+    still required before real users.
+- **Evidence Desk UI (v0.9.6, 2026-12-01)** — the Codex redesign is the active
+  visual layer: mineral/tide/coral palette (teal `#0F626B`, coral `#C76B4D`,
+  tide rail `#15313A`), split auth page, workspace home, icon navigation, and
+  system-UI controls with Cambria reserved for reading titles. Earlier Atlas
+  layers remain in `style.css`; Evidence Desk is active last. Copy uses sentence
+  case ("Research home", "Papers & submissions", "Literature & integrity",
+  "Journal finder"). Mobile fixes include wrapping section tabs, a stretched
+  single-column home rail (the 505 px min-content overflow is gone), a 46 px
+  drawer with open/close labels, Escape-to-close with focus return, and
+  `aria-label`s on icon-only controls. Route changes use View Transitions only
+  when supported and motion is allowed; the initial sign-in render does not.
 - **Literature & Integrity (Phase 4b, v0.8.0)** — all five tabs are real except
   the postponed Drafts tab:
   - **Discover**: live Crossref + OpenAlex search, merged/deduplicated by DOI
@@ -191,8 +235,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
   served only through authenticated downloads; deletion removes all version files.
 - **Researcher profile**: display name, email, affiliation, ORCID (stored as
   entered — verification arrives later), bio.
-- Research Hub web app: professional top-masthead UI, light/dark themes, responsive,
-  on `http://127.0.0.1:8001` — behind the session layer.
+- Research Hub web app: Evidence Desk masthead + tide workspace rail, light/dark
+  themes, responsive, on `http://127.0.0.1:8001` — behind the session layer.
 - Paper lifecycle tracking: 16-stage lifecycle, create/edit/delete papers, every
   status change recorded with from→to, timestamp and the authenticated actor.
 - Submission board (kanban, Level-1 manual tracking per the legal workflow).
@@ -205,11 +249,15 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 
 ## Known limitations (honest list)
 
-1. **Single administrator account** — multi-user accounts, roles and orgs arrive
-   in Phase 7; row-level `user_id` scoping is already in place for documents.
-2. HTTP on loopback only — no TLS yet (Secure cookie flag + HTTPS at Phase 9);
-   no login rate limiting while loopback-only. No password-recovery flow yet
-   (local reset procedure documented as future work).
+1. **Invite-only accounts, no email delivery** — Phase 7 ships multi-user
+   accounts, admin/researcher roles and server-side isolation. Invite codes and
+   temporary passwords are shown once to the administrator for manual sharing;
+   there is no email sending, self-service password reset, email verification,
+   SSO or organization/team model. An admin reset is the only recovery path.
+2. **HTTP on loopback until deployment** — no TLS yet. CSRF, login/registration
+   throttling and security headers now ship; Secure cookies and HSTS activate
+   only when the app sees HTTPS (Phase 9). There is no password-recovery email
+   flow.
 3. Uploads use base64 JSON bodies (avoids a multipart dependency); fine for the
    25 MB cap, can be revisited for very large files.
 4. ORCID iDs are checksum-validated and a public ORCID record can be imported,
@@ -243,9 +291,10 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 11. **Research Home is provider-indexed, not exhaustive or real-time.**
     OpenAlex coverage varies by field/publisher; Google Scholar and ResearchGate
     are not scraped. Personalization is a two-phrase lexical match, not topic
-    modelling or AI. Follows are a private local list (max 20) — no public
-    profiles, follower counts, likes, comments or posting until Phase 7.
-    Author identity/ORCID comes from OpenAlex and is not independently verified.
+    modelling or AI. Follows are a private local list (max 20) — public
+    profiles, follower counts, likes, comments and posting remain post-beta;
+    Phase 7 added accounts and isolation, not a social layer. Author
+    identity/ORCID comes from OpenAlex and is not independently verified.
 
 ## Next task
 
@@ -256,8 +305,11 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 **focused UI refresh**, **ORCID public import now / OAuth login post-beta**,
 **originality check against uploaded library only**, **no AI humanizer**
 (rejected; approved replacement: authorship/AI-use declaration + deterministic
-writing-quality report). Owner action items: start the free-tier VPS account by Nov 23, domain
-by Nov 30, free OpenAlex key before >5 active testers. Phase 8 is deferred.
+writing-quality report). Owner action items: start the free-tier VPS account
+(overdue from Nov 23), buy/choose the domain by Nov 30 (now the critical path),
+add the deployment SSH key by Dec 3, and obtain the free OpenAlex key before
+more than five active testers. Phase 8 is deferred. Phase 7 is complete;
+deployment is the only remaining gate before onboarding.
 Beta cost: domain only if the free-tier VPS holds, otherwise ~₹500/month. No
 separate database server is needed — SQLite + WAL + nightly backups is
 sufficient for 5–50 invited researchers; PostgreSQL is only for multi-instance
@@ -281,8 +333,9 @@ Dashboard replaced by an OpenAlex-indexed latest-papers feed with personalized
 and Following tabs, private local follows (max 20), author suggestions,
 date/type/retraction validation, 6-hour cache, 15-minute refresh cooldown,
 shared daily quota, save-to-library, and a compact workspace/deadline rail.
-The left sidebar became a top masthead with global scholarly search, settings,
-profile menu and honest notification/mail beta panels. Demo papers never steer
+The top masthead gained global scholarly search, settings, a profile menu and
+honest notification/mail beta panels (the Evidence Desk refresh later restored a
+tide workspace rail while keeping the masthead). Demo papers never steer
 personalization. 82 tests passing; live smoke covered follow/unfollow, Following
 feed, save-to-library, cooldown, header search and zero console errors.
 
@@ -332,10 +385,10 @@ stays post-beta.
 **Atlas design system + citation network: ✅ Done (v0.9.4, 2026-11-29).**
 The lab compared five directions — **Reading Room, Lumen, Atlas, Swiss Index and
 Aurora** — each with light/dark tokens, type, motion and a Research Home +
-Literature network preview. **Atlas was chosen** and is now the live design:
-warm-paper light (default) and deep-navy dark tokens, Reading Room serif titles,
-Lumen spacing/motion, and the supplied literature-network image as the
-Literature **Network** view. The lab, contrast results and decision record stay
+Literature network preview. **Atlas was chosen and shipped in v0.9.4**; the
+Evidence Desk refresh (v0.9.6) now supplies the active visual layer while
+retaining the Atlas structure, dark theme and network styles. The lab,
+contrast results and decision record stay
 at `docs/design/DESIGN_DIRECTIONS.md`; the Google Deep Review / PaperOrchestra
 comparison and the "verified by construction" positioning are at
 `docs/COMPETITIVE_ANALYSIS_GOOGLE_2026.md`.
@@ -361,12 +414,35 @@ overflow, zero console errors, ≥24 px targets and contrast 4.8–15.27:1 (ligh
 / 6.92–13.33:1 (dark). The full workflow, history and export states were
 exercised, and print emulation showed only the pack (two A4 pages).
 
-**Next — Phase 7 (Dec 3–7): multi-user + security.** Invite-only accounts,
-admin/researcher roles, per-user scoping on every table, admin password reset,
-admin audit log, login/API rate limits, CSRF tokens, security headers, and
-user data export/delete. Deployment prerequisites remain the gate for
-everything after Phase 7: VPS, domain, SSH key and a free OpenAlex key before
-more than five testers.
+**Phase 7 — Multi-user + security: ✅ Done (v0.9.6, 2026-12-01, ahead of schedule).**
+Invite-only registration with one-time, hashed, 7-day invites; admin/researcher
+roles; server-side `user_id` scoping on every research table; admin console for
+invites, roles, password resets and the audit log; last-admin protection;
+login throttling (5 failures / 15 minutes per identifier + IP) and registration
+throttling (10 attempts / IP / hour); double-submit CSRF; CSP/XFO/nosniff/
+no-referrer/permissions headers; HSTS + Secure cookies on HTTPS; and local ZIP
+export plus password-confirmed account deletion. The Codex **Evidence Desk**
+redesign landed at the same time: mineral/tide/coral palette, split auth,
+workspace home, sentence-case navigation, wrapping tabs, a stretched mobile home
+rail, a 46 px drawer with open/close labels and Escape focus return, and
+route-only View Transitions. Sixteen new tests bring the suite to **141
+passing** (1 Starlette/httpx deprecation warning). Isolated browser audit at
+360/768/1024/1440 px in light and dark: zero page-level overflow, zero console
+errors, no targets below 24 px, automated contrast sampling with no text below
+3:1, and visible keyboard focus rings. Auth, home, admin, settings, literature,
+journals and papers screens were reviewed, including the 360 px "Your data" card,
+the System health card and the mobile drawer. No email is sent; admins share
+invite codes and temporary passwords manually.
+
+**Next — Phase 9a deployment (critical path).** Nothing new ships until the
+host exists. Required owner inputs: the free-tier Linux VPS (overdue), the
+domain (due Nov 30, now blocking TLS and invite links), the deployment SSH key
+(due Dec 3) and the free OpenAlex key before more than five testers. Then:
+non-root service user, SSH-key-only access, firewall 22/80/443, Caddy/Let's
+Encrypt TLS, systemd restart policy, `.env` outside git, nightly backups plus an
+executed restore drill, the Sentinel systemd timer, and a clean-browser staging
+smoke. Beta onboarding stays targeted at Dec 15 with the Dec 19 hard cap; scope
+is cut before quality if the host inputs slip further.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

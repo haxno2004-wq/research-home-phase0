@@ -11,7 +11,9 @@ via the API or explicitly labelled demo data — never simulated results.
 """
 import base64
 import binascii
+import os
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -20,18 +22,39 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from research_hub import (auth, db, documents, extract, homefeed, integrity,
-                          journals, literature, orcid, sentinel, similarity,
-                          storage, submissions, textstore, writing)
+from research_hub import (account, auth, db, documents, extract, homefeed,
+                          integrity, journals, literature, orcid, sentinel,
+                          similarity, storage, submissions, textstore, writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.9.5")
+app = FastAPI(title="HAXNO Research Hub", version="0.9.6")
 db.init_db()
 APP_STARTED_AT = time.time()
+
+# Only a trusted reverse proxy may supply the client address. Set
+# RH_TRUST_PROXY=1 on the VPS where nginx overwrites X-Forwarded-For.
+TRUST_PROXY = os.environ.get("RH_TRUST_PROXY", "").strip().lower() in (
+    "1", "true", "yes", "on")
+
+CSRF_EXEMPT = frozenset({
+    "/api/auth/setup", "/api/auth/login", "/api/auth/register",
+})
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'; "
+        "frame-ancestors 'none'"),
+}
 
 
 def current_user(request: Request):
@@ -40,6 +63,54 @@ def current_user(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return user
+
+
+def current_admin(user=Depends(current_user)):
+    if not user.get("is_admin"):
+        raise HTTPException(status_code=403,
+                            detail="Administrator access required")
+    return user
+
+
+def _is_https(request: Request) -> bool:
+    forwarded = (request.headers.get("x-forwarded-proto") or "").lower()
+    return request.url.scheme == "https" or (
+        TRUST_PROXY and forwarded.split(",")[0].strip() == "https")
+
+
+def _client_ip(request: Request) -> str:
+    if TRUST_PROXY:
+        forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0]
+        if forwarded.strip():
+            return forwarded.strip()[:100]
+    return (request.client.host if request.client else "") or ""
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    """Security headers + double-submit CSRF for state-changing API calls."""
+    method = request.method.upper()
+    path = request.url.path
+    has_session = bool(request.cookies.get(auth.SESSION_COOKIE, ""))
+    if (has_session and method in ("POST", "PUT", "PATCH", "DELETE")
+            and path.startswith("/api/") and path not in CSRF_EXEMPT):
+        if not auth.csrf_matches(request.cookies.get(auth.CSRF_COOKIE, ""),
+                                 request.headers.get("x-csrf-token", "")):
+            return JSONResponse(
+                {"detail": "CSRF token missing or invalid — reload the page and try again"},
+                status_code=403)
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if _is_https(request):
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if not request.cookies.get(auth.CSRF_COOKIE):
+        response.set_cookie(
+            auth.CSRF_COOKIE, auth.new_csrf_token(),
+            max_age=auth.SESSION_TTL_DAYS * 86400,
+            httponly=False, samesite="lax", path="/", secure=_is_https(request))
+    return response
 
 
 api = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
@@ -56,6 +127,31 @@ class SetupIn(BaseModel):
 
 class LoginIn(BaseModel):
     username: str
+    password: str
+
+
+class RegisterIn(BaseModel):
+    code: str
+    username: str
+    password: str
+    display_name: str = ""
+    email: str = ""
+
+
+class InviteIn(BaseModel):
+    days: int = auth.INVITE_TTL_DAYS
+    note: str = ""
+
+
+class RoleIn(BaseModel):
+    is_admin: bool
+
+
+class ResetPasswordIn(BaseModel):
+    new_password: str = ""
+
+
+class AccountDeleteIn(BaseModel):
     password: str
 
 
@@ -231,12 +327,12 @@ class DocumentUpdateIn(BaseModel):
     paper_id: Optional[str] = None
 
 
-def _set_session_cookie(response: Response, token: str):
+def _set_session_cookie(response: Response, token: str, secure: bool = False):
     response.set_cookie(
         auth.SESSION_COOKIE, token,
         max_age=auth.SESSION_TTL_DAYS * 86400,
-        httponly=True, samesite="lax", path="/",
-    )  # Secure flag is enabled at deployment (Phase 9, behind TLS).
+        httponly=True, samesite="lax", path="/", secure=secure,
+    )  # Secure is on automatically when the request arrived over HTTPS.
 
 
 # ---------- auth endpoints (public) ----------
@@ -250,7 +346,7 @@ def auth_state(request: Request):
 
 
 @app.post("/api/auth/setup")
-def auth_setup(body: SetupIn, response: Response):
+def auth_setup(body: SetupIn, request: Request, response: Response):
     if auth.count_users() > 0:
         raise HTTPException(status_code=409, detail="Setup is already completed — sign in")
     try:
@@ -262,18 +358,56 @@ def auth_setup(body: SetupIn, response: Response):
         raise HTTPException(status_code=422, detail=str(exc))
     auth.purge_expired()
     token, _ = auth.create_session(user["id"])
-    _set_session_cookie(response, token)
+    _set_session_cookie(response, token, secure=_is_https(request))
+    auth.record_audit(auth.public_user(user), "admin.setup",
+                      target=user["username"], ip=_client_ip(request))
     return {"user": auth.public_user(user)}
 
 
 @app.post("/api/auth/login")
-def auth_login(body: LoginIn, response: Response):
-    user = auth.get_user_by_login(body.username)
+def auth_login(body: LoginIn, request: Request, response: Response):
+    ip = _client_ip(request)
+    identifier = (body.username or "").strip()
+    if auth.login_blocked(identifier, ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed sign-in attempts. Try again in 15 minutes.")
+    user = auth.get_user_by_login(identifier)
     if not user or not auth.verify_password(body.password, user["password_hash"]):
+        auth.record_login_failure(identifier, ip)
         raise HTTPException(status_code=401, detail="Incorrect username/email or password")
+    auth.clear_login_failures(identifier, ip)
     auth.purge_expired()
     token, _ = auth.create_session(user["id"])
-    _set_session_cookie(response, token)
+    _set_session_cookie(response, token, secure=_is_https(request))
+    return {"user": auth.public_user(user)}
+
+
+@app.post("/api/auth/register")
+def auth_register(body: RegisterIn, request: Request, response: Response):
+    """Invite-only registration. Codes are one-time, hashed at rest and expire."""
+    ip = _client_ip(request)
+    if auth.register_blocked(ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many registration attempts. Try again later.")
+    try:
+        user = auth.register_with_invite(
+            body.code, body.username, body.password,
+            body.display_name.strip(), body.email.strip())
+    except auth.InviteInvalid as exc:
+        auth.record_register_attempt(ip)
+        raise HTTPException(status_code=422, detail=str(exc))
+    except auth.UsernameTaken as exc:
+        auth.record_register_attempt(ip)
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ValueError as exc:
+        auth.record_register_attempt(ip)
+        raise HTTPException(status_code=422, detail=str(exc))
+    auth.clear_register_attempts(ip)
+    auth.purge_expired()
+    token, _ = auth.create_session(user["id"])
+    _set_session_cookie(response, token, secure=_is_https(request))
     return {"user": auth.public_user(user)}
 
 
@@ -311,6 +445,123 @@ def auth_change_password(body: PasswordChangeIn, request: Request,
         user["id"],
         except_token_hash=auth.token_hash(request.cookies.get(auth.SESSION_COOKIE, "")))
     return {"ok": True}
+
+
+# ---------- Phase 7: account data controls ----------
+
+@api.get("/account/export")
+def account_export(user=Depends(current_user)):
+    """Download a ZIP with data.json plus every stored document version.
+
+    Generated on this machine and returned only to the signed-in owner.
+    """
+    data = account.export_zip(user["id"])
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    filename = f"haxno-research-hub-{user['username']}-{stamp}.zip"
+    return Response(data, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "no-store"})
+
+
+@api.post("/account/delete")
+def account_delete(body: AccountDeleteIn, request: Request, response: Response,
+                   user=Depends(current_user)):
+    """Irreversibly delete this account and its research data.
+
+    The current password is required; the last administrator cannot be
+    deleted while other accounts exist. Admin audit entries are retained as
+    security records (they contain no manuscript content).
+    """
+    try:
+        result = account.delete_account(user, body.password)
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Password is incorrect")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    response.delete_cookie(auth.SESSION_COOKIE, path="/")
+    return result
+
+
+# ---------- Phase 7: administrator console ----------
+
+@api.get("/admin/users")
+def admin_users(admin=Depends(current_admin)):
+    users = auth.list_users()
+    return {"users": users,
+            "admins": sum(1 for u in users if u.get("is_admin")),
+            "total": len(users)}
+
+
+@api.patch("/admin/users/{user_id}/role")
+def admin_set_role(user_id: str, body: RoleIn, request: Request,
+                   admin=Depends(current_admin)):
+    target = auth.get_user(user_id)
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    if target["id"] == admin["id"] and not body.is_admin:
+        raise HTTPException(status_code=422,
+                            detail="You cannot remove your own administrator role")
+    if target.get("is_admin") and not body.is_admin and auth.count_admins() <= 1:
+        raise HTTPException(status_code=422,
+                            detail="At least one administrator must remain")
+    updated = auth.set_admin(user_id, body.is_admin)
+    auth.record_audit(admin, "user.role",
+                      target=target["username"],
+                      detail="administrator" if body.is_admin else "researcher",
+                      ip=_client_ip(request))
+    return {"user": updated}
+
+
+@api.post("/admin/users/{user_id}/reset-password")
+def admin_reset_password(user_id: str, body: ResetPasswordIn, request: Request,
+                         admin=Depends(current_admin)):
+    try:
+        result = auth.reset_password(user_id, body.new_password)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="User not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    target = auth.get_user(user_id)
+    auth.record_audit(
+        admin, "user.password_reset", target=target["username"],
+        detail="temporary password generated" if result["generated"]
+        else "password set by administrator",
+        ip=_client_ip(request))
+    return result
+
+
+@api.get("/admin/invites")
+def admin_invites(admin=Depends(current_admin)):
+    return {"invites": auth.list_invites(), "ttl_days": auth.INVITE_TTL_DAYS}
+
+
+@api.post("/admin/invites")
+def admin_create_invite(body: InviteIn, request: Request,
+                        admin=Depends(current_admin)):
+    try:
+        invite = auth.create_invite(admin["id"], body.days, body.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    auth.record_audit(admin, "invite.create", target=invite["id"],
+                      detail=f"expires {invite['expires_at']}",
+                      ip=_client_ip(request))
+    return invite
+
+
+@api.post("/admin/invites/{invite_id}/revoke")
+def admin_revoke_invite(invite_id: str, request: Request,
+                        admin=Depends(current_admin)):
+    if not auth.revoke_invite(invite_id):
+        raise HTTPException(status_code=404,
+                            detail="Invite not found or already used/revoked")
+    auth.record_audit(admin, "invite.revoke", target=invite_id,
+                      ip=_client_ip(request))
+    return {"revoked": True}
+
+
+@api.get("/admin/audit")
+def admin_audit(limit: int = 100, admin=Depends(current_admin)):
+    return {"entries": auth.list_audit(limit)}
 
 
 # ---------- shell ----------
@@ -359,8 +610,8 @@ def lifecycle():
 
 
 @api.get("/summary")
-def summary():
-    return db.summary()
+def summary(user=Depends(current_user)):
+    return db.summary(user["id"])
 
 
 @api.get("/sentinel/status")
@@ -372,38 +623,40 @@ def sentinel_status():
 # ---------- papers ----------
 
 @api.get("/papers")
-def list_papers(status: str = "", q: str = ""):
-    return db.list_papers(status=status or None, q=q.strip() or None)
+def list_papers(status: str = "", q: str = "", user=Depends(current_user)):
+    return db.list_papers(user["id"], status=status or None,
+                          q=q.strip() or None)
 
 
 @api.post("/papers")
 def create_paper(paper: PaperIn, user=Depends(current_user)):
     try:
-        return db.create_paper(paper.model_dump(), actor=user["username"])
+        return db.create_paper(paper.model_dump(), user_id=user["id"],
+                               actor=user["username"])
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 
-def _require_paper(paper_id: str):
-    paper = db.get_paper(paper_id)
+def _require_paper(paper_id: str, user):
+    paper = db.get_paper(paper_id, user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Paper not found")
     return paper
 
 
 @api.get("/papers/{paper_id}")
-def get_paper(paper_id: str):
-    paper = _require_paper(paper_id)
-    paper["sources"] = db.get_sources(paper_id)
+def get_paper(paper_id: str, user=Depends(current_user)):
+    paper = _require_paper(paper_id, user)
+    paper["sources"] = db.get_sources(paper_id, user["id"])
     return paper
 
 
 @api.patch("/papers/{paper_id}")
 def update_paper(paper_id: str, patch: PaperUpdate, user=Depends(current_user)):
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return db.update_paper(paper_id, patch.model_dump(exclude_unset=True),
-                               actor=user["username"])
+                               actor=user["username"], user_id=user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Paper not found")
     except ValueError as exc:
@@ -414,9 +667,10 @@ def update_paper(paper_id: str, patch: PaperUpdate, user=Depends(current_user)):
 def change_status(paper_id: str, body: StatusIn, user=Depends(current_user)):
     """The authenticated user is always the recorded actor — the client cannot
     forge attribution."""
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
-        return db.change_status(paper_id, body.status, body.note, user["username"])
+        return db.change_status(paper_id, body.status, body.note,
+                                user["username"], user_id=user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Paper not found")
     except ValueError as exc:
@@ -424,8 +678,8 @@ def change_status(paper_id: str, body: StatusIn, user=Depends(current_user)):
 
 
 @api.delete("/papers/{paper_id}")
-def delete_paper(paper_id: str):
-    if not db.delete_paper(paper_id):
+def delete_paper(paper_id: str, user=Depends(current_user)):
+    if not db.delete_paper(paper_id, user["id"]):
         raise HTTPException(status_code=404, detail="Paper not found")
     return {"deleted": True}
 
@@ -537,12 +791,12 @@ def _run_source(paper_id: str, doi: str, source: str, fetch):
 
 
 @api.post("/papers/{paper_id}/verify")
-def verify_paper(paper_id: str):
+def verify_paper(paper_id: str, user=Depends(current_user)):
     """Fetch the official record for the paper's DOI from Crossref and
     OpenAlex, plus its indexed reference list. Only the DOI is transmitted —
     uploaded documents never leave this machine. Results are stored with
     source + retrieval date; failures are reported honestly."""
-    paper = _require_paper(paper_id)
+    paper = _require_paper(paper_id, user)
     doi = source_base.clean_doi(paper["doi"])
     if not doi:
         raise HTTPException(status_code=422,
@@ -586,9 +840,9 @@ def verify_paper(paper_id: str):
 
 
 @api.get("/papers/{paper_id}/references")
-def paper_references(paper_id: str):
-    _require_paper(paper_id)
-    return {"references": db.get_references(paper_id)}
+def paper_references(paper_id: str, user=Depends(current_user)):
+    _require_paper(paper_id, user)
+    return {"references": db.get_references(paper_id, user["id"])}
 
 
 @api.get("/papers/{paper_id}/network")
@@ -599,7 +853,7 @@ def paper_network(paper_id: str, user=Depends(current_user)):
     `cites:<oa_id>` results. A provider failure returns a partial response
     with section errors; it never invents a node or an edge.
     """
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return literature.network(user["id"], paper_id)
     except KeyError:
@@ -607,14 +861,15 @@ def paper_network(paper_id: str, user=Depends(current_user)):
 
 
 @api.post("/papers/{paper_id}/recommend-journals")
-def recommend_journals(paper_id: str, body: Optional[RecommendIn] = None):
+def recommend_journals(paper_id: str, body: Optional[RecommendIn] = None,
+                       user=Depends(current_user)):
     """Rank candidate journals for a paper (Phase 3 part 2).
 
     Transmits only locally-derived salient terms — never the manuscript.
     Stores one run per paper (re-run replaces it). Scoring is a lexical
     match estimate, clearly labelled in the UI; never an acceptance
     prediction."""
-    paper = _require_paper(paper_id)
+    paper = _require_paper(paper_id, user)
     extra = (body.extra_text if body else "") or ""
     try:
         result = journals.recommend(paper, extra_text=extra)
@@ -625,9 +880,9 @@ def recommend_journals(paper_id: str, body: Optional[RecommendIn] = None):
 
 
 @api.get("/papers/{paper_id}/recommendations")
-def get_recommendations(paper_id: str):
-    _require_paper(paper_id)
-    return {"recommendation": db.get_recommendations(paper_id)}
+def get_recommendations(paper_id: str, user=Depends(current_user)):
+    _require_paper(paper_id, user)
+    return {"recommendation": db.get_recommendations(paper_id, user["id"])}
 
 
 # ---------- Phase 4b: local extraction + writing report ----------
@@ -723,8 +978,9 @@ def lit_usage(user=Depends(current_user)):
 
 
 @api.get("/lit/library")
-def lit_library(q: str = "", paper_id: str = ""):
-    return {"items": literature.list_items(q=q.strip(), paper_id=paper_id)}
+def lit_library(q: str = "", paper_id: str = "", user=Depends(current_user)):
+    return {"items": literature.list_items(user["id"], q=q.strip(),
+                                           paper_id=paper_id)}
 
 
 @api.post("/lit/library")
@@ -737,9 +993,10 @@ def lit_save(body: LitSaveIn, user=Depends(current_user)):
 
 
 @api.patch("/lit/library/{item_id}")
-def lit_update(item_id: str, body: LitUpdateIn):
+def lit_update(item_id: str, body: LitUpdateIn, user=Depends(current_user)):
     try:
-        return literature.update_item(item_id, body.model_dump(exclude_unset=True))
+        return literature.update_item(item_id, body.model_dump(exclude_unset=True),
+                                      user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Saved source not found")
     except ValueError as exc:
@@ -747,8 +1004,8 @@ def lit_update(item_id: str, body: LitUpdateIn):
 
 
 @api.delete("/lit/library/{item_id}")
-def lit_delete(item_id: str):
-    if not literature.delete_item(item_id):
+def lit_delete(item_id: str, user=Depends(current_user)):
+    if not literature.delete_item(item_id, user["id"]):
         raise HTTPException(status_code=404, detail="Saved source not found")
     return {"deleted": True}
 
@@ -800,31 +1057,33 @@ def research_feed_unfollow(follow_id: str, user=Depends(current_user)):
 # ---------- Phase 4b: comparison matrices ----------
 
 @api.get("/comparisons")
-def comparison_list():
-    return {"matrices": literature.list_matrices()}
+def comparison_list(user=Depends(current_user)):
+    return {"matrices": literature.list_matrices(user["id"])}
 
 
 @api.post("/comparisons")
 def comparison_create(body: MatrixIn, user=Depends(current_user)):
     try:
         return literature.create_matrix(body.title, body.columns,
-                                        user["username"])
+                                        user["username"], user["id"])
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 
 @api.get("/comparisons/{matrix_id}")
-def comparison_get(matrix_id: str):
-    matrix = literature.get_matrix(matrix_id)
+def comparison_get(matrix_id: str, user=Depends(current_user)):
+    matrix = literature.get_matrix(matrix_id, user["id"])
     if not matrix:
         raise HTTPException(status_code=404, detail="Matrix not found")
     return matrix
 
 
 @api.patch("/comparisons/{matrix_id}")
-def comparison_update(matrix_id: str, body: MatrixUpdateIn):
+def comparison_update(matrix_id: str, body: MatrixUpdateIn,
+                      user=Depends(current_user)):
     try:
-        return literature.update_matrix(matrix_id, body.title, body.columns)
+        return literature.update_matrix(matrix_id, body.title, body.columns,
+                                        user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Matrix not found")
     except ValueError as exc:
@@ -832,16 +1091,17 @@ def comparison_update(matrix_id: str, body: MatrixUpdateIn):
 
 
 @api.delete("/comparisons/{matrix_id}")
-def comparison_delete(matrix_id: str):
-    if not literature.delete_matrix(matrix_id):
+def comparison_delete(matrix_id: str, user=Depends(current_user)):
+    if not literature.delete_matrix(matrix_id, user["id"]):
         raise HTTPException(status_code=404, detail="Matrix not found")
     return {"deleted": True}
 
 
 @api.post("/comparisons/{matrix_id}/rows")
-def comparison_add_row(matrix_id: str, body: RowIn):
+def comparison_add_row(matrix_id: str, body: RowIn, user=Depends(current_user)):
     try:
-        return literature.add_row(matrix_id, body.source_id, body.label)
+        return literature.add_row(matrix_id, body.source_id, body.label,
+                                  user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Matrix not found")
     except ValueError as exc:
@@ -849,16 +1109,17 @@ def comparison_add_row(matrix_id: str, body: RowIn):
 
 
 @api.patch("/comparisons/rows/{row_id}")
-def comparison_update_row(row_id: str, body: RowUpdateIn):
+def comparison_update_row(row_id: str, body: RowUpdateIn,
+                          user=Depends(current_user)):
     try:
-        return literature.update_row(row_id, body.values)
+        return literature.update_row(row_id, body.values, user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Row not found")
 
 
 @api.delete("/comparisons/rows/{row_id}")
-def comparison_delete_row(row_id: str):
-    if not literature.delete_row(row_id):
+def comparison_delete_row(row_id: str, user=Depends(current_user)):
+    if not literature.delete_row(row_id, user["id"]):
         raise HTTPException(status_code=404, detail="Row not found")
     return {"deleted": True}
 
@@ -882,24 +1143,24 @@ def similarity_result(doc_id: str, user=Depends(current_user)):
     if not documents.get_document(user["id"], doc_id):
         raise HTTPException(status_code=404, detail="Document not found")
     return {"latest": similarity.latest(user["id"], doc_id),
-            "history": similarity.history(doc_id)}
+            "history": similarity.history(doc_id, user_id=user["id"])}
 
 
 @api.get("/papers/{paper_id}/declaration")
-def get_declaration(paper_id: str):
-    _require_paper(paper_id)
-    return {"latest": integrity.latest_for_paper(paper_id),
-            "history": integrity.history_for_paper(paper_id)}
+def get_declaration(paper_id: str, user=Depends(current_user)):
+    _require_paper(paper_id, user)
+    return {"latest": integrity.latest_for_paper(paper_id, user["id"]),
+            "history": integrity.history_for_paper(paper_id, user_id=user["id"])}
 
 
 @api.post("/papers/{paper_id}/declaration")
 def create_declaration(paper_id: str, body: DeclarationIn,
                        user=Depends(current_user)):
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return integrity.create_declaration(
             paper_id, body.statement, body.ai_used, body.tools, body.scope,
-            user["username"])
+            user["username"], user_id=user["id"])
     except KeyError:
         raise HTTPException(status_code=404, detail="Paper not found")
     except ValueError as exc:
@@ -910,15 +1171,15 @@ def create_declaration(paper_id: str, body: DeclarationIn,
 
 @api.get("/papers/{paper_id}/submission-pack")
 def get_submission_pack(paper_id: str, user=Depends(current_user)):
-    paper = _require_paper(paper_id)
+    paper = _require_paper(paper_id, user)
     return {
         "paper": {key: paper.get(key) for key in (
             "id", "title", "authors", "abstract", "keywords", "journal_name",
             "status", "submission_date", "is_demo")},
-        "pack": submissions.latest_for_paper(paper_id),
-        "history": submissions.history_for_paper(paper_id),
-        "journal_options": submissions.journal_options(paper_id),
-        "declaration": integrity.latest_for_paper(paper_id),
+        "pack": submissions.latest_for_paper(paper_id, user["id"]),
+        "history": submissions.history_for_paper(paper_id, user_id=user["id"]),
+        "journal_options": submissions.journal_options(paper_id, user["id"]),
+        "declaration": integrity.latest_for_paper(paper_id, user["id"]),
         "profile": {
             "display_name": user.get("display_name", ""),
             "affiliation": user.get("affiliation", ""),
@@ -930,7 +1191,7 @@ def get_submission_pack(paper_id: str, user=Depends(current_user)):
 @api.post("/papers/{paper_id}/submission-pack/preview")
 def preview_submission_pack(paper_id: str, body: SubmissionPreviewIn,
                             user=Depends(current_user)):
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return submissions.preview(paper_id, body.journal_name, user,
                                    body.checklist, body.include_declaration)
@@ -941,7 +1202,7 @@ def preview_submission_pack(paper_id: str, body: SubmissionPreviewIn,
 @api.post("/papers/{paper_id}/submission-pack")
 def save_submission_pack(paper_id: str, body: SubmissionPackIn,
                          user=Depends(current_user)):
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return submissions.save_draft(
             paper_id, body.journal_name, user, body.checklist,
@@ -954,7 +1215,7 @@ def save_submission_pack(paper_id: str, body: SubmissionPackIn,
 
 @api.post("/papers/{paper_id}/submission-pack/approve")
 def approve_submission_pack(paper_id: str, user=Depends(current_user)):
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return submissions.approve(paper_id, user)
     except KeyError as exc:
@@ -966,7 +1227,7 @@ def approve_submission_pack(paper_id: str, user=Depends(current_user)):
 
 @api.post("/papers/{paper_id}/submission-pack/submit")
 def submit_submission_pack(paper_id: str, user=Depends(current_user)):
-    _require_paper(paper_id)
+    _require_paper(paper_id, user)
     try:
         return submissions.mark_submitted(paper_id, user)
     except KeyError as exc:
@@ -977,9 +1238,9 @@ def submit_submission_pack(paper_id: str, user=Depends(current_user)):
 
 
 @api.get("/papers/{paper_id}/submission-pack/export")
-def export_submission_pack(paper_id: str):
-    paper = _require_paper(paper_id)
-    pack = submissions.latest_for_paper(paper_id)
+def export_submission_pack(paper_id: str, user=Depends(current_user)):
+    paper = _require_paper(paper_id, user)
+    pack = submissions.latest_for_paper(paper_id, user["id"])
     if not pack:
         raise HTTPException(status_code=404, detail="No submission pack yet")
     text = submissions.export_text(pack, paper)
@@ -996,13 +1257,13 @@ def portfolio(user=Depends(current_user)):
     """Aggregates the signed-in researcher's real records for a
     presentation-ready portfolio. Externally verified numbers are labelled;
     when nothing is verified, citations are reported as unavailable - never 0."""
-    papers = db.list_papers()
+    papers = db.list_papers(user["id"])
     recent = papers[:25]
     source_map = db.source_names_for([p["id"] for p in recent])
     for paper in recent:
         paper["source_names"] = source_map.get(paper["id"], [])
-    s = db.summary()
-    citations = db.verified_citation_sum()
+    s = db.summary(user["id"])
+    citations = db.verified_citation_sum(user["id"])
     return {
         "user": user,
         "stats": {"total": s["total_papers"],
@@ -1012,7 +1273,7 @@ def portfolio(user=Depends(current_user)):
                   "published": s["buckets"]["published"]},
         "verified": {"papers_with_doi":
                      sum(1 for p in papers if (p["doi"] or "").strip()),
-                     "papers_verified": db.verified_paper_count(),
+                     "papers_verified": db.verified_paper_count(user["id"]),
                      "citations_total": citations},
         "orcid_valid": bool(orcid.normalize_orcid(user.get("orcid") or "")),
         "orcid_import": db.latest_orcid_import(user["id"]),
@@ -1045,13 +1306,13 @@ def orcid_import(body: OrcidImportIn, user=Depends(current_user)):
 # ---------- demonstration data (always labelled, never mixed silently) ----------
 
 @api.post("/demo/load")
-def demo_load():
-    return {"loaded": db.demo_load()}
+def demo_load(user=Depends(current_user)):
+    return {"loaded": db.demo_load(user["id"])}
 
 
 @api.post("/demo/clear")
-def demo_clear():
-    return {"cleared": db.demo_clear()}
+def demo_clear(user=Depends(current_user)):
+    return {"cleared": db.demo_clear(user["id"])}
 
 
 app.include_router(api)

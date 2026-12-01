@@ -19,12 +19,18 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from research_hub.db import connect
+from research_hub.db import claim_ownerless, connect
 
 SESSION_COOKIE = "rh_session"
+CSRF_COOKIE = "rh_csrf"
 SESSION_TTL_DAYS = 7
 MIN_PASSWORD_LEN = 8
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+INVITE_TTL_DAYS = 7
+LOGIN_MAX_FAILURES = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+REGISTER_MAX_ATTEMPTS = 10
+REGISTER_WINDOW_SECONDS = 60 * 60
 
 PUBLIC_FIELDS = ("id", "username", "display_name", "email", "affiliation",
                  "orcid", "bio", "is_admin", "created_at", "updated_at")
@@ -32,6 +38,10 @@ PUBLIC_FIELDS = ("id", "username", "display_name", "email", "affiliation",
 
 class UsernameTaken(ValueError):
     """The requested username already exists."""
+
+
+class InviteInvalid(ValueError):
+    """The invite code is missing, used, expired or revoked."""
 
 
 def _iso(dt: datetime) -> str:
@@ -74,11 +84,14 @@ def count_users() -> int:
         con.close()
 
 
-def create_user(username: str, password: str, display_name: str = "", email: str = ""):
+def create_user(username: str, password: str, display_name: str = "", email: str = "",
+                is_admin=None):
     username = (username or "").strip()
     if not USERNAME_RE.match(username):
         raise ValueError("Username must be 3-32 characters: letters, digits, "
                          "dot, dash, underscore")
+    first_user = count_users() == 0
+    admin = 1 if (first_user if is_admin is None else is_admin) else 0
     pw_hash = hash_password(password)
     con = connect()
     try:
@@ -90,10 +103,15 @@ def create_user(username: str, password: str, display_name: str = "", email: str
             con.execute(
                 "INSERT INTO users(id,username,password_hash,display_name,email,"
                 "affiliation,orcid,bio,is_admin,created_at,updated_at) "
-                "VALUES(?,?,?,?,?,?,?,?,'1',?,?)",
-                (uid, username, pw_hash, display_name, email, "", "", "", now, now))
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (uid, username, pw_hash, display_name, email, "", "", "",
+                 admin, now, now))
     finally:
         con.close()
+    if first_user:
+        # Rows created before Phase 7 had no owner. The first administrator
+        # inherits them so existing research is never orphaned or discarded.
+        claim_ownerless(uid)
     return get_user(uid)
 
 
@@ -160,6 +178,287 @@ def set_password(user_id: str, password_hash: str):
                         (password_hash, _iso(_utcnow()), user_id))
     finally:
         con.close()
+
+
+def list_users() -> list:
+    """Public account fields only — never password hashes or session tokens."""
+    con = connect()
+    try:
+        rows = con.execute(
+            "SELECT id, username, display_name, email, affiliation, orcid, bio, "
+            "is_admin, created_at, updated_at FROM users "
+            "ORDER BY is_admin DESC, created_at, rowid").fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        con.close()
+
+
+def count_admins() -> int:
+    con = connect()
+    try:
+        return con.execute(
+            "SELECT COUNT(*) AS c FROM users WHERE is_admin = 1").fetchone()["c"]
+    finally:
+        con.close()
+
+
+def set_admin(user_id: str, is_admin: bool) -> dict:
+    con = connect()
+    try:
+        with con:
+            cur = con.execute(
+                "UPDATE users SET is_admin = ?, updated_at = ? WHERE id = ?",
+                (1 if is_admin else 0, _iso(_utcnow()), user_id))
+            if not cur.rowcount:
+                raise KeyError(user_id)
+    finally:
+        con.close()
+    return public_user(get_user(user_id))
+
+
+def reset_password(user_id: str, new_password: str = ""):
+    """Admin password reset without email. Returns a one-time temporary
+    password only when one was generated; the admin never sees the hash."""
+    user = get_user(user_id)
+    if not user:
+        raise KeyError(user_id)
+    generated = not (new_password or "").strip()
+    password = new_password if not generated else secrets.token_urlsafe(12)
+    set_password(user_id, hash_password(password))
+    revoke_all_for_user(user_id)
+    return {"temporary_password": password if generated else "",
+            "generated": generated}
+
+
+# ---------- invites (Phase 7) ----------
+
+def _invite_state(row) -> str:
+    now = _iso(_utcnow())
+    if row["revoked_at"]:
+        return "revoked"
+    if row["used_by"]:
+        return "used"
+    if row["expires_at"] <= now:
+        return "expired"
+    return "active"
+
+
+def create_invite(admin_id: str, days: int = INVITE_TTL_DAYS, note: str = "") -> dict:
+    try:
+        days = int(days)
+    except (TypeError, ValueError):
+        raise ValueError("Invite expiry must be a whole number of days")
+    if days < 1 or days > 30:
+        raise ValueError("Invite expiry must be between 1 and 30 days")
+    code = "hx_" + secrets.token_urlsafe(24)
+    now = _utcnow()
+    invite_id = secrets.token_hex(6)
+    con = connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO invites(id,code_hash,created_by,note,created_at,"
+                "expires_at) VALUES(?,?,?,?,?,?)",
+                (invite_id, token_hash(code), admin_id, (note or "").strip()[:200],
+                 _iso(now), _iso(now + timedelta(days=days))))
+    finally:
+        con.close()
+    return {"id": invite_id, "code": code, "expires_at": _iso(now + timedelta(days=days)),
+            "note": (note or "").strip()[:200]}
+
+
+def list_invites() -> list:
+    con = connect()
+    try:
+        rows = con.execute(
+            "SELECT i.id, i.created_by, i.note, i.created_at, i.expires_at, "
+            "i.used_by, i.used_at, i.revoked_at, "
+            "COALESCE(c.username, '') AS created_by_username, "
+            "COALESCE(u.username, '') AS used_by_username "
+            "FROM invites i "
+            "LEFT JOIN users c ON c.id = i.created_by "
+            "LEFT JOIN users u ON u.id = i.used_by "
+            "ORDER BY i.created_at DESC, i.rowid DESC").fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["state"] = _invite_state(row)
+            out.append(item)
+        return out
+    finally:
+        con.close()
+
+
+def revoke_invite(invite_id: str) -> bool:
+    con = connect()
+    try:
+        with con:
+            cur = con.execute(
+                "UPDATE invites SET revoked_at = ? "
+                "WHERE id = ? AND used_by = '' AND revoked_at = ''",
+                (_iso(_utcnow()), invite_id))
+        return cur.rowcount > 0
+    finally:
+        con.close()
+
+
+def register_with_invite(code: str, username: str, password: str,
+                         display_name: str = "", email: str = "") -> dict:
+    """Consume a one-time invite and create a researcher account.
+
+    The invite is marked used in the same transaction as the account insert,
+    so a failed registration never burns the code.
+    """
+    code = (code or "").strip()
+    if not code:
+        raise InviteInvalid("An invite code is required")
+    username = (username or "").strip()
+    if not USERNAME_RE.match(username):
+        raise ValueError("Username must be 3-32 characters: letters, digits, "
+                         "dot, dash, underscore")
+    pw_hash = hash_password(password)      # validates length before consuming
+    con = connect()
+    try:
+        row = con.execute("SELECT * FROM invites WHERE code_hash = ?",
+                          (token_hash(code),)).fetchone()
+        if not row:
+            raise InviteInvalid("That invite code is not valid")
+        if row["revoked_at"]:
+            raise InviteInvalid("That invite code was revoked")
+        if row["used_by"]:
+            raise InviteInvalid("That invite code has already been used")
+        if row["expires_at"] <= _iso(_utcnow()):
+            raise InviteInvalid("That invite code has expired")
+        if con.execute("SELECT 1 FROM users WHERE username = ?",
+                       (username,)).fetchone():
+            raise UsernameTaken("That username is already taken")
+        uid = secrets.token_hex(6)
+        now = _iso(_utcnow())
+        with con:
+            cur = con.execute(
+                "UPDATE invites SET used_by = ?, used_at = ? "
+                "WHERE id = ? AND used_by = '' AND revoked_at = ''",
+                (uid, now, row["id"]))
+            if cur.rowcount != 1:
+                raise InviteInvalid("That invite code is no longer available")
+            con.execute(
+                "INSERT INTO users(id,username,password_hash,display_name,email,"
+                "affiliation,orcid,bio,is_admin,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,0,?,?)",
+                (uid, username, pw_hash, display_name, email, "", "", "", now, now))
+    finally:
+        con.close()
+    return get_user(uid)
+
+
+# ---------- admin audit ----------
+
+def record_audit(actor, action: str, target: str = "", detail: str = "",
+                 ip: str = ""):
+    actor = actor or {}
+    con = connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO admin_audit(actor_id,actor_username,action,target,"
+                "detail,ip,created_at) VALUES(?,?,?,?,?,?,?)",
+                (actor.get("id", ""), actor.get("username", ""), action,
+                 target, detail[:500], ip[:100], _iso(_utcnow())))
+    finally:
+        con.close()
+
+
+def list_audit(limit: int = 100) -> list:
+    limit = max(1, min(int(limit or 100), 500))
+    con = connect()
+    try:
+        return [dict(r) for r in con.execute(
+            "SELECT id, actor_id, actor_username, action, target, detail, ip, "
+            "created_at FROM admin_audit ORDER BY id DESC LIMIT ?", (limit,))]
+    finally:
+        con.close()
+
+
+# ---------- login / registration throttling ----------
+
+def _attempt_key(identifier: str, ip: str) -> str:
+    return "login|" + (identifier or "").strip().lower()[:200] + "|" + (ip or "")
+
+
+def _count_attempts(key: str, window_seconds: int) -> int:
+    cutoff = _iso(_utcnow() - timedelta(seconds=window_seconds))
+    con = connect()
+    try:
+        return con.execute(
+            "SELECT COUNT(*) AS c FROM login_attempts "
+            "WHERE key = ? AND success = 0 AND attempted_at >= ?",
+            (key, cutoff)).fetchone()["c"]
+    finally:
+        con.close()
+
+
+def login_blocked(identifier: str, ip: str) -> bool:
+    return _count_attempts(_attempt_key(identifier, ip), LOGIN_WINDOW_SECONDS) \
+        >= LOGIN_MAX_FAILURES
+
+
+def record_login_failure(identifier: str, ip: str):
+    _record_attempt(_attempt_key(identifier, ip))
+
+
+def clear_login_failures(identifier: str, ip: str):
+    con = connect()
+    try:
+        with con:
+            con.execute("DELETE FROM login_attempts WHERE key = ?",
+                        (_attempt_key(identifier, ip),))
+    finally:
+        con.close()
+
+
+def register_blocked(ip: str) -> bool:
+    return _count_attempts("invite|" + (ip or ""), REGISTER_WINDOW_SECONDS) \
+        >= REGISTER_MAX_ATTEMPTS
+
+
+def record_register_attempt(ip: str):
+    _record_attempt("invite|" + (ip or ""))
+
+
+def clear_register_attempts(ip: str):
+    con = connect()
+    try:
+        with con:
+            con.execute("DELETE FROM login_attempts WHERE key = ?",
+                        ("invite|" + (ip or ""),))
+    finally:
+        con.close()
+
+
+def _record_attempt(key: str):
+    con = connect()
+    try:
+        with con:
+            con.execute(
+                "INSERT INTO login_attempts(key,attempted_at,success) VALUES(?,?,0)",
+                (key, _iso(_utcnow())))
+            # Bounded cleanup: keep the table small without deleting the
+            # current window.
+            con.execute(
+                "DELETE FROM login_attempts WHERE attempted_at < ?",
+                (_iso(_utcnow() - timedelta(days=7)),))
+    finally:
+        con.close()
+
+
+# ---------- CSRF ----------
+
+def new_csrf_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def csrf_matches(cookie: str, header: str) -> bool:
+    return bool(cookie) and bool(header) and hmac.compare_digest(cookie, header)
 
 
 # ---------- sessions ----------

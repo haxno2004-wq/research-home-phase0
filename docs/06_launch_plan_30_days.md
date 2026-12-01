@@ -1,9 +1,10 @@
 # Research Hub — 30-Day Public Beta Plan
 
-**Version:** 1.4 · **Written:** 2026-11-19 · **Updated:** 2026-11-29 ·
+**Version:** 1.5 · **Written:** 2026-11-19 · **Updated:** 2026-12-01 ·
 **Status:** approved — invite-only
-beta on a free-tier VPS; Phase 6 submission workspace shipped, ORCID public
-import beta-only / login post-beta (decisions recorded in §7)
+beta on a free-tier VPS; Phase 6 submission workspace and Phase 7 multi-user
+security shipped, Evidence Desk UI refresh live; deployment is the remaining
+gate. ORCID public import is beta-only / login post-beta (decisions in §7).
 
 **Target:** invite-only public beta on **2026-12-15** (27 days), with a
 hard buffer to **2026-12-18**. Open self-signup is a post-beta milestone, not
@@ -60,7 +61,7 @@ report and delay beta by ~1 week. At 6+ h/day, pull deployment forward.
 | **5** ORCID portfolio import | Nov 29–30 | 2 | Public ORCID API lookup by iD, import works with consent, verified-profile display, source + retrieval date | Import shows real ORCID records or honest "unavailable"; no OAuth tokens stored. **✅ Done 2026-11-27 (v0.9.3, ahead of schedule)** |
 | **4f** Atlas design + citation network | Nov 28–29 | 1 | Atlas tokens live (light-first + dark), Literature Network built from stored OpenAlex references + OpenAlex citing works, typed edges, synchronized graph/list/detail, 24-hour cache | No invented edges; partial/empty states labelled; 360/768/1024/1440 + dark audit with zero overflow; Lighthouse 1.0; tests. **✅ Done 2026-11-29 (v0.9.4, ahead of schedule)** |
 | **6** Submission workspace | Dec 1–2 | 2 | Per-journal checklist from stored facts, cover-letter template using real metadata only, draft → approved → submitted workflow, status history (inside merged Papers workspace) | No invented facts; approval recorded with actor + timestamp; tests. **✅ Done 2026-11-29 (v0.9.5, ahead of schedule)** |
-| **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified |
+| **7** Multi-user + security | Dec 3–7 | 5 | Invite-only accounts, roles (admin/researcher), per-user scoping on **all** tables, admin reset, audit log, login/API rate limits, CSRF tokens, data export/delete | Cross-user isolation tests pass; admin can invite/reset; export + delete verified. **✅ Done 2026-12-01 (v0.9.6, ahead of schedule)** |
 | **9a** Deployment + hardening | Dec 8–10 | 3 | Free-tier Linux VPS, TLS, systemd, secrets, backups + restore drill, logging/monitoring, security headers, privacy/ToS drafts, staging smoke | Restore from backup verified; 0 critical/high security findings; staging stable |
 | **Beta onboarding** | Dec 11–12 | 2 | 3–5 friendly researchers, onboarding guide, feedback form, fix P1s | ≥3 users complete a real workflow; no P1 open |
 | **Buffer / launch** | Dec 13–15 | 3 | Bug fixes only, no new features; launch review; **launch Dec 15** | Rollback rehearsed; launch checklist signed off |
@@ -130,22 +131,24 @@ than quality.
   signal, or when personalized queries return nothing, it falls back to a broad
   recent-articles feed and says why.
 - **Following** queries works from followed researchers by stable OpenAlex
-  author ID. Follows are **private and local**, capped at 20. No public
-  profiles, follower counts, likes, comments or posting until Phase 7. Authors
-  without a stable ID show an honest "no author ID" marker instead of a dead
-  follow button.
+  author ID. Follows are **private and local**, capped at 20. Public profiles,
+  follower counts, likes, comments and posting remain post-beta; Phase 7 shipped
+  accounts and isolation, not a social layer. Authors without a stable ID show
+  an honest "no author ID" marker instead of a dead follow button.
 - **Guardrails:** 60/14/180-day windows, sane years (1900 → today),
   `type:article|review`, `is_retracted:false`, title required, DOI/title dedupe.
   Invalid provider records are dropped and counted, never displayed as newest.
 - **Budgets:** 6-hour SQLite cache, 15-minute manual-refresh cooldown, shared
   30/provider/user/day OpenAlex quota. Stale cache is labelled with the live
   provider error.
-- **Top masthead navigation** (replaces the left sidebar): brand, global
-  scholarly search that runs a real Crossref + OpenAlex Discover query,
-  notifications and mail buttons with **honest beta placeholders** (no fake
-  counts or messages), theme toggle, settings, profile menu and Add paper.
-  Responsive menu at narrow widths. Settings is reachable from both the gear and
-  the profile menu; `#pageTitle` remains as an accessible route label.
+- **Top masthead navigation** (replaced the left sidebar at v0.9.0; the
+  Evidence Desk refresh later restored a tide workspace rail while keeping the
+  masthead): brand, global scholarly search that runs a real Crossref + OpenAlex
+  Discover query, notifications and mail buttons with **honest beta
+  placeholders** (no fake counts or messages), theme toggle, settings, profile
+  menu and Add paper. Responsive menu at narrow widths. Settings is reachable
+  from both the gear and the profile menu; `#pageTitle` remains as an accessible
+  route label.
 - **Tests:** **82 passing** (74 → 82): validation, dedupe, demo exclusion,
   personalization/fallback, cache/cooldown/quota, stale-cache honesty, follow
   CRUD/dedupe/cap/scoping, following feed and auth. Live smoke: real broad feed
@@ -236,7 +239,7 @@ than quality.
   contrast 4.8–15.27:1 light / 6.92–13.33:1 dark; print emulation produced only
   the pack across two A4 pages.
 
-### Phase 7 — Multi-user + security (highest risk)
+### Phase 7 — Multi-user + security (highest risk) — ✅ Done 2026-12-01 (v0.9.6, ahead of schedule)
 - Invite-only: admin creates a one-time invite code/link (hashed, expiring);
   invitee sets their own password; **no email sending required**.
 - Roles: admin (users/invites/audit) and researcher (own data).
@@ -250,6 +253,34 @@ than quality.
   authenticated user.
 - Tests: user A cannot read/write/delete user B's data (papers, docs,
   recommendations, surveys, submissions); invite expiry; role enforcement.
+
+**Delivered:** one-time invite codes hashed at rest with a 7-day default expiry
+and revocation; invitee-chosen usernames/passwords; registration throttled at
+10 attempts/IP/hour. Admin/researcher roles with an admin console for invites,
+roles, password resets (generated temporary password or chosen) and the audit
+log; the last administrator cannot be demoted or deleted while other accounts
+exist. Server-side `user_id` scoping covers papers/events, documents/versions,
+extracted text, library items, comparison matrices, similarity runs,
+declarations, submission packs, follows, ORCID imports and API usage. Local ZIP
+export (`data.json` + every stored version) and password-confirmed deletion
+remove the account, rows and files; admin audit rows are retained without
+manuscript content. Double-submit CSRF (`rh_csrf` + `X-CSRF-Token`) protects
+state-changing API calls; login throttles at 5 failures/15 minutes per
+identifier + IP; CSP, XFO `DENY`, nosniff, no-referrer, permissions policy and
+HTTPS-only HSTS/Secure cookies are wired. **16 new tests / 141 total passing**
+(1 Starlette/httpx deprecation warning). The same release ships the **Evidence
+Desk** UI: mineral/tide/coral tokens, split auth, workspace home, sentence-case
+navigation, wrapping tabs, a stretched mobile home rail, a 46 px drawer with
+open/close labels and Escape focus return, and route-only View Transitions.
+Isolated browser audit at 360/768/1024/1440 px in light and dark: zero page-level
+overflow, zero console errors, no targets below 24 px, automated contrast
+sampling with no text below 3:1, and visible keyboard focus rings. The 360 px
+"Your data", System health and mobile drawer states were checked in both
+themes. No email is sent: invite codes and temporary passwords are shown once
+to the administrator for manual sharing.
+
+**Remaining gate:** deployment. The host, domain, SSH key and free OpenAlex key
+are still outstanding; see Phase 9a and §6.
 
 ### Phase 9a — Deployment
 - Linux VM, non-root service user, SSH keys only, firewall 22/80/443,
@@ -389,7 +420,7 @@ testers. Never auto-register it — you create it.
 | PDF extraction library fails on this PC | Medium | DOCX/TXT stdlib path first; honest "unavailable" + paste fallback |
 | External API budget/rate limits under real users | Medium | SQLite cache, per-user quota, free OpenAlex key, honest 429 message |
 | Provider response shape changes | Medium | Adapter tests + fixtures; failures shown, never fabricated |
-| Windows dev vs Linux prod differences | Medium | Path/env audit in Phase 7; deploy staging by Dec 5, not Dec 14 |
+| Windows dev vs Linux prod differences | Medium | Path/env audit on the Phase 9a staging host; deploy staging by Dec 5, not Dec 14 |
 | Security incident during beta | Low–Medium | HTTPS, rate limits, CSRF, isolation tests, audit log, backups, small invite list |
 | Legal/privacy gaps (DPDP/GDPR) | Medium | Policy drafts + user/legal review before public signup; beta = invite-only with consent |
 | Single developer unavailable | Medium | Handoff docs per phase; tagged releases; restore procedure documented |

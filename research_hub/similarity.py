@@ -282,9 +282,9 @@ def run(user_id: str, doc_id: str, target_ids: list, actor: str = "") -> dict:
     try:
         with con:
             con.execute(
-                "INSERT INTO similarity_runs(id,document_id,compared_ids,overall,"
-                "payload,created_by,created_at) VALUES(?,?,?,?,?,?,?)",
-                (result["run_id"], doc_id, json.dumps(clean_ids),
+                "INSERT INTO similarity_runs(id,user_id,document_id,compared_ids,"
+                "overall,payload,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                (result["run_id"], user_id, doc_id, json.dumps(clean_ids),
                  result["overall_pct"], json.dumps(result), actor,
                  result["created_at"]))
     finally:
@@ -297,20 +297,26 @@ def latest(user_id: str, doc_id: str):
     con = db.connect()
     try:
         row = con.execute(
-            "SELECT payload FROM similarity_runs WHERE document_id = ? "
-            "ORDER BY created_at DESC, rowid DESC LIMIT 1", (doc_id,)).fetchone()
+            "SELECT payload FROM similarity_runs WHERE document_id = ? AND user_id = ? "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            (doc_id, user_id)).fetchone()
         return json.loads(row["payload"]) if row else None
     finally:
         con.close()
 
 
-def history(doc_id: str, limit: int = 10) -> list:
+def history(doc_id: str, limit: int = 10, user_id=None) -> list:
     con = db.connect()
     try:
+        sql = ("SELECT id, compared_ids, overall, created_by, created_at "
+               "FROM similarity_runs WHERE document_id = ?")
+        params = [doc_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        params.append(limit)
         rows = con.execute(
-            "SELECT id, compared_ids, overall, created_by, created_at "
-            "FROM similarity_runs WHERE document_id = ? "
-            "ORDER BY created_at DESC, rowid DESC LIMIT ?", (doc_id, limit)).fetchall()
+            sql + " ORDER BY created_at DESC, rowid DESC LIMIT ?", params).fetchall()
         out = []
         for r in rows:
             d = dict(r)

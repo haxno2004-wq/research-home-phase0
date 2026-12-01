@@ -68,8 +68,12 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 115 tests |
+| Tests | `.\scripts\run_tests.ps1` | 141 tests |
 | Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
+
+**First run (Research Hub):** open the app and create the administrator
+account, then use **Administration → Invite a researcher**. Invite codes are
+one-time and shown once; they are not emailed. There is no public signup.
 
 Dashboard shows: module cards with run buttons, task history (with task names and
 success/error status), module events, and 7-day metric rollups.
@@ -84,7 +88,7 @@ Then edit `modules\m6_newsletter\manifest.json` (name, cron schedule) and implem
 `run(payload)` in `agent.py`. Restart the dashboard — the module appears automatically.
 Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 
-## 6. What works in this build (v0.9.5)
+## 6. What works in this build (v0.9.6)
 
 - **Research Home (Phase 4c)**: the landing page is a scholarly latest-papers
   feed from **OpenAlex open metadata (CC0)** — no Google Scholar or
@@ -97,11 +101,11 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   15-minute refresh cooldown and the shared 30/provider/user/day quota.
   Save-to-library keeps source + DOI + retrieval date. Workspace stats,
   deadlines and researcher suggestions sit in a compact rail.
-- **Top masthead (v0.9.0)**: the sidebar is now a sticky top header with the
-  primary sections, **global scholarly search** (real Discover query),
-  notifications and mail panels that say plainly they are beta placeholders
-  (no invented counts), theme toggle, settings, profile menu and Add paper.
-  Responsive menu on narrow screens.
+- **Masthead + workspace rail (v0.9.0; Evidence Desk v0.9.6)**: a sticky top
+  header carries **global scholarly search** (real Discover query), Add paper,
+  theme toggle, settings and profile menu; primary sections live in a deep tide
+  rail on desktop and a full-width drawer at narrow widths. Notifications and
+  mail remain honest beta placeholders (no invented counts).
 - **UI/UX audit (v0.9.1)**: every route checked at 360/768/1024/1440 px with no
   page-level overflow; compact 109 px tablet header with search overlay; rail
   above the feed on narrow screens; accessible dialogs (focus trap, scroll lock,
@@ -150,13 +154,35 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
   pack for a clean browser print. HAXNO never submits to journals; journal
   options exclude OpenAlex conferences/workshops/repositories when their type
   is known.
-- **Research Hub (flagship)**: account setup + sign-in (scrypt password hashing,
-  hashed session tokens), document library with validated uploads (magic-byte
-  sniffing, 25 MB cap, duplicate rejection), folders/tags/search, version
-  tracking with per-version downloads, researcher profile; paper lifecycle
-  tracking across 16 stages, submission kanban board, Research Home with
-  deadlines + suggestions, paper status history with timestamps, demo-data
-  system (`DEMO DATA — NOT REAL`), professional UI with light/dark themes.
+- **Multi-user security (Phase 7, v0.9.6)**: first-run setup creates the
+  administrator; afterwards registration is **invite-only** via one-time,
+  hashed, 7-day codes (revocable; no email is sent). Admin/researcher roles,
+  an admin console for invites, roles, password resets and the audit log, and
+  last-admin protection. Every paper, document, library item, comparison,
+  similarity run, declaration, submission pack, follow, ORCID import and usage
+  row is scoped server-side by user. State-changing API calls require a
+  double-submit CSRF token; login is throttled at 5 failures/15 minutes and
+  registration at 10/IP/hour; CSP/XFO/nosniff/no-referrer/permissions headers
+  ship, with HSTS + Secure cookies on HTTPS. Signed-in users can download a
+  local ZIP (`data.json` + every stored document version) or delete their
+  account after confirming their password. Sixteen new tests; **141 passing**.
+- **Evidence Desk UI (v0.9.6)**: the Codex redesign is the active theme —
+  mineral/tide/coral palette (teal `#0F626B`, coral `#C76B4D`, tide rail
+  `#15313A`), split auth page, workspace home, icon navigation, system-UI
+  controls with Cambria reading titles, sentence-case labels, wrapping tabs and
+  a stretched mobile home rail. The mobile drawer has 46 px targets, open/close
+  labels and Escape-to-close with focus return. In-app route changes use View
+  Transitions when supported and motion is allowed; the initial sign-in render
+  does not. Earlier Atlas layers remain in the stylesheet for shared network,
+  pack and print styles.
+- **Research Hub (flagship)**: first-run administrator setup then invite-only
+  accounts (scrypt password hashing, hashed session tokens), document library
+  with validated uploads (magic-byte sniffing, 25 MB cap, duplicate rejection),
+  folders/tags/search, version tracking with per-version downloads, researcher
+  profile; paper lifecycle tracking across 16 stages, submission kanban board,
+  Research Home with deadlines + suggestions, paper status history with
+  timestamps, demo-data system (`DEMO DATA — NOT REAL`), professional UI with
+  light/dark themes.
 - **Literature & Integrity (Phase 4b)**: real **Discover** (Crossref +
   OpenAlex, merged/deduped, source badges + retrieval dates, 24-hour local
   cache, 30/provider/user/day cap), **Library** (save/dedupe/filter/tags/notes/
@@ -197,7 +223,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 115 passing tests with per-test temp databases (no live-DB pollution).
+- 141 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 

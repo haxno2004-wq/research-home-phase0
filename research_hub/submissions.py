@@ -67,13 +67,13 @@ def _bool_or_none(value):
     return value if isinstance(value, bool) else None
 
 
-def journal_options(paper_id: str) -> list:
+def journal_options(paper_id: str, user_id=None) -> list:
     """Journals from the stored recommendation run, deduplicated by title.
 
     Only fields the provider actually returned are included; absent fields
     stay empty/None and are rendered as unknown.
     """
-    rec = db.get_recommendations(paper_id) or {}
+    rec = db.get_recommendations(paper_id, user_id) or {}
     seen, out = set(), []
     for c in rec.get("candidates") or []:
         title = (c.get("title") or "").strip()
@@ -107,7 +107,7 @@ def journal_options(paper_id: str) -> list:
     return out
 
 
-def journal_facts(paper_id: str, journal_name: str) -> dict:
+def journal_facts(paper_id: str, journal_name: str, user_id=None) -> dict:
     """Stored facts for one journal, or an all-unknown fact set."""
     name = (journal_name or "").strip()
     facts = {
@@ -126,7 +126,7 @@ def journal_facts(paper_id: str, journal_name: str) -> dict:
     if not name:
         return facts
     wanted = _norm(name)
-    for option in journal_options(paper_id):
+    for option in journal_options(paper_id, user_id):
         if _norm(option["title"]) == wanted:
             facts.update(option)
             facts["journal_name"] = name
@@ -301,11 +301,12 @@ def build_cover_letter(paper: dict, user: dict, facts: dict,
 def preview(paper_id: str, journal_name: str, user: dict, tasks=None,
             include_declaration: bool = False) -> dict:
     """Build facts, checklist and cover letter without saving anything."""
-    paper = db.get_paper(paper_id)
+    user_id = user.get("id")
+    paper = db.get_paper(paper_id, user_id)
     if not paper:
         raise KeyError(paper_id)
-    facts = journal_facts(paper_id, journal_name)
-    declaration = integrity.latest_for_paper(paper_id)
+    facts = journal_facts(paper_id, journal_name, user_id)
+    declaration = integrity.latest_for_paper(paper_id, user_id)
     checklist = build_checklist(paper, facts, declaration, _saved_tasks(tasks))
     letter = build_cover_letter(paper, user, facts, declaration,
                                 include_declaration)
@@ -320,33 +321,45 @@ def _pub(row) -> dict:
     return d
 
 
-def get_pack(pack_id: str):
+def get_pack(pack_id: str, user_id=None):
     con = db.connect()
     try:
-        row = con.execute("SELECT * FROM submission_packs WHERE id = ?",
-                          (pack_id,)).fetchone()
+        sql = "SELECT * FROM submission_packs WHERE id = ?"
+        params = [pack_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql, params).fetchone()
         return _pub(row) if row else None
     finally:
         con.close()
 
 
-def latest_for_paper(paper_id: str):
+def latest_for_paper(paper_id: str, user_id=None):
     con = db.connect()
     try:
-        row = con.execute(
-            "SELECT * FROM submission_packs WHERE paper_id = ? "
-            "ORDER BY rowid DESC LIMIT 1", (paper_id,)).fetchone()
+        sql = "SELECT * FROM submission_packs WHERE paper_id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        row = con.execute(sql + " ORDER BY rowid DESC LIMIT 1", params).fetchone()
         return _pub(row) if row else None
     finally:
         con.close()
 
 
-def history_for_paper(paper_id: str, limit: int = 20) -> list:
+def history_for_paper(paper_id: str, limit: int = 20, user_id=None) -> list:
     con = db.connect()
     try:
+        sql = "SELECT * FROM submission_packs WHERE paper_id = ?"
+        params = [paper_id]
+        if user_id is not None:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        params.append(limit)
         rows = con.execute(
-            "SELECT * FROM submission_packs WHERE paper_id = ? "
-            "ORDER BY rowid DESC LIMIT ?", (paper_id, limit)).fetchall()
+            sql + " ORDER BY rowid DESC LIMIT ?", params).fetchall()
         return [_pub(r) for r in rows]
     finally:
         con.close()
@@ -357,15 +370,16 @@ def save_draft(paper_id: str, journal_name: str, user: dict, tasks=None,
                cover_letter: str = "") -> dict:
     """Create or update the current draft. A new attempt starts when the
     latest pack is already approved or submitted."""
-    paper = db.get_paper(paper_id)
+    user_id = user.get("id")
+    paper = db.get_paper(paper_id, user_id)
     if not paper:
         raise KeyError(paper_id)
     journal_name = (journal_name or "").strip()
     if not journal_name:
         raise ValueError("Choose or enter a journal first")
 
-    facts = journal_facts(paper_id, journal_name)
-    declaration = integrity.latest_for_paper(paper_id)
+    facts = journal_facts(paper_id, journal_name, user_id)
+    declaration = integrity.latest_for_paper(paper_id, user_id)
     checklist = build_checklist(paper, facts, declaration, _saved_tasks(tasks))
     letter = (cover_letter or "").strip()
     if not letter:
@@ -381,8 +395,8 @@ def save_draft(paper_id: str, journal_name: str, user: dict, tasks=None,
     con = db.connect()
     try:
         latest = con.execute(
-            "SELECT * FROM submission_packs WHERE paper_id = ? "
-            "ORDER BY rowid DESC LIMIT 1", (paper_id,)).fetchone()
+            "SELECT * FROM submission_packs WHERE paper_id = ? AND user_id = ? "
+            "ORDER BY rowid DESC LIMIT 1", (paper_id, user_id)).fetchone()
         if latest and latest["state"] == "draft":
             pack_id = latest["id"]
             with con:
@@ -390,32 +404,33 @@ def save_draft(paper_id: str, journal_name: str, user: dict, tasks=None,
                     "UPDATE submission_packs SET journal_name = ?, "
                     "journal_facts = ?, checklist = ?, cover_letter = ?, "
                     "include_declaration = ?, declaration_text = ?, "
-                    "updated_at = ? WHERE id = ?",
+                    "updated_at = ? WHERE id = ? AND user_id = ?",
                     (journal_name, json.dumps(facts, ensure_ascii=False),
                      json.dumps(checklist, ensure_ascii=False), letter,
                      1 if include_declaration else 0, declaration_text,
-                     now, pack_id))
+                     now, pack_id, user_id))
         else:
             pack_id = uuid.uuid4().hex[:12]
             with con:
                 con.execute(
-                    "INSERT INTO submission_packs(id,paper_id,journal_name,"
+                    "INSERT INTO submission_packs(id,user_id,paper_id,journal_name,"
                     "journal_facts,checklist,cover_letter,include_declaration,"
                     "declaration_text,state,created_by,created_at,updated_at) "
-                    "VALUES(?,?,?,?,?,?,?,?,'draft',?,?,?)",
-                    (pack_id, paper_id, journal_name,
+                    "VALUES(?,?,?,?,?,?,?,?,?,'draft',?,?,?)",
+                    (pack_id, user_id, paper_id, journal_name,
                      json.dumps(facts, ensure_ascii=False),
                      json.dumps(checklist, ensure_ascii=False), letter,
                      1 if include_declaration else 0, declaration_text,
                      actor, now, now))
     finally:
         con.close()
-    return get_pack(pack_id)
+    return get_pack(pack_id, user_id)
 
 
 def approve(paper_id: str, user: dict) -> dict:
     """Draft → approved. Blocks while a required checklist item is open."""
-    pack = latest_for_paper(paper_id)
+    user_id = user.get("id")
+    pack = latest_for_paper(paper_id, user_id)
     if not pack:
         raise KeyError("No submission pack")
     if pack["state"] == "approved":
@@ -438,25 +453,26 @@ def approve(paper_id: str, user: dict) -> dict:
             cur = con.execute(
                 "UPDATE submission_packs SET state = 'approved', "
                 "approved_by = ?, approved_at = ?, updated_at = ? "
-                "WHERE id = ? AND state = 'draft'",
-                (actor, now, now, pack["id"]))
+                "WHERE id = ? AND user_id = ? AND state = 'draft'",
+                (actor, now, now, pack["id"], user_id))
             if cur.rowcount == 0:
                 raise ValueError("The pack changed state — reload and try again")
             con.execute(
-                "INSERT INTO paper_events(paper_id,event_type,from_status,"
-                "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
-                (paper_id, "submission_approved", "", "",
+                "INSERT INTO paper_events(user_id,paper_id,event_type,from_status,"
+                "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                (user_id, paper_id, "submission_approved", "", "",
                  f"Submission pack approved for {pack['journal_name']}",
                  actor, now))
     finally:
         con.close()
-    return get_pack(pack["id"])
+    return get_pack(pack["id"], user_id)
 
 
 def mark_submitted(paper_id: str, user: dict) -> dict:
     """Approved → submitted (manual). Records the human action; never submits
     anything to a journal on the user's behalf."""
-    pack = latest_for_paper(paper_id)
+    user_id = user.get("id")
+    pack = latest_for_paper(paper_id, user_id)
     if not pack:
         raise KeyError("No submission pack")
     if pack["state"] == "draft":
@@ -464,7 +480,7 @@ def mark_submitted(paper_id: str, user: dict) -> dict:
     if pack["state"] == "submitted":
         raise ValueError("This pack is already marked submitted")
 
-    paper = db.get_paper(paper_id)
+    paper = db.get_paper(paper_id, user_id)
     now = _now()
     actor = user.get("username") or ""
     con = db.connect()
@@ -473,14 +489,14 @@ def mark_submitted(paper_id: str, user: dict) -> dict:
             cur = con.execute(
                 "UPDATE submission_packs SET state = 'submitted', "
                 "submitted_at = ?, updated_at = ? "
-                "WHERE id = ? AND state = 'approved'",
-                (now, now, pack["id"]))
+                "WHERE id = ? AND user_id = ? AND state = 'approved'",
+                (now, now, pack["id"], user_id))
             if cur.rowcount == 0:
                 raise ValueError("The pack changed state — reload and try again")
             con.execute(
-                "INSERT INTO paper_events(paper_id,event_type,from_status,"
-                "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?)",
-                (paper_id, "submission_marked", "", "",
+                "INSERT INTO paper_events(user_id,paper_id,event_type,from_status,"
+                "to_status,note,actor,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                (user_id, paper_id, "submission_marked", "", "",
                  f"Submission recorded manually for {pack['journal_name']}",
                  actor, now))
     finally:
@@ -491,11 +507,11 @@ def mark_submitted(paper_id: str, user: dict) -> dict:
         if not (paper.get("submission_date") or "").strip():
             fields["submission_date"] = _today()
         if fields:
-            db.update_paper(paper_id, fields, actor=actor)
+            db.update_paper(paper_id, fields, actor=actor, user_id=user_id)
         db.change_status(paper_id, "submitted",
                          note=f"Submission pack {pack['id']} marked submitted",
-                         actor=actor)
-    return get_pack(pack["id"])
+                         actor=actor, user_id=user_id)
+    return get_pack(pack["id"], user_id)
 
 
 def export_text(pack: dict, paper: dict) -> str:
