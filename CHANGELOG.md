@@ -24,6 +24,11 @@
   15 minutes, with its pid in `.handoff/loop.pid` so uninstall stops exactly that
   process. A Task Scheduler entry was tried first and stayed `Queued` without ever
   launching (verified), so it was dropped; `install` also clears it if present.
+- **opencode launcher repaired**: `npx opencode-ai` had only ever produced a 479-byte
+  stub, because npm's install-scripts allowlist skipped its postinstall — which is why
+  the exe reported itself as "not compatible with the version of Windows".
+  `npm install -g opencode-ai --allow-scripts=opencode-ai` installs the real binary
+  (1.19.6, `opencode run <message>`), which is now the relay's default launcher.
 - **`tests/test_relay.py`** (12 tests): classification (limits vs plain failures vs an
   incompatible binary that still exits 0), clean-run handover, limit failover + finding,
   unavailable launcher, stall takeover, no-fallback parking, cooldown, pause switch and

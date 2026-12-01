@@ -126,9 +126,15 @@ Each cycle it reads the board and does exactly one thing, then says which:
 The verdict comes from the launcher's own output, not from hope: `usage limit`,
 `rate limit`, `quota`, `429`, `402`, `credits` → **limit** (pen moves to the other
 agent, finding recorded with the quoted evidence); `not compatible with the version
-of Windows`, `command not found` → **unavailable** — even when the process exits 0,
-which is exactly what opencode's bundled binary does on this machine. A limit or an
-unavailable worker is never retried blindly: the pen moves instead.
+of Windows`, `command not found` → **unavailable** — even when the process exits 0.
+A limit or an unavailable worker is never retried blindly: the pen moves instead.
+
+Default launcher: `opencode run {prompt}` (installed globally, v1.19.6). Override per
+machine in `.handoff/relay.json` — `{"launchers": {"opencode": "<cmd with {prompt}>"}}`
+— or per run with `--launcher agent=cmd`. **If opencode ever reports the stub-postinstall
+error, reinstall with `npm install -g opencode-ai --allow-scripts=opencode-ai`**: npm's
+install-scripts allowlist silently skips the postinstall that fetches the real binary,
+leaving a 479-byte file that Windows then describes as "not compatible".
 
 Safety rails: **`.handoff/PAUSE`** stops every cycle (delete it to resume); the same
 task is launched at most `--max-attempts` (3) times with `--cooldown` (600 s) between

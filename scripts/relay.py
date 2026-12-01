@@ -261,14 +261,15 @@ def _snippet(haystack: str, marker: str) -> str:
 # --------------------------------------------------------------------- launcher
 
 def _resolve_exe(head: str) -> str | None:
-    found = shutil.which(head)
-    if found:
-        return found
-    for suffix in (".cmd", ".bat", ".exe"):
-        found = shutil.which(head + suffix)
-        if found:
-            return found
-    return None
+    """Resolve like cmd.exe does: PATHEXT first, so a global `opencode` resolves
+    to opencode.cmd and not to the extensionless bash shim beside it, which
+    subprocess cannot execute."""
+    if os.name == "nt" and not os.path.splitext(head)[1]:
+        for suffix in (".exe", ".cmd", ".bat", ".com"):
+            found = shutil.which(head + suffix)
+            if found:
+                return found
+    return shutil.which(head)
 
 
 def split_launcher(template: str) -> list[str]:
@@ -311,7 +312,7 @@ def fingerprint(state: dict) -> str:
 
 
 def load_launchers(args: argparse.Namespace, relay: Relay) -> dict[str, str]:
-    launchers = {"opencode": "npx --yes opencode-ai@latest run {prompt}"}
+    launchers = {"opencode": "opencode run {prompt}"}
     config = relay.dir / "relay.json"
     try:
         data = json.loads(config.read_text(encoding="utf-8"))

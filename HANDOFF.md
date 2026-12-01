@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 2
+**Round:** 3
 **Pen:** freebuff
-**Task:** Failover relay shipped and armed; next real work is Phase 9a deployment, blocked on owner inputs
-**Waiting on:** owner - free-tier VPS host, domain, deployment SSH key, free OpenAlex key; finding 5 blocks opencode as a fallback
-**Updated:** 2026-12-01 17:47
+**Task:** Failover channel complete and running; next real work is Phase 9a deployment, blocked on owner inputs
+**Waiting on:** owner - free-tier VPS host, domain, deployment SSH key, free OpenAlex key
+**Updated:** 2026-12-01 17:51
 
 ## Open findings
 
@@ -19,7 +19,7 @@ the pen and the findings in sync.
 | 2 | freebuff | branding/README.md (Files) | Wordmark uses the Windows-only `Bahnschrift → Segoe UI → Arial` stack; outline it or license an OFL face before any public or print use. | open |
 | 3 | freebuff | COMPANY_SITE_PLAN.md (Status) | The showcase site stays plan-only until a domain is chosen; do not scaffold `site/` before then. | open |
 | 4 | freebuff | AGENTS.md | `AGENTS.md` is untracked; commit it so both agents share the same instructions. | closed |
-| 5 | freebuff | scripts/relay.py (launcher) | opencode CLI cannot start on this Windows build: npx --yes opencode-ai@latest downloads the package, but its bundled opencode.exe reports 'not compatible with the version of Windows you are running' before any model call (ext code 1). Verified 2026-12-01 through scripts/relay.py, so opencode is not usable as the failover worker until that binary or the OS changes. | open |
+| 5 | freebuff | scripts/relay.py (launcher) | opencode CLI cannot start on this Windows build: npx --yes opencode-ai@latest downloads the package, but its bundled opencode.exe reports 'not compatible with the version of Windows you are running' before any model call (ext code 1). Verified 2026-12-01 through scripts/relay.py, so opencode is not usable as the failover worker until that binary or the OS changes. | closed |
 
 ## Log
 
@@ -48,3 +48,17 @@ the pen and the findings in sync.
 ### 2026-12-01 17:47 · round 2 · freebuff
 
 - Timer reality-check: HAXNO-AgentRelay registered under Task Scheduler but stayed Queued and never launched its action (Last Result 0, no log line, no process). Replaced by a Startup shortcut plus a windowless relay loop (pid in .handoff/loop.pid); verified running and logging its first cycle at 17:46. install/status/run/uninstall exercised.
+
+### 2026-12-01 17:51 · round 2 · freebuff
+
+- Closed finding 5.
+
+### 2026-12-01 17:51 · round 2 · freebuff
+
+- Finding 5 was right that opencode could not start, wrong about the cause: the exe was a 479-byte stub from npm. npm install-scripts allowlist had skipped opencode-ai's postinstall, and Windows describes the stub as 'not compatible with the version of Windows'. npm install -g opencode-ai --allow-scripts=opencode-ai installed the real binary: opencode --version 1.19.6, opencode run <message> present. Relay default launcher is now 'opencode run {prompt}', resolving to opencode.cmd.
+
+### 2026-12-01 17:51 · round 3 · freebuff → freebuff
+
+- HEAD `dc4724c`; uncommitted: M AGENTS.md,  M CHANGELOG.md,  M HANDOFF.md,  M scripts/relay.py
+- Loop restarted on the new code (pid in .handoff/loop.pid). opencode is dispatchable: hand the pen to it and the running loop picks the task up within 15 min.
+- Task for freebuff: Failover channel complete and running; next real work is Phase 9a deployment, blocked on owner inputs
