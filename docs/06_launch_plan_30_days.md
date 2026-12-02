@@ -1,6 +1,6 @@
 # Research Hub — 30-Day Public Beta Plan
 
-**Version:** 1.5 · **Written:** 2026-11-19 · **Updated:** 2026-12-01 ·
+**Version:** 1.5 · **Written:** 2026-11-19 · **Updated:** 2026-12-02 ·
 **Status:** approved — invite-only
 beta on a free-tier VPS; Phase 6 submission workspace and Phase 7 multi-user
 security shipped, Evidence Desk UI refresh live; deployment is the remaining
@@ -297,6 +297,13 @@ are still outstanding; see Phase 9a and §6.
   that integration. The free invite-only beta keeps it user-triggered with no
   polling.
 - Staging identical to production; smoke test from a clean browser.
+
+**Prep status 2026-12-02:** `deploy/` now has host-agnostic Caddy, systemd, env,
+backup/restore and runbook templates, plus a tested stdlib backup tool. Nothing
+was deployed: no host, domain, SSH key or certificate exists, no restore drill
+has run and no credential was invented. The next step is owner input, then the
+runbook in `deploy/README.md`; create the first administrator through an SSH
+tunnel before public exposure.
 
 ### Beta gate
 - ≥3 researchers complete: sign in → create paper → upload doc → verify DOI →

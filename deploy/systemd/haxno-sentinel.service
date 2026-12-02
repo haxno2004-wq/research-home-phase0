@@ -1,0 +1,34 @@
+# HAXNO Sentinel one-shot check (template).
+# The matching timer runs it every five minutes.
+#
+# NoNewPrivileges is intentionally NOT set here: the optional restart path
+# uses sudo and would be blocked by it. Leave RH_RESTART_CMD unset until the
+# narrowly scoped sudoers rule in deploy/sudoers.haxno-sentinel.example is
+# installed and tested. If you never enable restart, add NoNewPrivileges=true.
+[Unit]
+Description=HAXNO Research Hub Sentinel check
+Documentation=file:/opt/haxno-research-hub/SENTINEL.md
+After=network-online.target haxno-research-hub.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=haxno
+Group=haxno
+WorkingDirectory=/opt/haxno-research-hub
+EnvironmentFile=/opt/haxno-research-hub/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/haxno-research-hub/.venv/bin/python -m research_hub.sentinel check
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/haxno-research-hub/data /opt/haxno-research-hub/logs
+UMask=0077

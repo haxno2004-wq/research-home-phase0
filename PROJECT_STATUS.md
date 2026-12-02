@@ -23,7 +23,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | Ops | Ops Desk: multi-agent monitoring (sentinel/flow/security/data_guard), incident lifecycle, notifications, CLI | ✅ Done (v0.10.0, 2026-12-01) |
 | Brand | Studio name, logo and static showcase plan | 🟡 Draft: Veriloquy approved by owner (2026-12-01); clearance + logo sign-off pending |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
-| 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | ⬜ Planned |
+| 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | 🟡 Prep: host-agnostic templates ready (2026-12-02); execution blocked on owner inputs |
 
 ## Working now (all verified by tests + live smoke + browser)
 
@@ -258,8 +258,9 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    SSO or organization/team model. An admin reset is the only recovery path.
 2. **HTTP on loopback until deployment** — no TLS yet. CSRF, login/registration
    throttling and security headers now ship; Secure cookies and HSTS activate
-   only when the app sees HTTPS (Phase 9). There is no password-recovery email
-   flow.
+   only when the app sees HTTPS (Phase 9). `deploy/` now has host-agnostic
+   templates, but no host, domain or certificate has been provisioned and no
+   restore drill has run. There is no password-recovery email flow.
 3. Uploads use base64 JSON bodies (avoids a multipart dependency); fine for the
    25 MB cap, can be revisited for very large files.
 4. ORCID iDs are checksum-validated and a public ORCID record can be imported,
@@ -462,6 +463,20 @@ created its first verified backup with no open incident. No scheduler is
 installed yet; only one scheduler (`ops check` every five minutes or `ops loop`)
 may run, and the SQLite lease prevents overlap.
 
+**Deployment prep — Phase 9a: 🟡 Templates ready (2026-12-02).**
+`deploy/` now contains a host-agnostic Caddyfile, Caddy/server env templates,
+systemd units for the app, Sentinel, Ops Desk and nightly backups, a narrow
+optional sudoers rule, and a full runbook. The app unit keeps the service on
+`127.0.0.1:8001`, runs as `haxno`, loads `.env` from outside git and writes only
+`data/` and `logs/`. `deploy/backup.py` (stdlib only) archives a consistent
+SQLite snapshot plus every uploaded document with SHA-256 digests, verifies the
+archive, restores into an empty directory and prunes only old
+`haxno-backup-*.tar.gz` files; offsite copy is an explicit mounted-directory
+argument, not a provider assumption. Tests cover round-trip restore, tamper
+rejection, pruning, CLI errors and the templates' loopback/hardening/secret
+rules. **Nothing was deployed:** no server was touched, no DNS or certificate
+exists, no restore drill has run and no owner credential was invented.
+
 **Branding — studio name + logo: 🟡 Draft (2026-12-01).**
 The owner approved **Veriloquy** as the studio name ("A Technology Lab"), with
 **HAXNO Research Hub** still the flagship product inside the HAXNO AI Command
@@ -479,16 +494,17 @@ and 42), confirm the domain and handles, outline or license the wordmark
 font, and record the clearance date. No company registration, trademark or domain
 is claimed, and the app header does not adopt the new mark yet.
 
-**Next — Phase 9a deployment (critical path).** Nothing new ships until the
-host exists. Required owner inputs: the free-tier Linux VPS (overdue), the
-domain (due Nov 30, now blocking TLS and invite links), the deployment SSH key
-(due Dec 3) and the free OpenAlex key before more than five testers. Then:
-non-root service user, SSH-key-only access, firewall 22/80/443, Caddy/Let's
-Encrypt TLS, systemd restart policy, `.env` outside git, nightly backups plus an
-executed restore drill, the Sentinel systemd timer, the Ops Desk timer/service
-(one scheduler only), and a clean-browser staging smoke. Beta onboarding stays
-targeted at Dec 15 with the Dec 19 hard cap; scope is cut before quality if the
-host inputs slip further.
+**Next — Phase 9a deployment (critical path).** The templates and runbook are
+ready, but nothing new ships until the host exists. Required owner inputs: the
+free-tier Linux VPS (overdue), the domain (due Nov 30, now blocking TLS and
+invite links), the deployment SSH key (due Dec 3) and the free OpenAlex key
+before more than five testers. Then follow `deploy/README.md`: non-root service
+user, SSH-key-only access, firewall 22/80/443, create the first administrator
+through an SSH tunnel **before** public exposure, Caddy/Let's Encrypt TLS,
+systemd restart policy, `.env` outside git, nightly backups plus an executed
+restore drill, one scheduler only (Sentinel timer or Ops Desk, not both), and a
+clean-browser staging smoke. Beta onboarding stays targeted at Dec 15 with the
+Dec 19 hard cap; scope is cut before quality if the host inputs slip further.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

@@ -1,0 +1,40 @@
+# HAXNO Research Hub application service (template).
+# Install as /etc/systemd/system/haxno-research-hub.service.
+# The app binds loopback only; Caddy is the public listener.
+[Unit]
+Description=HAXNO Research Hub
+Documentation=file:/opt/haxno-research-hub/deploy/README.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=haxno
+Group=haxno
+WorkingDirectory=/opt/haxno-research-hub
+EnvironmentFile=/opt/haxno-research-hub/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/haxno-research-hub/.venv/bin/python -m uvicorn research_hub.app:app --host 127.0.0.1 --port 8001 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGINT
+
+# Keep the service unprivileged and make the checkout read-only except for
+# the two directories the app actually writes.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/haxno-research-hub/data /opt/haxno-research-hub/logs
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

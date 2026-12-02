@@ -14,6 +14,8 @@ stdlib-only operations layers (`ops/` Ops Desk, `research_hub/sentinel.py`).
 
 Current version: **v0.10.0**. Authoritative state: `PROJECT_STATUS.md`.
 Architecture and data model: `ARCHITECTURE.md`. Safety contracts: `SENTINEL.md`, `OPS_DESK.md`.
+Deployment templates and runbook: `deploy/` (templates only, not executed; no host or
+credentials are assumed).
 
 ## Hard constraints (do not break these)
 
@@ -29,12 +31,13 @@ Architecture and data model: `ARCHITECTURE.md`. Safety contracts: `SENTINEL.md`,
    DOIs/ISSNs/public identifiers go to Crossref, OpenAlex, DOAJ, ORCID.
 6. **No automation of legal risk:** no journal submission, no live trades, no payments,
    no scraping of Google Scholar/ResearchGate.
-7. **Loopback only** until deployment. Never bind 0.0.0.0 in local development.
+7. **Loopback only** until deployment. Never bind 0.0.0.0 in local development; the
+   deployment templates keep the app on 127.0.0.1 behind Caddy.
 
 ## Commands (Git Bash on Windows)
 
 ```bash
-./.venv/Scripts/python.exe -m pytest -q                  # full suite (161 tests, ~66 s)
+./.venv/Scripts/python.exe -m pytest -q                  # full suite (199 tests, ~115 s)
 ./.venv/Scripts/python.exe -m pytest tests/test_x.py -q   # one file
 ./.venv/Scripts/python.exe -m core.scheduler              # module crons (foreground)
 ./.venv/Scripts/python.exe -m ops check                   # one Ops Desk pass

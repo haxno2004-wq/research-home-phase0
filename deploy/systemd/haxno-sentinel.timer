@@ -1,0 +1,16 @@
+# Run the deterministic Sentinel check every five minutes.
+# Install alongside haxno-sentinel.service, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now haxno-sentinel.timer
+[Unit]
+Description=Run HAXNO Research Hub Sentinel every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+RandomizedDelaySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

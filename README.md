@@ -68,7 +68,7 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 161 tests |
+| Tests | `.\scripts\run_tests.ps1` | 199 tests |
 | Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
 | Ops Desk (one check) | `.\.venv\Scripts\python.exe -m ops check` | see `OPS_DESK.md` |
 | Ops Desk (scheduler) | `.\.venv\Scripts\python.exe -m ops loop` | runs in foreground |
@@ -234,7 +234,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 141 passing tests with per-test temp databases (no live-DB pollution).
+- 199 passing tests with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 
@@ -268,6 +268,8 @@ HAXNO_AI_Command_Center/
   api/         FastAPI service (:8000)
   research_hub/ flagship Research Hub (FastAPI + vanilla JS SPA, :8001)
   ops/         Ops Desk: master + sentinel/flow/security/data_guard agents
+  deploy/      host-agnostic Caddy/systemd/env/backup templates + runbook
+               (templates only; no host or credentials assumed)
   branding/    Veriloquy logo/mark SVGs + local brand preview (draft)
   tests/       pytest suite (temp-DB isolated)
   scripts/     install, launchers, new_project.ps1, clean_test_rows.py,
@@ -287,9 +289,9 @@ HAXNO_AI_Command_Center/
 1. Branding: the **Veriloquy** name is approved; sign off the logo, verify the
    entity, trademark and domain, then build the static showcase site (see
    `branding/README.md` and `COMPANY_SITE_PLAN.md`).
-2. Research Hub + Ops Desk deployment: free-tier VPS, domain, SSH key, TLS,
-   restore drill and the Ops systemd timer (all currently blocked on owner
-   inputs).
+2. Research Hub + Ops Desk deployment: the host-agnostic templates and runbook
+   are ready in `deploy/`, but a real host, domain, SSH key and TLS certificate
+   are still outstanding. No restore drill has run and Phase 9a is not complete.
 3. Trading: real market-data adapter + cost model + equity curve + gatekeeper
    (see `docs/03_module_blueprints.md` Module 2).
 4. Content: script → TTS → render pipeline (one short video end-to-end).

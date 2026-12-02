@@ -1,0 +1,14 @@
+# Run one verified database + document backup each night (UTC).
+# Install alongside haxno-backup.service, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now haxno-backup.timer
+[Unit]
+Description=Nightly HAXNO Research Hub backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target

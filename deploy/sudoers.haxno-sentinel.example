@@ -1,0 +1,10 @@
+# Narrow sudo rule for the optional Sentinel restart path.
+#
+# Install only after testing the command manually:
+#   sudo visudo -cf deploy/sudoers.haxno-sentinel.example
+#   sudo install -m 0440 -o root -g root deploy/sudoers.haxno-sentinel.example \
+#       /etc/sudoers.d/haxno-sentinel
+#
+# Replace /usr/bin/systemctl if `command -v systemctl` reports a different
+# path. The service name must match RH_RESTART_CMD exactly.
+haxno ALL=(root) NOPASSWD: /usr/bin/systemctl restart haxno-research-hub.service

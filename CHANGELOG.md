@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased - agent handoff channel
+## Unreleased - handoff channel + Phase 9a prep
 
 ### Added
 - **`HANDOFF.md`** + **`scripts/handoff.py`** (stdlib only): the Freebuff/opencode
@@ -34,10 +34,29 @@
   unavailable launcher, stall takeover, no-fallback parking, cooldown, pause switch and
   dry run, all on temp boards and fake launchers.
 
+### Deployment prep (Phase 9a, templates only — not executed)
+- **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
+  server `.env` template, systemd units for the app/Sentinel/Ops, Sentinel and
+  nightly-backup timers, a Caddy drop-in, a narrow optional sudoers rule, and a
+  full runbook. The app stays on `127.0.0.1:8001`; no host, domain, SSH key,
+  certificate, credential or provider is assumed.
+- **`deploy/backup.py`** (stdlib only): consistent SQLite snapshot plus every
+  uploaded document in one `.tar.gz`, with a SHA-256 manifest, `quick_check`
+  verification, safe extraction, optional offsite copy to a mounted directory,
+  and retention pruning of only `haxno-backup-*.tar.gz`. It never includes
+  `.env`, logs, caches or the Ops/Sentinel databases.
+- **`tests/test_deploy_backup.py`** and **`tests/test_deploy_templates.py`**:
+  backup/verify/restore round trip, digest and archive-tamper rejection, non-empty
+  restore guard, pruning, offsite copy, CLI errors, plus template checks for
+  loopback binding, hardening, opt-in restart, placeholders and secret-free env.
+- **Honest state:** Phase 9a is still blocked on the owner's VPS, domain,
+  deployment SSH key and free OpenAlex key. No TLS certificate has been issued,
+  no server was touched and no restore drill was run.
+
 ### Changed
 - `AGENTS.md` handoff section now documents the board and the commands both agents run
-  at the start and end of every turn; `README.md` folder map mentions `handoff.py` and
-  the relay.
+  at the start and end of every turn; `README.md` folder map mentions `handoff.py`,
+  the relay and `deploy/`.
 
 ## v0.10.0 - 2026-12-01 - Ops Desk (multi-agent monitoring)
 

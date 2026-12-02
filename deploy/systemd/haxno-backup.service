@@ -1,0 +1,33 @@
+# Nightly archive of the Research Hub database and uploaded documents.
+# The archive is verified before the service exits.
+#
+# For an offsite copy, mount the destination first and add
+# --copy-to <mounted-directory> to ExecStart below. Also add that mount to
+# ReadWritePaths. A copy is not offsite until it has been restored once.
+[Unit]
+Description=HAXNO Research Hub nightly backup
+Documentation=file:/opt/haxno-research-hub/deploy/README.md
+After=network-online.target haxno-research-hub.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=haxno
+Group=haxno
+WorkingDirectory=/opt/haxno-research-hub
+EnvironmentFile=/opt/haxno-research-hub/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/haxno-research-hub/.venv/bin/python deploy/backup.py backup --keep 14
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/opt/haxno-research-hub/data /opt/haxno-research-hub/logs
+UMask=0077

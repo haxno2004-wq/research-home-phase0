@@ -1,0 +1,45 @@
+# HAXNO Research Hub — Caddy reverse proxy (template, not a live config).
+#
+# Required environment (load it from /etc/caddy/haxno.env through the systemd
+# drop-in in deploy/systemd/caddy-haxno.conf):
+#
+#   RH_DOMAIN=<your-domain>
+#   RH_ACME_EMAIL=<admin-email>
+#
+# Caddy obtains and renews the TLS certificate automatically once DNS points
+# at the server and ports 80/443 are reachable. Do not add a hostname here.
+#
+# Validate before reloading:
+#   sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+{
+	email {$RH_ACME_EMAIL}
+}
+
+{$RH_DOMAIN} {
+	encode zstd gzip
+
+	# The app binds 127.0.0.1:8001 and must never be exposed directly.
+	reverse_proxy 127.0.0.1:8001 {
+		# Caddy normally sets these; making them explicit documents the
+		# contract the app relies on when RH_TRUST_PROXY=1.
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+	}
+
+	# The app also sets security headers. HSTS is repeated here so it is
+	# present even if a future app change forgets it on an HTTPS request.
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	log {
+		output file /var/log/caddy/haxno-access.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
+	}
+}
