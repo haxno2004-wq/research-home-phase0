@@ -120,7 +120,7 @@ Each cycle it reads the board and does exactly one thing, then says which:
 | Board says | Relay does | Exit |
 |---|---|---|
 | `Pen: opencode` | runs the configured launcher with the task prompt | 0 clean, 4 limit, 3 unavailable, 2 error |
-| `Pen: freebuff` | writes `.handoff/NEXT_PROMPT.txt` (a wake card); takes the work over only when the pen has been silent past `--stall-minutes` **and** opencode has a working launcher | 3, or 4 on takeover |
+| `Pen: freebuff` | runs its configured CLI; if none is available, writes `.handoff/NEXT_PROMPT.txt` (a wake card), then hands a stale turn to opencode when its launcher works | same worker outcome codes; 3 when waiting on a person |
 | `Pen: none` | nothing — the owner picks the task | 0 |
 
 The verdict comes from the launcher's own output, not from hope: `usage limit`,
@@ -129,9 +129,10 @@ agent, finding recorded with the quoted evidence); `not compatible with the vers
 of Windows`, `command not found` → **unavailable** — even when the process exits 0.
 A limit or an unavailable worker is never retried blindly: the pen moves instead.
 
-Default launcher: `opencode run {prompt}` (installed globally, v1.19.6). Override per
-machine in `.handoff/relay.json` — `{"launchers": {"opencode": "<cmd with {prompt}>"}}`
-— or per run with `--launcher agent=cmd`. **If opencode ever reports the stub-postinstall
+Default launcher: `opencode run {prompt}` (installed globally, v1.19.6). Configure
+Freebuff's headless Codex CLI per machine in `.handoff/relay.json`, for example
+`{"launchers": {"freebuff": "codex exec --sandbox workspace-write --approve-for-me --ephemeral {prompt}"}}`.
+Override either launcher per run with `--launcher agent=cmd`. **If opencode ever reports the stub-postinstall
 error, reinstall with `npm install -g opencode-ai --allow-scripts=opencode-ai`**: npm's
 install-scripts allowlist silently skips the postinstall that fetches the real binary,
 leaving a 479-byte file that Windows then describes as "not compatible".

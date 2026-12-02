@@ -83,7 +83,8 @@ Read AGENTS.md first, then run:
   ./.venv/Scripts/python.exe scripts/handoff.py status --as {agent}
 Task for this round, from HANDOFF.md: {task}
 Hard rules: stdlib only, zero cost, loopback only, loopback dev server on 127.0.0.1,
-never invent data. Commit before handing over — uncommitted work is invisible.
+never invent data. Never read local databases, `data/`, credentials, manuscripts,
+uploads or extracted text. Commit before handing over — uncommitted work is invisible.
 When the task is done, or if you cannot start, hand the pen back:
   ./.venv/Scripts/python.exe scripts/handoff.py handover --from {agent} --to {other} --task "<real next step>"
 """
@@ -351,56 +352,68 @@ def cycle(args: argparse.Namespace) -> int:
     other = "freebuff" if pen == "opencode" else "opencode"
     launchers = load_launchers(args, relay)
 
-    # Freebuff is a desktop chat with no headless entry point, so the relay can
-    # never start it. It can do two things: leave a wake card, or — when the pen
-    # has gone quiet far longer than a turn should take, which is what a hit
-    # limit looks like from the outside — take the work over to the other agent.
+    # A desktop Freebuff chat may have no CLI configured. In that case leave a
+    # wake card, or pass a stalled turn to OpenCode. When a Freebuff CLI is
+    # configured, continue through the same bounded dispatch path as OpenCode.
     if pen == "freebuff":
         quiet = minutes_since(state["updated"])
-        # A round parked on the owner is *meant* to sit still: never take that over.
         parked = "owner" in (state["waiting"] or "").lower()
-        stalled = (
-            bool(args.stall_minutes)
-            and not parked
-            and quiet is not None
-            and quiet >= args.stall_minutes
-        )
-        fallback = launchers.get("opencode") or ""
+        freebuff_launcher = launchers.get("freebuff") or ""
         try:
-            usable = bool(fallback) and bool(_resolve_exe(split_launcher(fallback)[0]))
+            freebuff_usable = bool(freebuff_launcher) and bool(
+                _resolve_exe(split_launcher(freebuff_launcher)[0])
+            )
         except (ValueError, IndexError):
-            usable = False
-        if usable and relay.state().get("last") == "unavailable":
-            usable = False  # already proven unable to start on this machine; do not bounce
+            freebuff_usable = False
 
-        if stalled and usable:
-            finding_id = relay.finding(
-                "freebuff", "HANDOFF.md (relay)",
-                f"freebuff went quiet on round {round_number} ({int(quiet)} min, "
-                f"{state['updated']}) without handing over — likely a hit limit or a crash.",
-            )
-            relay.handover(
-                "freebuff", "opencode", task,
-                f"relay takeover — freebuff silent {int(quiet)} min on round {round_number}",
-                f"Relay: freebuff stalled {int(quiet)} min (finding {finding_id}); pen → opencode. "
-                "Run `git status` first: freebuff may have stopped mid-change.",
-            )
-            print(f"relay: freebuff silent {int(quiet)} min — pen → opencode (finding {finding_id})")
-            return EXIT_FAILOVER
-
-        why = "Freebuff has the pen and no CLI."
+        # Owner-blocked rounds are intentionally parked, even when both CLIs work.
         if parked:
             why = "Freebuff has the pen; the round is parked on the owner, so no takeover."
-        if stalled:
-            why = (
-                f"freebuff has been silent {int(quiet)} min and opencode has no working "
-                "launcher on this machine, so there is no fallback to take over."
+            card = relay.wake_card(round_number, "freebuff", task, why)
+            relay.log(f"round {round_number}: wake card written for freebuff (owner parked)")
+            print(card)
+            return EXIT_HUMAN
+
+        if not freebuff_usable:
+            stalled = (
+                bool(args.stall_minutes)
+                and quiet is not None
+                and quiet >= args.stall_minutes
             )
-            relay.log(f"round {round_number}: freebuff stalled, no usable fallback")
-        card = relay.wake_card(round_number, "freebuff", task, why)
-        relay.log(f"round {round_number}: wake card written for freebuff")
-        print(card)
-        return EXIT_HUMAN
+            fallback = launchers.get("opencode") or ""
+            try:
+                usable = bool(fallback) and bool(_resolve_exe(split_launcher(fallback)[0]))
+            except (ValueError, IndexError):
+                usable = False
+            if usable and relay.state().get("last") == "unavailable":
+                usable = False  # already proven unable to start on this machine; do not bounce
+
+            if stalled and usable:
+                finding_id = relay.finding(
+                    "freebuff", "HANDOFF.md (relay)",
+                    f"freebuff went quiet on round {round_number} ({int(quiet)} min, "
+                    f"{state['updated']}) without handing over — likely a hit limit or a crash.",
+                )
+                relay.handover(
+                    "freebuff", "opencode", task,
+                    f"relay takeover — freebuff silent {int(quiet)} min on round {round_number}",
+                    f"Relay: freebuff stalled {int(quiet)} min (finding {finding_id}); pen → opencode. "
+                    "Run `git status` first: freebuff may have stopped mid-change.",
+                )
+                print(f"relay: freebuff silent {int(quiet)} min — pen → opencode (finding {finding_id})")
+                return EXIT_FAILOVER
+
+            why = "Freebuff has the pen and no CLI."
+            if stalled:
+                why = (
+                    f"freebuff has been silent {int(quiet)} min and opencode has no working "
+                    "launcher on this machine, so there is no fallback to take over."
+                )
+                relay.log(f"round {round_number}: freebuff stalled, no usable fallback")
+            card = relay.wake_card(round_number, "freebuff", task, why)
+            relay.log(f"round {round_number}: wake card written for freebuff")
+            print(card)
+            return EXIT_HUMAN
 
     launcher = launchers.get(pen)
     if not launcher:

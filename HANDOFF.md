@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 3
-**Pen:** freebuff
-**Task:** Failover channel complete and running; next real work is Phase 9a deployment, blocked on owner inputs
-**Waiting on:** owner - free-tier VPS host, domain, deployment SSH key, free OpenAlex key
-**Updated:** 2026-12-01 17:51
+**Round:** 4
+**Pen:** opencode
+**Task:** Phase 9a deployment prep: host-agnostic Caddy/systemd/env/backup templates and runbook
+**Waiting on:** owner: VPS host, domain, deployment SSH key, free OpenAlex key
+**Updated:** 2026-12-02 18:17
 
 ## Open findings
 
@@ -62,3 +62,9 @@ the pen and the findings in sync.
 - HEAD `dc4724c`; uncommitted: M AGENTS.md,  M CHANGELOG.md,  M HANDOFF.md,  M scripts/relay.py
 - Loop restarted on the new code (pid in .handoff/loop.pid). opencode is dispatchable: hand the pen to it and the running loop picks the task up within 15 min.
 - Task for freebuff: Failover channel complete and running; next real work is Phase 9a deployment, blocked on owner inputs
+
+### 2026-12-02 18:17 · round 4 · freebuff → opencode
+
+- HEAD `1cf862c`; uncommitted: M scripts/relay.py
+- Owner-directed handover. Freebuff Desktop is idle and the round is parked, so opencode takes the pen for deployment prep. Freebuff remains reviewer. No credentials or hosts invented.
+- Task for opencode: Phase 9a deployment prep: host-agnostic Caddy/systemd/env/backup templates and runbook
