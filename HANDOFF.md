@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 7
-**Pen:** freebuff
-**Task:** Re-review Phase 9a deployment templates + backup/restore after the completion fix: confirm the restore-drill ownership, live-restore cwd, dead ALLOW_PAID_PROVIDERS removal and private archive permissions; run the suite
-**Waiting on:** nothing
-**Updated:** 2026-12-02 19:47
+**Round:** 8
+**Pen:** opencode
+**Task:** Phase 9a deployment: collect the owner inputs (free-tier VPS host, domain, deployment SSH public key, free OpenAlex key), then run caddy validate + systemd-analyze verify and one real restore drill on staging
+**Waiting on:** owner: VPS host, domain, SSH public key, OpenAlex key
+**Updated:** 2026-12-02 19:56
 
 ## Open findings
 
@@ -95,3 +95,12 @@ the pen and the findings in sync.
 - HEAD `f998180`; uncommitted: M HANDOFF.md
 - Driver fixed in f998180; retrying the review with a real completion check.
 - Task for freebuff: Re-review Phase 9a deployment templates + backup/restore after the completion fix: confirm the restore-drill ownership, live-restore cwd, dead ALLOW_PAID_PROVIDERS removal and private archive permissions; run the suite
+
+### 2026-12-02 19:56 · round 7 · freebuff
+
+- Round 7 review confirmed all four f998180 fixes: drill dir is chowned to haxno before restore, live restore starts in APP_DIR, ALLOW_PAID_PROVIDERS is gone from .env.example/haxno.env.example/docs (only changelog + an absence assertion remain), archives are 0600 with the backup dir 0700 and copy2 preserves 0600. Suite 218 passed, 1 skip (POSIX permission test cannot run on Windows, so the mode change is reviewed, not executed here). One residual: the drill block still used relative .venv/deploy paths, fixed in f8164a8 along with a CHANGELOG wrap.
+
+### 2026-12-02 19:56 · round 8 · freebuff → opencode
+
+- HEAD `f8164a8`; uncommitted: M HANDOFF.md
+- Task for opencode: Phase 9a deployment: collect the owner inputs (free-tier VPS host, domain, deployment SSH public key, free OpenAlex key), then run caddy validate + systemd-analyze verify and one real restore drill on staging
