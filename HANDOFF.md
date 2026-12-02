@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 5
+**Round:** 7
 **Pen:** freebuff
-**Task:** Review Phase 9a deployment templates + backup/restore: Caddy/systemd/env/runbook safety, placeholder-only inputs, restore drill, and the new tests
-**Waiting on:** owner: VPS host, domain, deployment SSH key, free OpenAlex key
-**Updated:** 2026-12-02 18:39
+**Task:** Re-review Phase 9a deployment templates + backup/restore after the completion fix: confirm the restore-drill ownership, live-restore cwd, dead ALLOW_PAID_PROVIDERS removal and private archive permissions; run the suite
+**Waiting on:** nothing
+**Updated:** 2026-12-02 19:47
 
 ## Open findings
 
@@ -20,6 +20,7 @@ the pen and the findings in sync.
 | 3 | freebuff | COMPANY_SITE_PLAN.md (Status) | The showcase site stays plan-only until a domain is chosen; do not scaffold `site/` before then. | open |
 | 4 | freebuff | AGENTS.md | `AGENTS.md` is untracked; commit it so both agents share the same instructions. | closed |
 | 5 | freebuff | scripts/relay.py (launcher) | opencode CLI cannot start on this Windows build: npx --yes opencode-ai@latest downloads the package, but its bundled opencode.exe reports 'not compatible with the version of Windows you are running' before any model call (ext code 1). Verified 2026-12-01 through scripts/relay.py, so opencode is not usable as the failover worker until that binary or the OS changes. | closed |
+| 6 | freebuff | HANDOFF.md (relay) | freebuff hit its limit on round 5: freebuff: Freebuff reported a limit: ratelimit | closed |
 
 ## Log
 
@@ -74,3 +75,23 @@ the pen and the findings in sync.
 - HEAD `8ff8835`; tree clean
 - Commit 8ff8835. Full suite 199 passed, 1 existing Starlette/httpx warning; 18 new deploy tests. No server was touched, no TLS certificate issued and no restore drill run. Caddy/systemd syntax was not validated with caddy validate or systemd-analyze verify because neither binary exists on this Windows machine; run both on staging before enabling. No Freebuff CLI is on PATH, so the relay still uses a wake card.
 - Task for freebuff: Review Phase 9a deployment templates + backup/restore: Caddy/systemd/env/runbook safety, placeholder-only inputs, restore drill, and the new tests
+
+### 2026-12-02 19:33 · round 6 · freebuff → opencode
+
+- HEAD `3357169`
+- Relay: freebuff hit its limit (freebuff: Freebuff reported a limit: ratelimit).
+- Task for opencode: Review Phase 9a deployment templates + backup/restore: Caddy/systemd/env/runbook safety, placeholder-only inputs, restore drill, and the new tests
+
+### 2026-12-02 19:47 · round 6 · opencode
+
+- Finding 6 was a false positive: the old driver scanned the review text for 'ratelimit' and closed the session; Freebuff did not exhaust quota. Fixed in f998180: success now needs completionTime plus a non-error run-state. Freebuff's partial review found the restore-drill ownership, live-restore cwd, dead ALLOW_PAID_PROVIDERS and archive-permission issues; all fixed in f998180.
+
+### 2026-12-02 19:47 · round 6 · opencode
+
+- Closed finding 6.
+
+### 2026-12-02 19:47 · round 7 · opencode → freebuff
+
+- HEAD `f998180`; uncommitted: M HANDOFF.md
+- Driver fixed in f998180; retrying the review with a real completion check.
+- Task for freebuff: Re-review Phase 9a deployment templates + backup/restore after the completion fix: confirm the restore-drill ownership, live-restore cwd, dead ALLOW_PAID_PROVIDERS removal and private archive permissions; run the suite
