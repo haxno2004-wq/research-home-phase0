@@ -86,9 +86,9 @@
   cover the `[response interrupted]` marker and the CLI's run-state error.
 - **Deploy review findings**: the restore drill now creates a temp directory
   owned by `haxno` (the previous `mktemp -d` was 700 owned by the admin, so the
-  restore failed), the live-restore block starts in `$APP_DIR`, the dead
-  `ALLOW_PAID_PROVIDERS` switch is gone from the templates and docs, and backup
-  archives are chmod 600 with the backup directory 700.
+  restore failed), the restore-drill and live-restore blocks start in `$APP_DIR`,
+  the dead `ALLOW_PAID_PROVIDERS` switch is gone from the templates and docs, and
+  backup archives are chmod 600 with the backup directory 700.
 - Full suite: **218 passed, 1 skipped** (POSIX-only permission test), 1 existing
   Starlette/httpx deprecation warning.
 

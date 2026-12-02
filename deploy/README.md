@@ -306,6 +306,7 @@ sudo -u haxno .venv/bin/python deploy/backup.py verify --archive "$ARCHIVE"
 Restore into a throwaway directory and compare real counts:
 
 ```bash
+cd "$APP_DIR"
 DRILL=$(mktemp -d)
 sudo chown haxno:haxno "$DRILL"
 sudo chmod 700 "$DRILL"
