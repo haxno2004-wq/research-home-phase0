@@ -36,6 +36,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -58,6 +59,8 @@ UNAVAILABLE_MARKERS = (
     "command not found",
     "no such file or directory",
     "cannot find the file",
+    "not found on path",
+    "not signed in",
     "enoent",
 )
 LIMIT_MARKERS = (
@@ -259,6 +262,21 @@ def _snippet(haystack: str, marker: str) -> str:
     return lines[-1][:300] if lines else ""
 
 
+def owner_blocked(state: dict) -> bool:
+    """True when the *current task* needs the owner, not just the phase.
+
+    A deployment round can be waiting on owner inputs while a review of the
+    deployment templates is perfectly runnable. Treating every mention of
+    "owner" as a stop parked those reviews forever, so a review/verify task is
+    allowed through.
+    """
+    waiting = (state.get("waiting") or "").lower()
+    task = (state.get("task") or "").lower()
+    if "owner" not in waiting:
+        return False
+    return not ("review" in task or "verify" in task or "audit" in task)
+
+
 # --------------------------------------------------------------------- launcher
 
 def _resolve_exe(head: str) -> str | None:
@@ -282,28 +300,51 @@ def split_launcher(template: str) -> list[str]:
 
 
 def dispatch(template: str, prompt: str, timeout: int) -> tuple[int, str, str]:
-    argv = split_launcher(template)
-    if any("{prompt}" in part for part in argv):
-        argv = [part.replace("{prompt}", prompt) for part in argv]
-    else:
-        argv.append(prompt)
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    """Run one launcher.
+
+    ``{prompt}`` is substituted directly. ``{prompt_file}`` is replaced with a
+    UTF-8 temp file, which avoids Windows command-line length and quoting
+    problems for an interactive driver such as Freebuff's.
+    """
+    prompt_file: str | None = None
     try:
-        result = subprocess.run(
-            argv,
-            cwd=str(ROOT),
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=timeout,
-            env=env,
-        )
-    except subprocess.TimeoutExpired:
-        return 124, "", f"relay: launcher timed out after {timeout}s"
-    except OSError as exc:
-        return 127, "", f"relay: {exc}"
-    return result.returncode, result.stdout, result.stderr
+        if "{prompt_file}" in template:
+            fd, path = tempfile.mkstemp(prefix="relay-prompt-", suffix=".txt")
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(prompt)
+            prompt_file = path
+
+        argv = split_launcher(template)
+        if prompt_file is not None:
+            argv = [part.replace("{prompt_file}", prompt_file) for part in argv]
+        if any("{prompt}" in part for part in argv):
+            argv = [part.replace("{prompt}", prompt) for part in argv]
+        elif prompt_file is None:
+            argv.append(prompt)
+
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+        try:
+            result = subprocess.run(
+                argv,
+                cwd=str(ROOT),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=timeout,
+                env=env,
+            )
+        except subprocess.TimeoutExpired:
+            return 124, "", f"relay: launcher timed out after {timeout}s"
+        except OSError as exc:
+            return 127, "", f"relay: {exc}"
+        return result.returncode, result.stdout, result.stderr
+    finally:
+        if prompt_file:
+            try:
+                os.unlink(prompt_file)
+            except OSError:
+                pass
 
 
 # ------------------------------------------------------------------------ cycle
@@ -357,7 +398,7 @@ def cycle(args: argparse.Namespace) -> int:
     # configured, continue through the same bounded dispatch path as OpenCode.
     if pen == "freebuff":
         quiet = minutes_since(state["updated"])
-        parked = "owner" in (state["waiting"] or "").lower()
+        parked = owner_blocked(state)
         freebuff_launcher = launchers.get("freebuff") or ""
         try:
             freebuff_usable = bool(freebuff_launcher) and bool(
@@ -366,7 +407,8 @@ def cycle(args: argparse.Namespace) -> int:
         except (ValueError, IndexError):
             freebuff_usable = False
 
-        # Owner-blocked rounds are intentionally parked, even when both CLIs work.
+        # A task that genuinely needs the owner is parked; a review of that same
+        # phase is allowed through, because it does not need the missing inputs.
         if parked:
             why = "Freebuff has the pen; the round is parked on the owner, so no takeover."
             card = relay.wake_card(round_number, "freebuff", task, why)
@@ -472,6 +514,16 @@ def cycle(args: argparse.Namespace) -> int:
     )
 
     if verdict == "ok":
+        after = relay.board_state()
+        if (after["round"], after["pen"], after["task"]) != (
+            state["round"], state["pen"], state["task"]
+        ):
+            relay.log(
+                f"round {round_number}: {pen} updated the board itself "
+                f"(now round {after['round']}, pen {after['pen']}); leaving that handover intact"
+            )
+            print("relay: worker updated the board; leaving its handover intact")
+            return EXIT_IDLE
         relay.note(pen, [f"Relay ran {pen} (exit 0): {detail}"])
         relay.handover(
             pen, other, f"review round {round_number}: {task}",

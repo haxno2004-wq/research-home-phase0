@@ -132,9 +132,23 @@ agent, finding recorded with the quoted evidence); `not compatible with the vers
 of Windows`, `command not found` → **unavailable** — even when the process exits 0.
 A limit or an unavailable worker is never retried blindly: the pen moves instead.
 
-Default launcher: `opencode run {prompt}` (installed globally, v1.19.6). Configure
-Freebuff's headless Codex CLI per machine in `.handoff/relay.json`, for example
-`{"launchers": {"freebuff": "codex exec --sandbox workspace-write --approve-for-me --ephemeral {prompt}"}}`.
+Default launchers live in `.handoff/relay.json` (git-ignored, per machine):
+
+- **opencode**: `opencode run {prompt}` (installed globally, v1.19.6).
+- **Freebuff**: `python scripts/freebuff_driver.py --prompt-file {prompt_file}
+  --timeout 3300 --transcript .handoff/freebuff-last-session.log`. Freebuff 0.2.38
+  has no initial-prompt or JSON flag; the stdlib driver starts the real interactive
+  CLI, waits for its input prompt, sends the task from a UTF-8 temp file
+  (`{prompt_file}` avoids Windows command-line length and quoting), and watches
+  Freebuff's own `chat-messages.json` for the last assistant turn with
+  `isComplete: true`. It never invents a result: signed-out, limited, crashed or
+  timed-out runs return non-zero. The driver passes `--trust-agents` by default;
+  the repo `.agents/` folder only contains the `frontend-design` skill.
+  **Freebuff's free allowance is limited** (observed 5 free hours/day in limited
+  mode), not unlimited. `freebuff login` is manual and the session can expire; the
+  relay reports "not signed in" as **unavailable** and fails over instead of
+  retrying.
+
 Override either launcher per run with `--launcher agent=cmd`. **If opencode ever reports the stub-postinstall
 error, reinstall with `npm install -g opencode-ai --allow-scripts=opencode-ai`**: npm's
 install-scripts allowlist silently skips the postinstall that fetches the real binary,
@@ -165,6 +179,10 @@ and hands the work to the other agent after 90 minutes.
 
 A round whose `Waiting on` line starts with **owner** is *parked*, not stalled: the
 relay will never take it over, so a task blocked on the human can sit for days.
+Exception: a task whose text contains **review**, **verify** or **audit** still runs,
+because reviewing owner-blocked templates does not need the missing inputs. After a
+clean run the relay re-reads the board and leaves a worker's own handover intact, so
+the round is never advanced twice.
 
 The loop itself is unchanged:
 

@@ -463,6 +463,19 @@ created its first verified backup with no open incident. No scheduler is
 installed yet; only one scheduler (`ops check` every five minutes or `ops loop`)
 may run, and the SQLite lease prevents overlap.
 
+**Agent handoff + relay — automatic failover: ✅ Working (2026-12-02).**
+`HANDOFF.md` is the shared board and `scripts/handoff.py` is its only writer.
+`scripts/relay.py` runs whichever worker holds the pen, classifies the outcome
+(clean, limit, unavailable, error) and moves the pen instead of retrying blindly;
+`.handoff/PAUSE` stops every cycle and `scripts/relay_task.ps1` keeps a windowless
+loop in the Startup folder. Freebuff now runs through `scripts/freebuff_driver.py`,
+which drives the official interactive Freebuff CLI 0.2.38 through a UTF-8 prompt
+file and waits for Freebuff's own `chat-messages.json` completion flag; it never
+claims a run that did not finish. Reviews may run while their phase waits on the
+owner, and a worker's own handover is never advanced twice. **211 tests pass** (1
+existing Starlette/httpx warning). Freebuff's free hours are limited (observed
+5/day in limited mode), not unlimited, and its login stays manual.
+
 **Deployment prep — Phase 9a: 🟡 Templates ready (2026-12-02).**
 `deploy/` now contains a host-agnostic Caddyfile, Caddy/server env templates,
 systemd units for the app, Sentinel, Ops Desk and nightly backups, a narrow

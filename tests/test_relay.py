@@ -32,13 +32,15 @@ BOARD = """# HANDOFF — test board
 """
 
 
-def _setup(tmp_path, pen="opencode", updated=None, waiting=None):
+def _setup(tmp_path, pen="opencode", updated=None, waiting=None, task=None):
     """A temp board with a fresh timestamp, so only the stall tests look stale."""
     board = tmp_path / "HANDOFF.md"
     text = relay.handoff.set_field(BOARD, "Updated", updated or relay.handoff.stamp())
     text = relay.handoff.set_field(text, "Pen", pen)
     if waiting is not None:
         text = relay.handoff.set_field(text, "Waiting on", waiting)
+    if task is not None:
+        text = relay.handoff.set_field(text, "Task", task)
     board.write_text(text, encoding="utf-8")
     return board, tmp_path / ".handoff"
 
@@ -65,6 +67,14 @@ def test_classify_treats_an_incompatible_binary_as_unavailable_despite_exit_zero
     )
     assert verdict == "unavailable"
     assert "not compatible" in detail
+
+
+def test_classify_treats_an_expired_freebuff_login_as_unavailable():
+    verdict, detail = relay.classify(
+        3, "", "freebuff: Freebuff CLI is not signed in; run `freebuff login`"
+    )
+    assert verdict == "unavailable"
+    assert "not signed in" in detail
 
 
 def test_a_clean_run_moves_the_pen_to_the_reviewer(tmp_path, capsys):
@@ -186,3 +196,56 @@ def test_dry_run_writes_nothing(tmp_path):
                        "--launcher", "opencode=" + _fake(tmp_path, "ok.py", "print('ran')")])
     assert code == relay.EXIT_IDLE
     assert board.read_text(encoding="utf-8") == before
+
+
+def test_a_review_can_run_while_the_phase_waits_on_the_owner(tmp_path):
+    board, state = _setup(
+        tmp_path, pen="freebuff", waiting="owner — VPS host, domain",
+        task="Review Phase 9a deployment templates",
+    )
+    fake = _fake(tmp_path, "review.py", "print('reviewed the templates')")
+    code = relay.main(["--board", str(board), "--state-dir", str(state), "--cooldown", "0",
+                       "--launcher", "freebuff=" + fake])
+    assert code == relay.EXIT_IDLE
+    text = board.read_text(encoding="utf-8")
+    assert relay.handoff.field(text, "Pen") == "opencode"
+    assert "review round 3" in relay.handoff.field(text, "Task")
+    assert "reviewed the templates" in (state / "relay.log").read_text(encoding="utf-8")
+
+
+def test_prompt_file_placeholder_is_written_then_removed(tmp_path):
+    script = tmp_path / "read_prompt.py"
+    script.write_text(
+        "import pathlib, sys\n"
+        "path = pathlib.Path(sys.argv[1])\n"
+        "print(path.read_text(encoding='utf-8'))\n"
+        "print('PROMPT_PATH=' + str(path))\n",
+        encoding="utf-8",
+    )
+    template = f'"{sys.executable}" "{script}" {{prompt_file}}'
+    code, out, err = relay.dispatch(template, "line one\nline two", 30)
+    assert code == 0
+    assert err == ""
+    assert "line one\nline two" in out
+    path = Path(out.split("PROMPT_PATH=", 1)[1].strip().splitlines()[0])
+    assert not path.exists()
+
+
+def test_a_worker_handover_is_not_advanced_twice(tmp_path):
+    board, state = _setup(tmp_path)
+    handoff_script = ROOT / "scripts" / "handoff.py"
+    body = (
+        "import subprocess, sys\n"
+        f"subprocess.run([sys.executable, {str(handoff_script)!r}, '--board', sys.argv[1], "
+        "'handover', '--from', 'opencode', '--to', 'freebuff', "
+        "'--task', 'worker-chosen task', '--note', 'worker did it'])\n"
+    )
+    fake = _fake(tmp_path, "handover.py", body) + f' "{board}"'
+    code = relay.main(["--board", str(board), "--state-dir", str(state), "--cooldown", "0",
+                       "--launcher", "opencode=" + fake])
+    assert code == relay.EXIT_IDLE
+    text = board.read_text(encoding="utf-8")
+    assert relay.handoff.field(text, "Round") == "4"
+    assert relay.handoff.field(text, "Pen") == "freebuff"
+    assert relay.handoff.field(text, "Task") == "worker-chosen task"
+    assert "leaving that handover intact" in (state / "relay.log").read_text(encoding="utf-8")

@@ -29,10 +29,27 @@
   the exe reported itself as "not compatible with the version of Windows".
   `npm install -g opencode-ai --allow-scripts=opencode-ai` installs the real binary
   (1.19.6, `opencode run <message>`), which is now the relay's default launcher.
-- **`tests/test_relay.py`** (12 tests): classification (limits vs plain failures vs an
-  incompatible binary that still exits 0), clean-run handover, limit failover + finding,
-  unavailable launcher, stall takeover, no-fallback parking, cooldown, pause switch and
-  dry run, all on temp boards and fake launchers.
+- **`tests/test_relay.py`** (16 tests): classification (limits vs plain failures vs an
+  incompatible binary that still exits 0 vs an expired Freebuff login), clean-run
+  handover, limit failover + finding, unavailable launcher, stall takeover,
+  no-fallback parking, cooldown, pause switch, dry run, `{prompt_file}` round trip,
+  the owner-review exemption and the no-double-handover guard, all on temp boards
+  and fake launchers.
+- **`scripts/freebuff_driver.py`** (stdlib only): drives the official interactive
+  Freebuff CLI 0.2.38, which has no headless or initial-prompt flag. It starts the
+  real CLI, waits for its input prompt, sends one task from a UTF-8 `{prompt_file}`
+  (avoiding Windows command-line length and quoting), and treats the last assistant
+  turn in Freebuff's own `chat-messages.json` with `isComplete: true` as done.
+  Signed-out, limited, crashed and timed-out runs return non-zero; no result is
+  invented. `tests/test_freebuff_driver.py` pins the screen cleaning, prompt
+  normalization, completion parser, chat-path and launcher rules. Freebuff's free
+  allowance is **limited** (observed 5 free hours/day in limited mode), not
+  unlimited, and `freebuff login` stays a manual browser step.
+- **Relay**: `{prompt_file}` support, an owner-review exemption (a
+  review/verify/audit task may run while its phase waits on the owner), a post-run
+  board re-read that leaves a worker's own handover intact (no double round
+  advance), and `not signed in` / `not found on path` classified as unavailable.
+  Full suite: **211 passed**, 1 existing Starlette/httpx deprecation warning.
 
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
