@@ -42,7 +42,12 @@ def test_extract_completed_reply_ignores_incomplete_turns():
         },
     ]
     reply = driver.extract_completed_reply(messages)
-    assert reply == {"text": "done", "tools": ["write_file"], "completion": "12s"}
+    assert reply == {
+        "text": "done",
+        "tools": ["write_file"],
+        "completion": "12s",
+        "interrupted": False,
+    }
 
 
 def test_extract_completed_reply_accepts_a_completed_turn_with_no_final_text():
@@ -52,6 +57,72 @@ def test_extract_completed_reply_accepts_a_completed_turn_with_no_final_text():
     assert reply is not None
     assert reply["text"] == ""
     assert reply["tools"] == ["run_terminal_command"]
+    assert reply["interrupted"] is False
+
+
+def test_extract_completed_reply_marks_an_interrupted_turn():
+    messages = [
+        {
+            "variant": "ai",
+            "isComplete": True,
+            "completionTime": None,
+            "blocks": [
+                {"type": "text", "textType": "reasoning", "content": "checking the templates"},
+                {"type": "text", "textType": "reasoning", "content": "more work [response interrupted]"},
+            ],
+        }
+    ]
+    reply = driver.extract_completed_reply(messages)
+    assert reply is not None
+    assert reply["interrupted"] is True
+    assert reply["completion"] is None
+
+
+def test_message_interrupted_checks_reasoning_blocks_too():
+    assert driver.message_interrupted(
+        {"blocks": [{"type": "text", "textType": "reasoning", "content": "work [response interrupted]"}]}
+    )
+    assert not driver.message_interrupted({"blocks": [{"type": "text", "content": "done"}]})
+
+
+def test_run_state_error_reads_the_cli_error():
+    state = {
+        "output": {
+            "type": "error",
+            "message": "The session ended before this response completed.",
+        }
+    }
+    assert driver.run_state_error(state) == "The session ended before this response completed."
+
+
+def test_run_state_error_ignores_a_finished_turn_and_bad_input():
+    assert driver.run_state_error({"output": {"type": "lastMessage", "value": []}}) is None
+    assert driver.run_state_error({}) is None
+    assert driver.run_state_error(None) is None
+
+
+def test_completion_problem_rejects_an_interrupted_turn_with_the_cli_error():
+    reply = {"text": "", "tools": [], "completion": None, "interrupted": True}
+    state = {
+        "output": {
+            "type": "error",
+            "message": "The session ended before this response completed.",
+        }
+    }
+    assert driver.completion_problem(reply, state) == (
+        "The session ended before this response completed."
+    )
+
+
+def test_completion_problem_accepts_a_finished_turn():
+    reply = {"text": "done", "tools": [], "completion": "2s", "interrupted": False}
+    state = {"output": {"type": "lastMessage", "value": []}}
+    assert driver.completion_problem(reply, state) is None
+
+
+def test_completion_problem_rejects_a_missing_completion_time():
+    reply = {"text": "done", "tools": [], "completion": None, "interrupted": False}
+    assert driver.completion_problem(reply, None) == "no completion time was recorded"
 
 
 def test_newest_new_chat_ignores_old_directories(tmp_path):

@@ -39,10 +39,13 @@
   Freebuff CLI 0.2.38, which has no headless or initial-prompt flag. It starts the
   real CLI, waits for its input prompt, sends one task from a UTF-8 `{prompt_file}`
   (avoiding Windows command-line length and quoting), and treats the last assistant
-  turn in Freebuff's own `chat-messages.json` with `isComplete: true` as done.
-  Signed-out, limited, crashed and timed-out runs return non-zero; no result is
-  invented. `tests/test_freebuff_driver.py` pins the screen cleaning, prompt
-  normalization, completion parser, chat-path and launcher rules. Freebuff's free
+  turn in Freebuff's own `chat-messages.json` with `isComplete: true` as done,
+  but only when it also records a non-null `completionTime` and `run-state.json`
+  is not an error; an interrupted session is reported as unfinished, not as
+  work done. Signed-out, interrupted, limited, crashed and timed-out runs return
+  non-zero; no result is invented. `tests/test_freebuff_driver.py` pins the
+  screen cleaning, prompt normalization, completion parser, interruption
+  marker, run-state error, chat-path and launcher rules. Freebuff's free
   allowance is **limited** (observed 5 free hours/day in limited mode), not
   unlimited, and `freebuff login` stays a manual browser step.
 - **Relay**: `{prompt_file}` support, an owner-review exemption (a
@@ -74,6 +77,20 @@
 - `AGENTS.md` handoff section now documents the board and the commands both agents run
   at the start and end of every turn; `README.md` folder map mentions `handoff.py`,
   the relay and `deploy/`.
+
+### Fixed
+- **Freebuff completion false positive**: the driver scanned the whole terminal
+  for generic words such as "rate limit" (including text from the agent's own
+  review) and closed the session. It now requires a non-null `completionTime`
+  and a non-error `run-state.json`; `isComplete` alone is not success. Tests
+  cover the `[response interrupted]` marker and the CLI's run-state error.
+- **Deploy review findings**: the restore drill now creates a temp directory
+  owned by `haxno` (the previous `mktemp -d` was 700 owned by the admin, so the
+  restore failed), the live-restore block starts in `$APP_DIR`, the dead
+  `ALLOW_PAID_PROVIDERS` switch is gone from the templates and docs, and backup
+  archives are chmod 600 with the backup directory 700.
+- Full suite: **218 passed, 1 skipped** (POSIX-only permission test), 1 existing
+  Starlette/httpx deprecation warning.
 
 ## v0.10.0 - 2026-12-01 - Ops Desk (multi-agent monitoring)
 

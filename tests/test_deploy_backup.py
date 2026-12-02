@@ -2,7 +2,9 @@
 
 import importlib.util
 import json
+import os
 import sqlite3
+import stat
 import tarfile
 from pathlib import Path
 
@@ -59,6 +61,13 @@ def test_backup_contains_only_database_documents_and_manifest(hub):
         "manifest.json",
         "documents/upload-one.pdf",
     }
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_archive_and_backup_directory_are_private(hub):
+    result = _create(hub)
+    assert stat.S_IMODE(Path(result["archive"]).stat().st_mode) == 0o600
+    assert stat.S_IMODE(hub["backups"].stat().st_mode) == 0o700
 
 
 def test_verify_reports_real_counts_and_digests(hub):

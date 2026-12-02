@@ -93,7 +93,7 @@ def test_env_template_has_no_secret_values_and_uses_real_names():
     active = dict(_active_env(env))
 
     assert active["RH_TRUST_PROXY"] == "1"
-    assert active["ALLOW_PAID_PROVIDERS"] == "false"
+    assert "ALLOW_PAID_PROVIDERS" not in active
     assert active["OPENALEX_API_KEY"] == ""
     assert active["GEMINI_API_KEY"] == ""
     assert active["GROQ_API_KEY"] == ""

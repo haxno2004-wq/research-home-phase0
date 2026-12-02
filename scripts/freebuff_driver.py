@@ -3,11 +3,13 @@
 Freebuff 0.2.38 has no initial-prompt flag and no JSON mode. It is a terminal UI.
 This driver starts the real CLI, waits for its input prompt, sends one task as a
 single line, watches Freebuff's own ``chat-messages.json`` for a completed
-assistant turn, then closes the session.
+assistant turn, and confirms that ``run-state.json`` did not end in an error.
 
 It does not bypass authentication, invent a result, or claim work that did not
-happen. If the CLI is signed out, rate-limited, exits, or never completes, the
-driver says so and returns a non-zero status.
+happen. A turn only counts when the CLI records a completion time and its run
+state is not an error; a signed-out, interrupted, failed or timed-out run returns
+a non-zero status. The screen is never scanned for generic words like
+"rate limit", because the agent's own review text can contain them.
 
 Usage:
     python scripts/freebuff_driver.py --prompt-file .handoff/task.txt
@@ -33,24 +35,14 @@ DEFAULT_READY_TIMEOUT = 120
 DEFAULT_TIMEOUT = 3600
 MAX_SCREEN_BYTES = 2 * 1024 * 1024
 SCREEN_TAIL = 2500
+RUN_STATE_NAME = "run-state.json"
+INTERRUPTED_MARKER = "[response interrupted]"
 
 READY_MARKERS = ("Enter a coding task", "Add to the current task")
 LOGIN_MARKERS = (
     "Press ENTER to login",
     "not signed in",
     "No authentication token",
-)
-LIMIT_MARKERS = (
-    "usage limit",
-    "rate limit",
-    "ratelimit",
-    "quota exhausted",
-    "out of hours",
-    "limit reached",
-    "too many requests",
-    "insufficient credits",
-    "402",
-    "429",
 )
 
 CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -75,6 +67,54 @@ def clean_screen(data: bytes | str) -> str:
 def normalize_prompt(prompt: str) -> str:
     """The TUI submits on Enter, so the task is sent as one line."""
     return " ".join(prompt.split())
+
+
+def _message_texts(message: object) -> list[str]:
+    """Every text field a message carries, including reasoning blocks."""
+    if not isinstance(message, dict):
+        return []
+    texts: list[str] = []
+    content = message.get("content")
+    if isinstance(content, str):
+        texts.append(content)
+    for block in message.get("blocks") or []:
+        if isinstance(block, dict) and isinstance(block.get("content"), str):
+            texts.append(block["content"])
+    return texts
+
+
+def message_interrupted(message: object) -> bool:
+    """The CLI marks a turn it had to abandon with this literal marker."""
+    return any(INTERRUPTED_MARKER in text for text in _message_texts(message))
+
+
+def run_state_error(state: object) -> str | None:
+    """The CLI's own error text, if its run state ended with one.
+
+    A completed turn writes ``output.type == "lastMessage"``. An abandoned
+    session writes ``output.type == "error"`` (observed message: "The session
+    ended before this response completed"). Reading this is safer than scanning
+    the screen, because the agent's own reasoning can quote words like
+    "rate limit" while reviewing code.
+    """
+    if not isinstance(state, dict):
+        return None
+    output = state.get("output")
+    if not isinstance(output, dict) or output.get("type") != "error":
+        return None
+    message = output.get("message")
+    if isinstance(message, str) and message.strip():
+        return message.strip()
+    return "Freebuff reported an error"
+
+
+def completion_problem(reply: dict[str, object], state: object) -> str | None:
+    """Why a completed-looking turn cannot be trusted, or None if it is real."""
+    if reply.get("interrupted"):
+        return run_state_error(state) or "response was interrupted before it finished"
+    if not reply.get("completion"):
+        return run_state_error(state) or "no completion time was recorded"
+    return None
 
 
 def extract_completed_reply(messages: object) -> dict[str, object] | None:
@@ -106,6 +146,7 @@ def extract_completed_reply(messages: object) -> dict[str, object] | None:
             "text": "\n\n".join(texts).strip(),
             "tools": tools,
             "completion": message.get("completionTime"),
+            "interrupted": message_interrupted(message),
         }
     return None
 
@@ -271,22 +312,28 @@ class Session:
             text = self.screen.text()
             if any(marker in text for marker in LOGIN_MARKERS):
                 raise DriverError("Freebuff CLI is not signed in; run `freebuff login`")
-            lowered = text.lower()
-            for marker in LIMIT_MARKERS:
-                if marker in lowered:
-                    raise DriverError(f"Freebuff reported a limit: {marker}")
-            if self.proc.poll() is not None:
-                raise DriverError(
-                    "Freebuff exited before completing the task: " + self.screen.tail(1200)
-                )
             if chat_dir is None:
                 chat_dir = newest_new_chat(config_dir, cwd, before)
+            state = read_json(chat_dir / RUN_STATE_NAME) if chat_dir is not None else None
             if chat_dir is not None:
                 reply = extract_completed_reply(read_json(chat_dir / "chat-messages.json"))
                 if reply is not None:
+                    problem = completion_problem(reply, state)
+                    if problem:
+                        raise DriverError(f"Freebuff did not finish: {problem}")
                     return reply
+            if self.proc.poll() is not None:
+                error = run_state_error(state)
+                if error:
+                    raise DriverError(f"Freebuff session ended: {error}")
+                raise DriverError(
+                    "Freebuff exited before completing the task: " + self.screen.tail(1200)
+                )
             time.sleep(1)
-        raise DriverError(f"Freebuff did not complete the task in {timeout}s")
+        state = read_json(chat_dir / RUN_STATE_NAME) if chat_dir is not None else None
+        error = run_state_error(state)
+        suffix = f" ({error})" if error else ""
+        raise DriverError(f"Freebuff did not complete the task in {timeout}s{suffix}")
 
     def close(self) -> None:
         try:

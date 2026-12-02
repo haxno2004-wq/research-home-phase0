@@ -141,8 +141,12 @@ Default launchers live in `.handoff/relay.json` (git-ignored, per machine):
   CLI, waits for its input prompt, sends the task from a UTF-8 temp file
   (`{prompt_file}` avoids Windows command-line length and quoting), and watches
   Freebuff's own `chat-messages.json` for the last assistant turn with
-  `isComplete: true`. It never invents a result: signed-out, limited, crashed or
-  timed-out runs return non-zero. The driver passes `--trust-agents` by default;
+  `isComplete: true`. A turn only counts when it also records a non-null
+  `completionTime` and `run-state.json` is not an error; `isComplete` alone is
+  not enough, and the driver never scans the screen for generic words like
+  "rate limit" because the agent's own review text can contain them. It never
+  invents a result: signed-out, interrupted, failed or timed-out runs return
+  non-zero. The driver passes `--trust-agents` by default;
   the repo `.agents/` folder only contains the `frontend-design` skill.
   **Freebuff's free allowance is limited** (observed 5 free hours/day in limited
   mode), not unlimited. `freebuff login` is manual and the session can expire; the

@@ -131,7 +131,7 @@ sudoedit .env
 At minimum:
 
 - keep `RH_TRUST_PROXY=1` because Caddy is the only listener;
-- leave `ALLOW_PAID_PROVIDERS=false`;
+- there is no paid-provider switch: the AI router has no paid fallback;
 - leave `OPENALEX_API_KEY=` blank until you create the free key;
 - leave `RH_RESTART_CMD` commented until the sudoers rule is installed;
 - leave `RH_OPS_NOTIFY=log` until a free notification channel is tested.
@@ -307,11 +307,13 @@ Restore into a throwaway directory and compare real counts:
 
 ```bash
 DRILL=$(mktemp -d)
+sudo chown haxno:haxno "$DRILL"
+sudo chmod 700 "$DRILL"
 sudo -u haxno .venv/bin/python deploy/backup.py restore \
   --archive "$ARCHIVE" --target "$DRILL"
 sudo -u haxno .venv/bin/python -c \
   "import sqlite3; print(sqlite3.connect('$DRILL/research_hub.db').execute('select count(*) from papers').fetchone()[0])"
-find "$DRILL/documents" -type f | wc -l
+sudo find "$DRILL/documents" -type f | wc -l
 ```
 
 Compare the database count and document count with the live app. A restore is
@@ -328,6 +330,7 @@ Take a pre-restore backup first, stop the service, and never restore over a
 running database:
 
 ```bash
+cd "$APP_DIR"
 sudo systemctl stop haxno-research-hub.service
 sudo -u haxno .venv/bin/python deploy/backup.py backup --keep 14
 sudo -u haxno mv data/research_hub.db data/research_hub.db.pre-restore

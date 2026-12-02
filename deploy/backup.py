@@ -196,6 +196,10 @@ def create_backup(db_path: str | Path = "data/research_hub.db",
     docs = Path(documents)
     target = Path(backup_dir)
     target.mkdir(parents=True, exist_ok=True)
+    try:
+        target.chmod(0o700)
+    except OSError:
+        pass
 
     with tempfile.TemporaryDirectory(prefix="haxno-backup-") as temp:
         temp_dir = Path(temp)
@@ -233,6 +237,12 @@ def create_backup(db_path: str | Path = "data/research_hub.db",
         except Exception:
             archive.unlink(missing_ok=True)
             raise
+
+    # Archives contain uploaded documents, so never rely on the caller's umask.
+    try:
+        archive.chmod(0o600)
+    except OSError:
+        pass
 
     verify_archive(archive)
     copied = None
