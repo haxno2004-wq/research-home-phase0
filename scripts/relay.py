@@ -221,7 +221,7 @@ class Relay:
             f"**Agent needed:** {agent}\n"
             f"**Task:** {task}\n"
             f"**Why:** {why}\n\n"
-            "The relay cannot start this worker by itself. Open the agent and paste:\n\n"
+            "The relay is not starting this worker automatically. Open the agent and paste:\n\n"
             f"    resume HAXNO relay round {round_number} — read HANDOFF.md, "
             f"run scripts/handoff.py status --as {agent}, then do the task.\n"
         )
@@ -262,19 +262,25 @@ def _snippet(haystack: str, marker: str) -> str:
     return lines[-1][:300] if lines else ""
 
 
+REVIEW_PREFIXES = ("review", "re-review", "verify", "audit")
+
+
 def owner_blocked(state: dict) -> bool:
     """True when the *current task* needs the owner, not just the phase.
 
     A deployment round can be waiting on owner inputs while a review of the
     deployment templates is perfectly runnable. Treating every mention of
-    "owner" as a stop parked those reviews forever, so a review/verify task is
-    allowed through.
+    "owner" as a stop parked those reviews forever, so a task that *starts*
+    with a review verb is allowed through. The verb must be the first word: a
+    deployment task that merely mentions "verify" in a later clause still needs
+    the missing host, domain and keys, so it stays parked.
     """
     waiting = (state.get("waiting") or "").lower()
-    task = (state.get("task") or "").lower()
+    task = (state.get("task") or "").strip().lower()
     if "owner" not in waiting:
         return False
-    return not ("review" in task or "verify" in task or "audit" in task)
+    first = task.split(None, 1)[0].rstrip(":,-") if task else ""
+    return first not in REVIEW_PREFIXES
 
 
 # --------------------------------------------------------------------- launcher
@@ -393,12 +399,24 @@ def cycle(args: argparse.Namespace) -> int:
     other = "freebuff" if pen == "opencode" else "opencode"
     launchers = load_launchers(args, relay)
 
+    # A round that needs the owner is parked for whichever worker holds the pen.
+    # A review task may still run, because reviewing owner-blocked templates does
+    # not need the missing inputs; its verb must be the task's first word.
+    if owner_blocked(state):
+        why = f"{pen} has the pen; the round is parked on the owner, so no dispatch."
+        if args.dry_run:
+            print(f"relay: {why}")
+            return EXIT_IDLE
+        card = relay.wake_card(round_number, pen, task, why)
+        relay.log(f"round {round_number}: wake card written for {pen} (owner parked)")
+        print(card)
+        return EXIT_HUMAN
+
     # A desktop Freebuff chat may have no CLI configured. In that case leave a
     # wake card, or pass a stalled turn to OpenCode. When a Freebuff CLI is
     # configured, continue through the same bounded dispatch path as OpenCode.
     if pen == "freebuff":
         quiet = minutes_since(state["updated"])
-        parked = owner_blocked(state)
         freebuff_launcher = launchers.get("freebuff") or ""
         try:
             freebuff_usable = bool(freebuff_launcher) and bool(
@@ -406,15 +424,6 @@ def cycle(args: argparse.Namespace) -> int:
             )
         except (ValueError, IndexError):
             freebuff_usable = False
-
-        # A task that genuinely needs the owner is parked; a review of that same
-        # phase is allowed through, because it does not need the missing inputs.
-        if parked:
-            why = "Freebuff has the pen; the round is parked on the owner, so no takeover."
-            card = relay.wake_card(round_number, "freebuff", task, why)
-            relay.log(f"round {round_number}: wake card written for freebuff (owner parked)")
-            print(card)
-            return EXIT_HUMAN
 
         if not freebuff_usable:
             stalled = (

@@ -29,12 +29,13 @@
   the exe reported itself as "not compatible with the version of Windows".
   `npm install -g opencode-ai --allow-scripts=opencode-ai` installs the real binary
   (1.19.6, `opencode run <message>`), which is now the relay's default launcher.
-- **`tests/test_relay.py`** (16 tests): classification (limits vs plain failures vs an
+- **`tests/test_relay.py`** (19 tests): classification (limits vs plain failures vs an
   incompatible binary that still exits 0 vs an expired Freebuff login), clean-run
   handover, limit failover + finding, unavailable launcher, stall takeover,
   no-fallback parking, cooldown, pause switch, dry run, `{prompt_file}` round trip,
-  the owner-review exemption and the no-double-handover guard, all on temp boards
-  and fake launchers.
+  the owner-review exemption (verb must be the task's first word), a deployment
+  task that merely mentions `verify` staying parked, and the no-double-handover
+  guard, all on temp boards and fake launchers.
 - **`scripts/freebuff_driver.py`** (stdlib only): drives the official interactive
   Freebuff CLI 0.2.38, which has no headless or initial-prompt flag. It starts the
   real CLI, waits for its input prompt, sends one task from a UTF-8 `{prompt_file}`
@@ -89,7 +90,13 @@
   restore failed), the restore-drill and live-restore blocks start in `$APP_DIR`,
   the dead `ALLOW_PAID_PROVIDERS` switch is gone from the templates and docs, and
   backup archives are chmod 600 with the backup directory 700.
-- Full suite: **218 passed, 1 skipped** (POSIX-only permission test), 1 existing
+- **Owner-review exemption tightened**: the relay used to let any task containing
+  "review", "verify" or "audit" run while the round waited on the owner. A real
+  deployment task that merely mentioned `systemd-analyze verify` could therefore
+  start without the missing VPS, domain and keys. The verb must now be the task's
+  **first word**; other owner-blocked tasks stay parked. Tests cover both the
+  exemption and a deployment task that only mentions verify.
+- Full suite: **220 passed, 1 skipped** (POSIX-only permission test), 1 existing
   Starlette/httpx deprecation warning.
 
 ## v0.10.0 - 2026-12-01 - Ops Desk (multi-agent monitoring)

@@ -183,10 +183,11 @@ and hands the work to the other agent after 90 minutes.
 
 A round whose `Waiting on` line starts with **owner** is *parked*, not stalled: the
 relay will never take it over, so a task blocked on the human can sit for days.
-Exception: a task whose text contains **review**, **verify** or **audit** still runs,
-because reviewing owner-blocked templates does not need the missing inputs. After a
-clean run the relay re-reads the board and leaves a worker's own handover intact, so
-the round is never advanced twice.
+Exception: a task whose **first word** is **review**, **re-review**, **verify** or
+**audit** still runs, because reviewing owner-blocked templates does not need the
+missing inputs. A deployment task that merely mentions `verify` later in its text
+stays parked. After a clean run the relay re-reads the board and leaves a worker's
+own handover intact, so the round is never advanced twice.
 
 The loop itself is unchanged:
 

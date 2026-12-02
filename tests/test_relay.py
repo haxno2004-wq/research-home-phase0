@@ -213,6 +213,34 @@ def test_a_review_can_run_while_the_phase_waits_on_the_owner(tmp_path):
     assert "reviewed the templates" in (state / "relay.log").read_text(encoding="utf-8")
 
 
+def test_a_deployment_task_that_only_mentions_verify_stays_parked(tmp_path, capsys):
+    # The verb has to be the task's first word. This real round-8 task mentions
+    # systemd-analyze verify but still needs the owner's VPS, domain and keys.
+    board, state = _setup(
+        tmp_path, pen="opencode", waiting="owner — VPS host, domain",
+        task="Phase 9a deployment: collect owner inputs, then run caddy validate + systemd-analyze verify",
+    )
+    fake = _fake(tmp_path, "deploy.py", "print('deployed without the owner inputs')")
+    code = relay.main(["--board", str(board), "--state-dir", str(state), "--cooldown", "0",
+                       "--launcher", "opencode=" + fake])
+    assert code == relay.EXIT_HUMAN
+    assert relay.handoff.field(board.read_text(encoding="utf-8"), "Pen") == "opencode"
+    assert "parked on the owner" in capsys.readouterr().out
+    assert "deployed without the owner inputs" not in (state / "relay.log").read_text(encoding="utf-8")
+
+
+def test_owner_blocked_requires_a_review_verb_as_the_first_word():
+    def blocked(task):
+        return relay.owner_blocked({"waiting": "owner — inputs", "task": task})
+
+    assert not blocked("Review the deployment templates")
+    assert not blocked("re-review the backup restore")
+    assert not blocked("verify the Caddy config")
+    assert not blocked("audit the systemd units")
+    assert blocked("Phase 9a deployment: verify the Caddy config")
+    assert not relay.owner_blocked({"waiting": "nothing", "task": "Review the templates"})
+
+
 def test_prompt_file_placeholder_is_written_then_removed(tmp_path):
     script = tmp_path / "read_prompt.py"
     script.write_text(

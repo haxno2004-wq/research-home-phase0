@@ -474,10 +474,12 @@ file and waits for Freebuff's own `chat-messages.json` completion flag; a turn
 only counts with a non-null completion time and a non-error `run-state.json`, so
 an interrupted session is never reported as work done. It never claims a run
 that did not finish. Reviews may run while their phase waits on the owner, and a
-worker's own handover is never advanced twice. **218 tests pass, 1 POSIX-only
-permission test skipped** (1 existing Starlette/httpx warning). Freebuff's free
-hours are limited (observed 5/day in limited mode), not unlimited, and its login
-stays manual.
+worker's own handover is never advanced twice. The owner-review exemption only
+applies when a review/verify/audit verb is the task's first word, so a deployment
+task that merely mentions `verify` stays parked without its inputs. **220 tests
+pass, 1 POSIX-only permission test skipped** (1 existing Starlette/httpx warning).
+Freebuff's free hours are limited (observed 5/day in limited mode), not unlimited,
+and its login stays manual.
 
 **Deployment prep — Phase 9a: 🟡 Templates ready (2026-12-02).**
 `deploy/` now contains a host-agnostic Caddyfile, Caddy/server env templates,
