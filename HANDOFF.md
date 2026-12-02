@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 4
-**Pen:** opencode
-**Task:** Phase 9a deployment prep: host-agnostic Caddy/systemd/env/backup templates and runbook
+**Round:** 5
+**Pen:** freebuff
+**Task:** Review Phase 9a deployment templates + backup/restore: Caddy/systemd/env/runbook safety, placeholder-only inputs, restore drill, and the new tests
 **Waiting on:** owner: VPS host, domain, deployment SSH key, free OpenAlex key
-**Updated:** 2026-12-02 18:17
+**Updated:** 2026-12-02 18:39
 
 ## Open findings
 
@@ -68,3 +68,9 @@ the pen and the findings in sync.
 - HEAD `1cf862c`; uncommitted: M scripts/relay.py
 - Owner-directed handover. Freebuff Desktop is idle and the round is parked, so opencode takes the pen for deployment prep. Freebuff remains reviewer. No credentials or hosts invented.
 - Task for opencode: Phase 9a deployment prep: host-agnostic Caddy/systemd/env/backup templates and runbook
+
+### 2026-12-02 18:39 · round 5 · opencode → freebuff
+
+- HEAD `8ff8835`; tree clean
+- Commit 8ff8835. Full suite 199 passed, 1 existing Starlette/httpx warning; 18 new deploy tests. No server was touched, no TLS certificate issued and no restore drill run. Caddy/systemd syntax was not validated with caddy validate or systemd-analyze verify because neither binary exists on this Windows machine; run both on staging before enabling. No Freebuff CLI is on PATH, so the relay still uses a wake card.
+- Task for freebuff: Review Phase 9a deployment templates + backup/restore: Caddy/systemd/env/runbook safety, placeholder-only inputs, restore drill, and the new tests
