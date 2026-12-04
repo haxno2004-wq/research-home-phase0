@@ -65,6 +65,19 @@
   `PROJECT_STATUS.md` and `README.md`; the Folded V mark and the Veriloquy assets
   are on hold.
 
+### Naming evidence + owner selection (2026-12-04)
+- **Added `branding/NAMING_DECISION_MEMO.md`** with dated registry, USPTO, UKIPO,
+  Companies House and namespace checks for Evidencefold, HAXNO Labs and
+  Witnessfold. Corrected the second pass's `haxno.com` record to the current
+  2026-10-22 DropCatch.com 454 LLC registration with NameBright nameservers and
+  a HugeDomains listing; verified HAXNO CRYPTO's 36.6K+ followers and the
+  haxNode warez/uBlock badware entry, and marked the Telegram "paid courses"
+  detail unverified. Recorded Witnessfold's UKIPO phonetic neighbour **THE DARK
+  PICTURES WINTERFOLD** in classes 9/41/42.
+- **Owner selection:** parent/studio-only scope; **Evidencefold** taken forward
+  for a professional trademark search and registrar checkout only. No domain,
+  trademark or company was bought, reserved or cleared.
+
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
   server `.env` template, systemd units for the app/Sentinel/Ops, Sentinel and

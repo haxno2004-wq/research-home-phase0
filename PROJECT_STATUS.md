@@ -21,7 +21,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ✅ Done (v0.9.6, 2026-12-01, ahead of schedule) |
 | Ops | Ops Desk: multi-agent monitoring (sentinel/flow/security/data_guard), incident lifecycle, notifications, CLI | ✅ Done (v0.10.0, 2026-12-01) |
-| Brand | Studio name, logo and static showcase plan | 🔴 Blocked: Veriloquy rejected by owner (2026-12-04); replacement name + domain pending |
+| Brand | Studio name, logo and static showcase plan | 🔴 Evidencefold selected 2026-12-04 for professional search + registrar checkout only; no purchase or clearance yet |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | 🟡 Prep: host-agnostic templates ready (2026-12-02); execution blocked on owner inputs |
 
@@ -495,20 +495,24 @@ rejection, pruning, CLI errors and the templates' loopback/hardening/secret
 rules. **Nothing was deployed:** no server was touched, no DNS or certificate
 exists, no restore drill has run and no owner credential was invented.
 
-**Branding — parent name: 🔴 Blocked on owner (2026-12-04).**
+**Branding — parent name: 🔴 Evidencefold selected (2026-12-04), not cleared.**
 The owner rejected **Veriloquy** on 2026-12-04 as a poor fit for the research
 website; the 2026-12-01 approval is superseded. **HAXNO Research Hub** remains
-the flagship product. `branding/NAMING_AUDIT.md` records the replacement search:
-the `.com` namespace is saturated for almost every natural candidate, and the
-shortlist is **Evidencefold** (recommended fresh name; `evidencefold.com` returned
-no registry record on 2026-12-04), **HAXNO Labs** (fallback; `haxnolabs.com`
-returned no registry record), **Archivefold** and **Ecdotics** (narrower
-alternatives). None of this is availability or clearance: no domain was bought,
-no professional trademark or company-registry search was run, and an RDAP 404 is
-only a lead. The Folded V mark and the `veriloquy-*.svg` files are on hold; do
-not adopt them in the app or site until the owner chooses. Before public use:
-registrar confirmation, professional trademark search (classes 9/42),
-company-registry check, handles and an OFL wordmark font.
+the flagship product. On 2026-12-04 the owner confirmed **parent/studio-only**
+scope and selected **Evidencefold** to take forward for a professional trademark
+search and a registrar checkout — **no purchase, reservation or clearance yet**.
+`branding/NAMING_DECISION_MEMO.md` is the dated record: USPTO exact searches are
+clear for `evidencefold` (the live **EVIDENCE FOLDER** class-016 mark remains a
+risk), UKIPO Similar returns no matching marks, `evidencefold.com` shows no
+registry record at about $11.81/year, and no exact UK company or
+GitHub/npm/PyPI namespace was found. The second-pass alternative **Witnessfold**
+is namespace-clean but not trademark-clean (UKIPO: THE DARK PICTURES WINTERFOLD,
+classes 9/41/42); **HAXNO Labs** remains a fallback only with explicit risk
+acceptance (`haxno.com` marketplace listing; live HANNO in classes 9/35/42/44).
+The Folded V mark and the `veriloquy-*.svg` files stay on hold until the search
+and registrar checks are complete. Before public use: professional trademark
+search (classes 9/42, US/UK/EU), registrar checkout, company-registry check,
+handles and an OFL wordmark font.
 
 **Next — Phase 9a deployment (critical path).** The templates and runbook are
 ready, but nothing new ships until the host exists. Required owner inputs: the

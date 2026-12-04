@@ -1,14 +1,17 @@
-# COMPANY SITE PLAN — parent name pending
+# COMPANY SITE PLAN — Evidencefold selected, pending clearance
 
-> **Name pending 2026-12-04.** Veriloquy was rejected by the owner. Read
-> "Veriloquy" below as a placeholder for the replacement parent name. Do not
-> build or publish this site until a name and domain are chosen. See
-> `branding/NAMING_AUDIT.md`.
+> **Name selected 2026-12-04, not cleared.** The owner rejected Veriloquy and
+> selected **Evidencefold** for the parent/studio, for a professional trademark
+> search and registrar checkout only. Read "Veriloquy" below as a placeholder for
+> Evidencefold until the domain is bought and the search clears. Do not scaffold,
+> build, publish or print this site yet. See
+> `branding/NAMING_DECISION_MEMO.md`.
 
-Status: **plan only, not built**. The studio name is unresolved after the owner
-rejected Veriloquy on 2026-12-04; the domain is unresolved and public launch is
-blocked on the Phase 9a host. Nothing in this plan claims that a site, domain,
-email address, company registration or trademark already exists.
+Status: **plan only, not built**. The owner confirmed parent/studio-only scope
+and selected Evidencefold on 2026-12-04, but the name is not cleared, the domain
+is not bought and public launch is blocked on the Phase 9a host. Nothing in this
+plan claims that a site, domain, email address, company registration or
+trademark already exists.
 
 ## Purpose
 
