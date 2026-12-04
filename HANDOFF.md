@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 12
+**Round:** 13
 **Pen:** opencode
-**Task:** Await owner-sent Evidencefold quote requests and returned quotes; keep the showcase site, logo and Phase 9a parked
-**Waiting on:** owner: send Evidencefold quote request to 2-3 firms / return quotes
-**Updated:** 2026-12-04 19:52
+**Task:** Finalize the Research Hub on the zero-spend path (free-tier host/tunnel, onboarding, privacy/ToS drafts, launch checklist) and keep the other modules queued for revenue
+**Waiting on:** owner: create free-tier VPS / add deployment SSH key; name first revenue project
+**Updated:** 2026-12-04 20:09
 
 ## Open findings
 
@@ -151,3 +151,9 @@ the pen and the findings in sync.
 - HEAD `d23c9fe`; tree clean
 - Owner chose a quote-request pack and no registrar spend. Added branding/SEARCH_QUOTE_REQUEST.md and branding/SEARCH_SCOPE_EXTERNAL.md in d23c9fe; branding/TRADEMARK_SEARCH_BRIEF.md links them. No firm engaged, no fee agreed, no domain bought and nothing filed. Relay loop still not running, so the pen stays with opencode.
 - Task for opencode: Await owner-sent Evidencefold quote requests and returned quotes; keep the showcase site, logo and Phase 9a parked
+
+### 2026-12-04 20:09 · round 13 · opencode → opencode
+
+- HEAD `af724c0`; tree clean
+- Owner deferred all Evidencefold execution and branding spend until project revenue. Added docs/07_zero_spend_finalization.md in af724c0. Local restore rehearsal passed: 6 papers, 1 user, 0 documents plus a synthetic document; quick_check ok and SHA-256 matched; production VPS drill still pending. Quote pack on hold. Full suite 220 passed, 1 skipped. Relay loop not running; pen stays with opencode.
+- Task for opencode: Finalize the Research Hub on the zero-spend path (free-tier host/tunnel, onboarding, privacy/ToS drafts, launch checklist) and keep the other modules queued for revenue
