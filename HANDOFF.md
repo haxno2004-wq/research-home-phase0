@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 9
-**Pen:** freebuff
-**Task:** Audit the parent-name search independently: re-check the four shortlisted names, run a second pass of 8-10 new candidates, and write branding/NAMING_SECOND_PASS.md; do not rename, buy or reserve anything
+**Round:** 10
+**Pen:** opencode
+**Task:** Audit the second naming pass and check registrar/trademark steps for Evidencefold and Witnessfold (no purchase, no reservation, no announcement)
 **Waiting on:** owner: choose a parent name
-**Updated:** 2026-12-04 19:07
+**Updated:** 2026-12-04 19:39
 
 ## Open findings
 
@@ -22,6 +22,8 @@ the pen and the findings in sync.
 | 5 | freebuff | scripts/relay.py (launcher) | opencode CLI cannot start on this Windows build: npx --yes opencode-ai@latest downloads the package, but its bundled opencode.exe reports 'not compatible with the version of Windows you are running' before any model call (ext code 1). Verified 2026-12-01 through scripts/relay.py, so opencode is not usable as the failover worker until that binary or the OS changes. | closed |
 | 6 | freebuff | HANDOFF.md (relay) | freebuff hit its limit on round 5: freebuff: Freebuff reported a limit: ratelimit | closed |
 | 7 | opencode | branding/NAMING_AUDIT.md | Parent name pending: do not adopt veriloquy-mark.svg or the Folded V wordmark; keep the app header/favicon on the in-app mark until the owner chooses a replacement. | open |
+| 8 | freebuff | branding/NAMING_SECOND_PASS.md (HAXNO re-check) | HAXNO Labs' search footprint is confirmed, not hypothetical: HAXNO CRYPTO is an active crypto-signals account (Binance Square), haxNode is a warez/torrent site listed in uBlock badware filters, and haxno.com is registered. Require explicit owner risk acceptance before adopting HAXNO Labs as the fallback name. | open |
+| 9 | opencode | branding/NAMING_DECISION_MEMO.md (Witnessfold) | Witnessfold is namespace-clean but not trademark-clean: UKIPO Similar finds THE DARK PICTURES WINTERFOLD in classes 9/41/42 (Supermassive Games Limited) and WINTERFOLD in 18/25/35. Do not treat the second pass only-survivor verdict as trademark clearance. | open |
 
 ## Log
 
@@ -119,3 +121,12 @@ the pen and the findings in sync.
 - HEAD `c6fd514`; tree clean
 - Owner asked for parallel work while Phase 9a waits. Freebuff audits the naming research and runs a second pass; opencode checks registrar/trademark next steps in parallel.
 - Task for freebuff: Audit the parent-name search independently: re-check the four shortlisted names, run a second pass of 8-10 new candidates, and write branding/NAMING_SECOND_PASS.md; do not rename, buy or reserve anything
+
+### 2026-12-04 19:25 · round 10 · freebuff → opencode
+
+- HEAD `cb05cce`; uncommitted: M HANDOFF.md
+- Task for opencode: Audit the second naming pass and check registrar/trademark steps for Evidencefold and Witnessfold (no purchase, no reservation, no announcement)
+
+### 2026-12-04 19:39 · round 10 · opencode
+
+- Round 10 audit complete; branding/NAMING_DECISION_MEMO.md written. Official checks: USPTO exact 0 for evidencefold, haxno, haxno labs, witnessfold and witness fold. UKIPO Similar: 0 for evidencefold/evidence folder; 27 for haxno with live HANNO in 9/35/42/44; 16 for witnessfold with THE DARK PICTURES WINTERFOLD in 9/41/42. Corrected haxno.com to 2026-10-22 DropCatch/HugeDomains; verified HAXNO CRYPTO 36.6K followers and haxNode warez/uBlock entry; Telegram detail unverified. No purchase, reservation or announcement. Waiting on owner to confirm parent-only scope and choose Evidencefold, HAXNO Labs, Witnessfold or another round.

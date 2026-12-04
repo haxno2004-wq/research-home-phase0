@@ -8,6 +8,15 @@ This pass runs the first audit's decision independently: it re-checks the four
 shortlisted names, then tests ten new candidates. The conclusion is uncomfortable
 but honest — **the second pass found nothing better than the first.**
 
+> **Round 10 correction (2026-12-04):** the official trademark checks were run
+> after this pass. Witnessfold is **not** trademark-clean: UKIPO Similar finds
+> **THE DARK PICTURES WINTERFOLD** in classes 9/41/42 and **WINTERFOLD** in
+> 18/25/35. `haxno.com` is currently registered 2026-10-22 via DropCatch.com 454
+> LLC and redirects to a HugeDomains listing — not 2021/Dynadot, and not "serves
+> no page". The 36.6K Binance Square follower count and the haxNode
+> warez/badware evidence are verified; the Telegram "paid courses" detail is
+> unverified. See [`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md).
+
 ## What this pass did
 
 - **Re-checked the four shortlisted names** — Evidencefold, HAXNO Labs,
@@ -29,9 +38,11 @@ but honest — **the second pass found nothing better than the first.**
   Registrar pricing, premium status and renewal terms were not checked.
 - GitHub 200 = the username exists; npm 200 = a package with that name exists;
   PyPI 200 = a project exists.
-- **Not checked at all:** registrar availability or premium pricing, trademark
-  databases (USPTO/EUIPO/UKIPO), company registries beyond what search surfaced,
-  social handles, email deliverability, and legal advice.
+- **Not checked by this pass:** registrar availability or premium pricing,
+  trademark databases (USPTO/EUIPO/UKIPO), company registries beyond what search
+  surfaced, social handles, email deliverability, and legal advice. The
+  trademark gap was closed in round 10 — see the correction above and
+  [`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md).
 - **A zero-result web search is weak evidence.** Search engines index
   incompletely; absence of a hit is not proof that a name is free.
 
@@ -40,7 +51,7 @@ but honest — **the second pass found nothing better than the first.**
 | Name | Registry (5 TLDs) | GitHub/npm/PyPI | Company/product conflict | Re-check verdict |
 |---|---|---|---|---|
 | **Evidencefold** | all 404 (no record) | all 404 | No company found. Forensic **"Trace Evidence Folds"** product confirmed; "paper evidence fold" technique is real | **Confirmed cleanest on paper; descriptive risk confirmed** |
-| **HAXNO Labs** | `haxnolabs.*` all 404 (`.dev` resolves to Google RDAP: 404) | all 404 | **HAXNO CRYPTO** (Binance Square, 36.6K followers, signals), **haxNode** warez/torrent site, "Haxno Bot" Telegram, `haxno.com` registered 2021-08-06 | **Brand-safety problem confirmed — worse than first recorded** |
+| **HAXNO Labs** | `haxnolabs.*` all 404 (`.dev` resolves to Google RDAP: 404) | all 404 | **HAXNO CRYPTO** (Binance Square, 36.6K followers, signals), **haxNode** warez/torrent site, "Haxno Bot" Telegram (purpose unverified), `haxno.com` registered (current record 2026-10-22, DropCatch/HugeDomains) | **Brand-safety problem confirmed — worse than first recorded** |
 | **Archivefold** | all 404 | all 404 | No company found | **Clean but narrow (archives, not verification)** |
 | **Ecdotics** | all 404 | all 404 | No company found; academic term only | **Clean but obscure and descriptive** |
 
@@ -53,18 +64,20 @@ but honest — **the second pass found nothing better than the first.**
   record — a professional search is still required. This pass adds nothing that
   improves the name; it only re-confirms it is the least-bad option on paper.
 - **HAXNO Labs.** `haxnolabs.com/.dev/.studio/.io/.org` still return no record,
-  and the three namespaces are empty. `haxno.com` is **registered** (2021-08-06)
-  and serves no page. The first audit's brand-safety claim is **confirmed**:
+  and the three namespaces are empty. `haxno.com` is **registered** — current
+  Verisign RDAP shows 2026-10-22 via DropCatch.com 454 LLC, NameBright
+  nameservers, redirecting to a HugeDomains listing (a 2021 registration may be
+  earlier history). The first audit's brand-safety claim is **confirmed**:
   "HAXNO CRYPTO" is an active crypto-signals account on Binance Square with
   ~36.6K followers; `haxNode` is a software-piracy/torrent site (Adobe
   Photoshop "Pre-Activated" uploads, and `haxnode.net` appears in uBlock
-  Origin's badware list); and a "Haxno Bot" offers paid courses for free via
-  Telegram. **A research company cannot put that string on a header.**
-  - **Data discrepancy, unresolved:** the first audit recorded `haxno.com` as
-    "parked at NameBright"; the 2026-12-04 reputation page reports registration
-    through **Dynadot Inc**, 2021-08-06, privacy-protected. Both dates agree;
-    the registrar does not. Ownership was not established and must not be
-    assumed.
+  Origin's badware list); and a `@haxnobot` Telegram handle exists (purpose
+  unverified). **A research company cannot put that string on a header.**
+  - **Data discrepancy, resolved (2026-12-04):** the current Verisign RDAP
+    record shows registration on 2026-10-22 through **DropCatch.com 454 LLC**,
+    with NameBright nameservers and a HugeDomains listing. The 2021-08-06 /
+    Dynadot detail is not the current registration; it may be earlier domain
+    history. Ownership was not established and must not be assumed.
 - **Archivefold.** Unchanged: clear, but it describes storage rather than
   verification. It remains a studio name, not a parent brand.
 - **Ecdotics.** Unchanged: clear, but the meaning is academic and the word is
@@ -87,7 +100,7 @@ criticism or documentary scholarship, which is the closest existing vocabulary t
 | **Cartulary** | a collection of charters/records | `.com`, `.dev`, `.org` **taken** | **GitHub, npm and PyPI all taken** | **Locus Consulting's Cartulary** — "document processing that proves its work" (direct conflict); `daveajones/cartulary` digital archiver; a worldbuilding app | **Reject** — direct product-space collision |
 | **Vestigia** | Latin "traces" | **`.com`, `.dev`, `.studio`, `.org` taken** | **GitHub, npm and PyPI all taken** | **Vestigia Scriptorium** — an archival-research desktop app with HTR, source graphs and offline work (same space); **Vestigia** archaeology consultancy (NL, live); **Vestigia Labs** China-equities AI terminal; `vestigia.org` history games | **Reject** — strongest collision in the pass |
 | **Apograph** | a copy of a manuscript (vs. autograph) | `.com`, `.dev`, `.org` **taken** | GitHub, **PyPI taken** (`apograph` 0.4.0, `apograph-templates`) | **Apograph Limited** (UK MSP, live at `apograph.com`), **Apograph GmbH** (surface finishing) | **Reject** — live company, package name |
-| **Witnessfold** | witness + fold; keeps the Folded V | **all five 404** | **all 404** | No company, product or project found | **Only survivor — but it re-treads Evidencefold** |
+| **Witnessfold** | witness + fold; keeps the Folded V | **all five 404** | **all 404** | No company/product; no exact US or UK mark, but UKIPO Similar has **THE DARK PICTURES WINTERFOLD** (9/41/42) and **WINTERFOLD** (18/25/35) | **Only namespace survivor — not trademark-clean** |
 
 ### Why the failures matter more than the survivor
 
@@ -119,10 +132,14 @@ new direction**:
   witness*, which is a real ambiguity for a research brand;
 - it sits next to physical "witness fold" evidence packaging, the same
   descriptive trap Evidencefold has;
-- a zero-result search is weak evidence of distinctiveness, not proof.
+- a zero-result search is weak evidence of distinctiveness, not proof;
+- the round-10 official checks find no exact US or UK mark, but UKIPO Similar
+  returns **THE DARK PICTURES WINTERFOLD** in classes 9/41/42 and **WINTERFOLD**
+  in 18/25/35 — a phonetic-neighbour risk this pass did not test.
 
-It is the cleanest **fold-family alternative** if the owner wants a different
-word in the same shape, and nothing more.
+It is the only namespace-clean **fold-family alternative** if the owner wants a
+different word in the same shape, and nothing more. It is not a trademark
+clearance.
 
 ## 3. What changed since the first audit
 
@@ -144,16 +161,20 @@ word in the same shape, and nothing more.
 ## 4. Recommendation
 
 - **Primary: Evidencefold** — unchanged. Best fit with the research website,
-  keeps the Folded V and the palette, `.com` shows no registry record. Treat the
-  trademark position as unresolved: it is descriptive and close to
-  "Evidence Folder", so a professional search in classes 9 and 42 is required
-  before any public use.
+  keeps the Folded V and the palette, `.com` shows no registry record. The
+  trademark position is **not cleared**: the exact US and UK searches are clean,
+  but the name is descriptive and close to the live **EVIDENCE FOLDER** class-016
+  mark, so a professional search in classes 9 and 42 is required before any
+  public use.
 - **Fallback: HAXNO Labs** — unchanged, but now with a documented brand-safety
-  cost. Choose it only if speed and legal strength matter more than a clean
-  search footprint.
-- **Fold-family alternative: Witnessfold** — the only clean second-pass coinage.
-  Not a new direction; test at a registrar only if the owner wants a different
-  word in the same shape.
+  cost and a UKIPO phonetic risk: live **HANNO** covers classes 9/35/42/44.
+  Choose it only if speed and legal strength matter more than a clean search
+  footprint, and only with explicit owner risk acceptance.
+- **Fold-family alternative: Witnessfold** — the only **namespace-clean**
+  second-pass coinage. Not a new direction, and not trademark-clean: UKIPO
+  Similar finds THE DARK PICTURES WINTERFOLD in classes 9/41/42 and WINTERFOLD in
+  18/25/35. Test at a registrar only if the owner wants a different word in the
+  same shape, and assess the Winterfold marks professionally.
 - **Do not choose** Stemmark, Stemmate, Testimonia, Scholia, Notabilia, Regesta,
   Cartulary, Vestigia or Apograph. Each is already used in, or immediately next
   to, this space.

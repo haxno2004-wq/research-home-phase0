@@ -8,8 +8,14 @@ for new public material.
 > **Second pass 2026-12-04:** see
 > [`NAMING_SECOND_PASS.md`](NAMING_SECOND_PASS.md). It re-checked these four
 > names and tested ten new ones; nine of the ten are already used in or next to
-> research software, so the pass found no better alternative. `haxno.com`
-> registrar data differs between the two passes and remains unresolved.
+> research software, so the pass found no better alternative.
+>
+> **Round 10 corrections 2026-12-04:** see
+> [`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md). The `haxno.com`
+> discrepancy is resolved: current Verisign RDAP shows registration on
+> 2026-10-22 via DropCatch.com 454 LLC, NameBright nameservers and a HugeDomains
+> listing — not a 2021/Dynadot registration. The memo also records the official
+> USPTO/UKIPO results for Evidencefold, HAXNO Labs and Witnessfold.
 
 ## Decision needed
 
@@ -18,9 +24,12 @@ for new public material.
    product. If the product is also being renamed, this audit has to be redone.
 2. **Pick a direction.** The two credible routes are **Evidencefold** (best fit
    with the research website; keeps the Folded V idea) and **HAXNO Labs**
-   (lowest switching cost; reuses the existing house name). Archivefold and
+   (lowest switching cost; reuses the existing house name, but with a documented
+   search-footprint and UKIPO risk). **Witnessfold** is the fold-family
+   alternative, subject to the Winterfold trademark caveat. Archivefold and
    Ecdotics are narrower alternatives. If none fit, say whether you want a
-   descriptive name, a coined name, or a real word, and a second round can be run.
+   descriptive name, a coined name, or a real word, and a further round can be
+   run.
 
 ## Why Veriloquy is out
 
@@ -86,7 +95,7 @@ pronounceable root-plus-suffix coinage is already registered:
 | Candidate | Idea | Domain / namespace (2026-12-04) | Main risk | Verdict |
 |---|---|---|---|---|
 | **Evidencefold** | evidence + fold; a fold that secures and carries evidence; keeps the Folded V mark | `evidencefold.com`, `.dev`, `.studio`, `.io`, `.org`: no registry record; no DNS; GitHub/npm/PyPI: 404; no company found | Descriptive; 12 letters; close to the "EVIDENCE FOLDER" USPTO mark and the forensic "paper evidence fold" technique | **Best fit; recommended if you want a fresh name** |
-| **HAXNO Labs** | reuse the existing house name; "a technology lab" | `haxnolabs.com`, `.dev`, `.studio`, `.io`, `.org`: no registry record; no DNS; GitHub/npm/PyPI: 404; no company found | "HAXNO" search results include software cracks/keygens, a crypto-signals account and a fitness brand; "Labs" is generic | **Lowest switching cost; recommended fallback** |
+| **HAXNO Labs** | reuse the existing house name; "a technology lab" | `haxnolabs.com`, `.dev`, `.studio`, `.io`, `.org`: no registry record; no DNS; GitHub/npm/PyPI: 404; no company found | "HAXNO" search results include a 36.6K-follower crypto-signals account and a warez/crack site; live UK **HANNO** in classes 9/35/42/44; "Labs" is generic | **Lowest switching cost; fallback only with risk acceptance** |
 | **Archivefold** | archive + fold; a calm, archival studio | `archivefold.com`, `.dev`, `.studio`, `.io`, `.org`: no registry record; no DNS; GitHub/npm/PyPI: 404; no software company found | Narrower (archives, not verification); sounds like a file-folder feature | **Only if the studio focuses on archives/records** |
 | **Ecdotics** | the scholarly discipline of editing texts from their witnesses | `ecdotics.com`, `.dev`, `.studio`, `.io`, `.org`: no registry record; no DNS; GitHub/npm/PyPI: 404; academic use only | Obscure; pronunciation/spelling not obvious; descriptive of an academic field | **Wildcard for a humanities/research niche** |
 
@@ -123,14 +132,20 @@ compound.
 
 **Domain:** `haxnolabs.com` returned no registry record on 2026-12-04, and
 neither did `.dev`, `.studio`, `.io` or `.org`; there is no DNS. Confirm at a
-registrar. `haxno.com` itself is registered and parked at NameBright (checked
-2026-12-04), so the shorter domain is not an option.
+registrar. `haxno.com` itself is registered — current Verisign RDAP shows
+registration on 2026-10-22 via DropCatch.com 454 LLC, NameBright nameservers,
+redirecting to a HugeDomains listing — so the shorter domain is not available at
+a normal price.
 
-**Risks:** public search results for "HAXNO" include software cracks/keygens, a
-crypto-signals account and a fitness brand. That is a real brand-safety problem
-for a research company, even if the exact company name is free. "Labs" is also
-generic and hard to protect on its own. The Folded V mark has no V in "HAXNO", so
-the mark would need a new concept.
+**Risks:** public search results for "HAXNO" include a 36.6K-follower
+crypto-signals account (HAXNO CRYPTO on Binance Square) and a warez/crack site
+(haxNode, listed in uBlock Origin's badware filters). A "fitness brand" claim
+was not reproduced. That is a real brand-safety problem for a research company,
+even if the exact company name is free. UKIPO's Similar search also finds a live
+**HANNO** mark in classes 9/35/42/44, so the "arbitrary, therefore stronger"
+argument needs professional assessment. "Labs" is generic and hard to protect on
+its own. The Folded V mark has no V in "HAXNO", so the mark would need a new
+concept.
 
 **Verdict:** the pragmatic fallback if speed, cost and legal strength matter more
 than a clean search footprint.
@@ -180,18 +195,50 @@ general parent brand.
 | **Verifold** | Existing technology company (`verifold.net`) and data-intelligence product (`verifold.xyz`); `.com` registered. |
 | **Clariena, Fidiena, Notiola** | Coined names with no registry record, but they read as personal names or product names, and Fidiena is close to the existing Fidena companies. Weak fit without an owner preference. |
 
+## Round 10 corrections (2026-12-04)
+
+The official checks below are recorded in full in
+[`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md). They correct or extend the
+first two audits.
+
+- **Evidencefold:** USPTO exact wordmark `evidencefold` — 0 marks; `evidence
+  folder` — 2 class-016 marks, including live **EVIDENCE FOLDER** serial
+  85140732. UKIPO Similar `evidencefold` and `evidence folder` — no matching
+  marks. The `.com` and four other TLDs still show no registry record.
+- **HAXNO Labs:** USPTO exact `haxno` and `haxno labs` — 0 marks. UKIPO Similar
+  `haxno` — 27 marks, no exact HAXNO, but live **HANNO** in classes 9/35/42/44.
+- **Witnessfold:** USPTO exact `witnessfold` and `witness fold` — 0 marks. UKIPO
+  Similar `witnessfold` — 16 marks, no exact WITNESSFOLD, but **THE DARK PICTURES
+  WINTERFOLD** is registered in classes 9/41/42 (Supermassive Games Limited) and
+  **WINTERFOLD** is registered in 18/25/35. Witnessfold is therefore a
+  fold-family alternative, not a clean trademark.
+- **`haxno.com`:** current registration 2026-10-22 via DropCatch.com 454 LLC,
+  NameBright nameservers, HugeDomains listing. The 2021/Dynadot detail is not
+  the current record.
+- **Pricing:** Porkbun `.com` is $11.81/year; `.dev` renews at $12.87; `.studio`
+  at $41.71; `.io` at $51.80. Cloudflare's at-cost `.com` is about $11.15–$11.17
+  per secondary 2026 sources, not live-verified.
+
 ## Recommendation
 
 **Primary: Evidencefold.** It is the strongest fit with the research website, it
 keeps the Folded V and the existing palette alive, and its `.com` returned no
-registry record. Treat the trademark position as unresolved: the name is
-descriptive and close to "Evidence Folder", so a professional search is required
-before any public use.
+registry record. The trademark position is **not cleared**: the exact US and UK
+searches are clean, but the name is descriptive and close to the live
+**EVIDENCE FOLDER** class-016 mark, so a professional search is required before
+any public use.
 
 **Fallback: HAXNO Labs.** Choose this if speed, cost and an arbitrary/stronger
 mark matter more than a clean search footprint. It reuses the product name and
-the v0.1 assets, but the "HAXNO" search associations and the generic "Labs" are
-real downsides.
+the v0.1 assets, but the "HAXNO" search associations, the live HANNO mark in
+classes 9/35/42/44 and the generic "Labs" are real downsides. Adopt it only with
+explicit owner risk acceptance.
+
+**Fold-family alternative: Witnessfold.** No exact US or UK mark and no registry
+record on the five main TLDs, but UKIPO Similar finds THE DARK PICTURES
+WINTERFOLD in classes 9/41/42 and WINTERFOLD in 18/25/35. Treat it as a
+different word in the same shape, not a clean alternative, and assess the
+Winterfold marks professionally before use.
 
 Do **not** choose Veridra, Prooffold or Graticule: they are already used by
 companies or projects in the same space.
