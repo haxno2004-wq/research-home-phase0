@@ -77,6 +77,10 @@
 - **Owner selection:** parent/studio-only scope; **Evidencefold** taken forward
   for a professional trademark search and registrar checkout only. No domain,
   trademark or company was bought, reserved or cleared.
+- **Owner follow-up:** requested a quote-request pack for 2–3 firms/attorneys and
+  decided on **no registrar spend yet**. Added
+  `branding/SEARCH_QUOTE_REQUEST.md` and `branding/SEARCH_SCOPE_EXTERNAL.md`; no
+  firm has been engaged, no fee agreed and nothing filed or purchased.
 
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,

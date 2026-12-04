@@ -15,6 +15,11 @@ filed before it.
 See [`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md) for the full evidence
 and [`NAMING_AUDIT.md`](NAMING_AUDIT.md) for the rejected alternatives.
 
+**To send this to a firm:** use [`SEARCH_QUOTE_REQUEST.md`](SEARCH_QUOTE_REQUEST.md)
+and attach [`SEARCH_SCOPE_EXTERNAL.md`](SEARCH_SCOPE_EXTERNAL.md). The external
+scope strips internal notes and pricing; the quote request asks for a fixed fee
+or cap and a written opinion. No firm has been engaged yet.
+
 ## 2. Mark and owner
 
 | Item | Detail |

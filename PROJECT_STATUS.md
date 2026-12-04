@@ -510,9 +510,11 @@ is namespace-clean but not trademark-clean (UKIPO: THE DARK PICTURES WINTERFOLD,
 classes 9/41/42); **HAXNO Labs** remains a fallback only with explicit risk
 acceptance (`haxno.com` marketplace listing; live HANNO in classes 9/35/42/44).
 The Folded V mark and the `veriloquy-*.svg` files stay on hold until the search
-and registrar checks are complete. Before public use: professional trademark
-search (classes 9/42, US/UK/EU), registrar checkout, company-registry check,
-handles and an OFL wordmark font.
+and registrar checks are complete. **Next:** send
+`branding/SEARCH_QUOTE_REQUEST.md` with `branding/SEARCH_SCOPE_EXTERNAL.md` to
+2–3 firms/attorneys; **no registrar spend yet**. Before public use: professional
+trademark search (classes 9/42, US/UK/EU), registrar checkout, company-registry
+check, handles and an OFL wordmark font.
 
 **Next — Phase 9a deployment (critical path).** The templates and runbook are
 ready, but nothing new ships until the host exists. Required owner inputs: the
