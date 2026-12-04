@@ -380,3 +380,62 @@ def test_orcid_rows_do_not_inflate_verified_counts(authed, monkeypatch):
     assert db.verified_paper_count() == 1
     assert authed.get("/api/portfolio").json()[
         "verified"]["citations_total"] == 4
+
+# ---------------- paid mode (ORCID public API is non-commercial) ----------------
+
+def test_paid_mode_disables_import_before_consent_or_network(authed, monkeypatch):
+    monkeypatch.setenv(orcid.PAID_MODE_ENV, "1")
+
+    def boom(*args, **kwargs):
+        raise AssertionError("ORCID must not be contacted in paid mode")
+    monkeypatch.setattr(orcid, "fetch_works", boom)
+
+    # No consent: paid mode must still win over the consent check.
+    res = authed.post("/api/orcid/import", json={"orcid": ORCID_ID})
+    assert res.status_code == 403
+    detail = res.json()["detail"].lower()
+    assert "paid pilot" in detail
+    assert "non-commercial" in detail
+
+    # Consent given: still refused, still no provider call.
+    res = authed.post("/api/orcid/import", json={
+        "consent": True, "orcid": ORCID_ID})
+    assert res.status_code == 403
+    assert db.list_papers() == []
+    assert db.latest_orcid_import(_user(authed)["id"]) is None
+
+
+def test_paid_mode_is_reported_in_the_portfolio(authed, monkeypatch):
+    monkeypatch.delenv(orcid.PAID_MODE_ENV, raising=False)
+    enabled = authed.get("/api/portfolio").json()
+    assert enabled["orcid_import_enabled"] is True
+    assert enabled["orcid_import_disabled_reason"] == ""
+
+    monkeypatch.setenv(orcid.PAID_MODE_ENV, "true")
+    disabled = authed.get("/api/portfolio").json()
+    assert disabled["orcid_import_enabled"] is False
+    assert "non-commercial" in disabled[
+        "orcid_import_disabled_reason"].lower()
+
+
+def test_paid_mode_keeps_the_rest_of_the_portfolio_working(authed, monkeypatch):
+    _create(authed)
+    monkeypatch.setenv(orcid.PAID_MODE_ENV, "1")
+    portfolio = authed.get("/api/portfolio").json()
+    assert portfolio["stats"]["total"] == 1
+    assert portfolio["papers"][0]["title"] == "A real local paper"
+    assert portfolio["orcid_import_enabled"] is False
+
+
+@pytest.mark.parametrize("value", ["1", "true", "TRUE", "yes", "on"])
+def test_paid_mode_truthy_values(monkeypatch, value):
+    monkeypatch.setenv(orcid.PAID_MODE_ENV, value)
+    assert orcid.paid_mode() is True
+    assert orcid.import_enabled() is False
+
+
+@pytest.mark.parametrize("value", ["", "0", "false", "no", "off"])
+def test_paid_mode_falsey_values(monkeypatch, value):
+    monkeypatch.setenv(orcid.PAID_MODE_ENV, value)
+    assert orcid.paid_mode() is False
+    assert orcid.import_enabled() is True

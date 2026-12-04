@@ -102,6 +102,20 @@
   commercial-licence gate, pricing/invoicing approach and zero-spend checklist.
   No price, customer, contract, billing or spend exists.
 
+### Paid-pilot readiness pack + ORCID paid-mode guard (2026-12-04)
+- **ORCID paid-mode guard:** `RH_PAID_MODE=1` now refuses
+  `POST /api/orcid/import` with an honest 403 before consent or any network
+  call; `/api/portfolio` reports `orcid_import_enabled` plus the reason, and the
+  Portfolio disables the import button. `RH_PAID_MODE=0` is the free-beta
+  default. New tests cover the refusal with no provider call, the portfolio
+  state and env parsing.
+- **Readiness pack drafts** in `docs/pilot/`: agreement outline, privacy-notice
+  outline, onboarding guide, feedback form and invoice template. All are marked
+  drafts for owner/legal/CA review; they are not legal, tax or financial advice.
+- Updated `docs/08_paid_pilot_readiness.md`, `docs/07_zero_spend_finalization.md`,
+  `deploy/README.md`, `.env.example` and `deploy/haxno.env.example`. No price,
+  customer, contract, billing or spend exists.
+
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
   server `.env` template, systemd units for the app/Sentinel/Ops, Sentinel and

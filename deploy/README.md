@@ -131,6 +131,8 @@ sudoedit .env
 At minimum:
 
 - keep `RH_TRUST_PROXY=1` because Caddy is the only listener;
+- keep `RH_PAID_MODE=0` for the free beta; set it to `1` before a paid pilot so
+  ORCID import is refused and the UI explains why;
 - there is no paid-provider switch: the AI router has no paid fallback;
 - leave `OPENALEX_API_KEY=` blank until you create the free key;
 - leave `RH_RESTART_CMD` commented until the sudoers rule is installed;
@@ -412,7 +414,8 @@ works in production.
   same archive. A local rehearsal was completed on 2026-12-04; the VPS drill is
   still pending.
 - [ ] Ops notifications tested; no secret in `ops/config.json`.
-- [ ] ORCID public API remains beta-only/non-commercial until reviewed.
+- [ ] `RH_PAID_MODE=0` for the free beta; set to `1` before any paid pilot, or
+  attach a written ORCID licence/permission.
 - [ ] Privacy/terms drafts reviewed by the owner/legal before public signup.
 
 ## 14. Honest exit gate for Phase 9a

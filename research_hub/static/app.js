@@ -1113,6 +1113,7 @@ async function renderPortfolio() {
   const name = u.display_name || u.username;
   const orcid = (u.orcid || "").trim();
   const imp = p.orcid_import;
+  const orcidEnabled = p.orcid_import_enabled !== false;
   const cites = p.verified.citations_total;
   const paperRows = p.papers.map(pp => `
     <tr class="row-link" data-id="${pp.id}">
@@ -1145,8 +1146,9 @@ async function renderPortfolio() {
             ${u.email ? `, ${esc(u.email)}` : ""}</p>
           ${orcid ? `<p class="muted small" style="margin:4px 0 0">ORCID:
             <a href="https://orcid.org/${esc(orcid)}" target="_blank"
-              rel="noopener">${esc(orcid)}</a>, used only for the public
-            works import; no OAuth token is stored.
+              rel="noopener">${esc(orcid)}</a>, used only for the optional
+            public-works import when that feature is enabled; no OAuth token is
+            stored.
             ${p.orcid_valid ? "" : `<br><span class="badge s-demo">invalid format or checksum</span>
               Fix the iD in Settings before importing.`}</p>`
             : `<p class="muted small" style="margin:4px 0 0">No ORCID iD yet —
@@ -1174,13 +1176,17 @@ async function renderPortfolio() {
         <div>
           <b>Public ORCID works</b>
           <p class="muted small" style="margin:4px 0 0">${orcidImportSummary(imp)}</p>
-          <p class="muted small">Importing fetches only your public ORCID works
+          ${orcidEnabled
+            ? `<p class="muted small">Importing fetches only your public ORCID works
           metadata. Author lists are often absent from ORCID summaries, so
-          authors stay blank unless you add them. No OAuth token is stored.</p>
+          authors stay blank unless you add them. No OAuth token is stored.</p>`
+            : `<p class="muted small">${esc(p.orcid_import_disabled_reason ||
+              "ORCID import is disabled on this instance.")}</p>`}
         </div>
         <button class="btn no-print" id="orcidImportBtn"
-          ${p.orcid_valid ? "" : "disabled"}
-          title="${p.orcid_valid ? "Fetch public works for this ORCID iD"
+          ${orcidEnabled && p.orcid_valid ? "" : "disabled"}
+          title="${!orcidEnabled ? "ORCID import is disabled in paid mode"
+            : p.orcid_valid ? "Fetch public works for this ORCID iD"
             : "Add a valid ORCID iD in Settings first"}">Import works from ORCID</button>
       </div>
     </div>
@@ -3557,8 +3563,8 @@ async function renderSettings() {
       <div class="card"><h3>Researcher profile</h3>
         <p class="muted small">Signed in as <b>${esc(me.username)}</b>. Shown on your
         activity history. Your ORCID iD is stored exactly as entered and is used
-        only when you explicitly import your public works from the Portfolio page.
-        No ORCID password or OAuth token is stored.</p>
+        only for the optional public-works import when that feature is enabled
+        on this instance. No ORCID password or OAuth token is stored.</p>
         <form id="profileForm" class="form">
           <label>Display name<input name="display_name" value="${esc(me.display_name || "")}"></label>
           <label>Email<input name="email" value="${esc(me.email || "")}"></label>

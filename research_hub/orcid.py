@@ -14,6 +14,7 @@ Honest-by-construction rules:
 - Provider failures become ``SourceError`` and a failed import row. Nothing is
   fabricated and no placeholder publication is created.
 """
+import os
 import re
 from datetime import datetime, timezone
 
@@ -22,6 +23,19 @@ from research_hub.sources import base as source_base
 
 API = "https://pub.orcid.org/v3.0"
 MAX_MESSAGE = 500
+
+# ORCID's public API is licensed for non-commercial use only. Paid mode is an
+# explicit, operator-controlled switch: when it is on, this module must never
+# contact ORCID. The environment is read on every call so a restart or a test
+# cannot inherit a stale import-time value.
+PAID_MODE_ENV = "RH_PAID_MODE"
+_PAID_MODE_VALUES = frozenset({"1", "true", "yes", "on"})
+
+DISABLED_MESSAGE = (
+    "ORCID import is unavailable in the paid pilot: ORCID's public API is "
+    "licensed for non-commercial use only, so this instance does not call it "
+    "while paid mode is on. Existing ORCID-sourced records remain readable."
+)
 
 _ORCID_PREFIX = re.compile(r"^(?:https?://)?(?:www\.)?orcid\.org/", re.I)
 
@@ -32,6 +46,27 @@ class InvalidOrcid(ValueError):
 
 def _now() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def paid_mode() -> bool:
+    """True when this instance is configured for commercial use.
+
+    Set ``RH_PAID_MODE=1`` (or true/yes/on) before serving a paid pilot. The
+    flag exists because ORCID's public API licence does not permit commercial
+    use; it is intentionally independent of any UI state.
+    """
+    return (os.environ.get(PAID_MODE_ENV, "").strip().lower()
+            in _PAID_MODE_VALUES)
+
+
+def import_enabled() -> bool:
+    """Whether the ORCID public-record import may run on this instance."""
+    return not paid_mode()
+
+
+def disabled_message() -> str:
+    """The honest, user-facing reason ORCID import is unavailable."""
+    return DISABLED_MESSAGE
 
 
 def normalize_orcid(value: str) -> str:

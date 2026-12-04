@@ -94,31 +94,35 @@ Before accepting payment, choose one:
 
 Do not run a paid pilot with ORCID import enabled on the current terms.
 
+**Implemented guard (2026-12-04):** `RH_PAID_MODE=1` refuses the import endpoint
+before consent or any network call (HTTP 403), reports the reason in the
+portfolio payload and disables the Portfolio button. It is covered by tests. The
+flag enforces the safe default; it does not resolve the licence question, which
+the owner still decides before the first paid pilot.
+
 ## 8. Readiness checklist
 
 | Item | Owner | Status |
 |---|---|---|
 | Free beta evidence (3+ users, no P1) | owner + opencode | Pending beta |
 | Production restore drill | opencode | Pending host |
-| Privacy notice + pilot terms | opencode draft + owner/legal review | Not started |
-| ORCID paid-mode decision/flag | opencode + owner | Not started |
+| Privacy notice + pilot terms | opencode draft + owner/legal review | Drafts ready in `docs/pilot/`; review pending |
+| ORCID paid-mode decision/flag | opencode + owner | Flag done and tested; licence decision pending |
 | Support window and capacity | owner | Not decided |
-| Invoice template and tax review | owner/CA | Not started |
+| Invoice template and tax review | owner/CA | Template drafted; review pending |
 | Pilot price | owner | Not set |
-| Refund/cancellation + deletion terms | owner/legal | Not started |
+| Refund/cancellation + deletion terms | owner/legal | Outlined; review pending |
 | Monitoring and support contact | opencode | Pending host |
-| Pilot agreement outline | opencode | Not started |
-| Onboarding guide + feedback form | opencode | Not started |
+| Pilot agreement outline | opencode | Drafted in `docs/pilot/`; legal review pending |
+| Onboarding guide + feedback form | opencode | Drafted in `docs/pilot/` |
 
 ## 9. Next zero-spend actions
 
-1. Draft the pilot agreement outline and privacy-notice outline for owner/legal
-   review (clearly marked drafts, not legal advice).
-2. Add a paid-mode configuration flag that disables ORCID import and shows an
-   honest message; cover it with tests.
-3. Draft the onboarding guide and feedback form.
-4. Prepare a simple invoice template.
-5. Revisit pricing only after the free beta evidence exists.
+1. Owner/legal review of the drafts in `docs/pilot/` and the ORCID position.
+2. Owner sets the pilot price, support window, refund/cancellation policy and
+   tax treatment after the free-beta evidence exists.
+3. Complete the beta evidence and the production restore drill (gates 1–2).
+4. Only then offer the pilot, using the signed agreement and privacy notice.
 
 Do **not** build billing, SSO, team workspaces or a payment processor for the
 first pilot.
@@ -127,7 +131,9 @@ first pilot.
 
 - No customer, contract, price or revenue exists.
 - The free beta is not deployed; the production restore drill has not run.
-- The ORCID licence question is unresolved for commercial use.
+- The ORCID paid-mode guard is implemented and tested, but the commercial
+  licence decision and legal review remain open.
+- The drafts in `docs/pilot/` are not legal, tax or financial advice.
 - This plan does not create legal, tax or financial obligations.
 - No money has been spent, and none should be spent before the revenue gate.
 

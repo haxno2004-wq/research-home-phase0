@@ -1264,6 +1264,7 @@ def portfolio(user=Depends(current_user)):
         paper["source_names"] = source_map.get(paper["id"], [])
     s = db.summary(user["id"])
     citations = db.verified_citation_sum(user["id"])
+    orcid_enabled = orcid.import_enabled()
     return {
         "user": user,
         "stats": {"total": s["total_papers"],
@@ -1276,6 +1277,9 @@ def portfolio(user=Depends(current_user)):
                      "papers_verified": db.verified_paper_count(user["id"]),
                      "citations_total": citations},
         "orcid_valid": bool(orcid.normalize_orcid(user.get("orcid") or "")),
+        "orcid_import_enabled": orcid_enabled,
+        "orcid_import_disabled_reason": (
+            "" if orcid_enabled else orcid.disabled_message()),
         "orcid_import": db.latest_orcid_import(user["id"]),
         "papers": recent,
         "activity": s["recent_activity"],
@@ -1290,7 +1294,11 @@ def orcid_import(body: OrcidImportIn, user=Depends(current_user)):
 
     Only the ORCID iD is transmitted. Imported metadata keeps its source and
     retrieval date; missing authors stay blank. Provider failures are reported
-    as unavailable, never replaced with placeholder publications."""
+    as unavailable, never replaced with placeholder publications. In paid mode
+    the endpoint is refused before consent or any network call, because ORCID's
+    public API licence is non-commercial."""
+    if not orcid.import_enabled():
+        raise HTTPException(status_code=403, detail=orcid.disabled_message())
     if not body.consent:
         raise HTTPException(
             status_code=400,

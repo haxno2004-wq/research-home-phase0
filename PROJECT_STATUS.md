@@ -87,8 +87,9 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
     `verified_paper_count()` and verified citations count only
     `crossref`/`openalex`, so an import cannot inflate independent verification.
   - **Limits**: ORCID's Public API licence is **non-commercial** and prohibits
-    continuous polling; the integration is user-triggered and beta-only. It
-    must be reviewed, licensed or removed before any revenue-generating launch.
+    continuous polling; the integration is user-triggered and beta-only. Set
+    `RH_PAID_MODE=1` before any paid pilot: the import endpoint then returns an
+    honest 403 before any network call and the Portfolio disables the button.
     ORCID **login** stays post-beta.
 - **Atlas design + citation network (v0.9.4, 2026-11-29)** — the chosen Atlas
   direction is the live UI, and Literature → **Network** turns a verified paper
@@ -260,7 +261,8 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    throttling and security headers now ship; Secure cookies and HSTS activate
    only when the app sees HTTPS (Phase 9). `deploy/` now has host-agnostic
    templates, but no host, domain or certificate has been provisioned and no
-   restore drill has run. There is no password-recovery email flow.
+   production restore drill has run. A local backup/restore rehearsal passed on
+   2026-12-04. There is no password-recovery email flow.
 3. Uploads use base64 JSON bodies (avoids a multipart dependency); fine for the
    25 MB cap, can be revisited for very large files.
 4. ORCID iDs are checksum-validated and a public ORCID record can be imported,
@@ -268,8 +270,9 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    summaries are public-record metadata, not independent Crossref/OpenAlex
    verification; ORCID often omits authors, so those fields remain blank and are
    never inferred. ORCID's Public API licence is **non-commercial** and prohibits
-   continuous polling — the integration is beta-only and must be reviewed,
-   licensed or removed before any revenue-generating launch.
+   continuous polling — the integration is beta-only. `RH_PAID_MODE=1` disables
+   the import endpoint and shows the reason before any paid pilot; keeping import
+   on in a paid pilot still requires a written ORCID licence.
 5. **Text extraction is text-layer only** — DOCX/TXT-family plus PDF via
    pure-Python `pypdf`; scanned PDFs need OCR (not available), and legacy
    `.doc`/`.rtf`/`.zip` are rejected with conversion instructions. Extraction
