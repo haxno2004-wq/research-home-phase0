@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 11
+**Round:** 12
 **Pen:** opencode
-**Task:** Await owner commissioning of the Evidencefold professional trademark search and registrar budget; keep the showcase site and Phase 9a parked
-**Waiting on:** owner: commission professional trademark search / approve registrar budget
-**Updated:** 2026-12-04 19:48
+**Task:** Await owner-sent Evidencefold quote requests and returned quotes; keep the showcase site, logo and Phase 9a parked
+**Waiting on:** owner: send Evidencefold quote request to 2-3 firms / return quotes
+**Updated:** 2026-12-04 19:52
 
 ## Open findings
 
@@ -145,3 +145,9 @@ the pen and the findings in sync.
 ### 2026-12-04 19:48 · round 11 · opencode
 
 - Finding 7 closed as superseded: the owner has chosen a replacement name. New finding 10 carries the remaining guard (Evidencefold not cleared; logo on hold). Round 11 waits on owner commissioning of the professional search and registrar budget.
+
+### 2026-12-04 19:52 · round 12 · opencode → opencode
+
+- HEAD `d23c9fe`; tree clean
+- Owner chose a quote-request pack and no registrar spend. Added branding/SEARCH_QUOTE_REQUEST.md and branding/SEARCH_SCOPE_EXTERNAL.md in d23c9fe; branding/TRADEMARK_SEARCH_BRIEF.md links them. No firm engaged, no fee agreed, no domain bought and nothing filed. Relay loop still not running, so the pen stays with opencode.
+- Task for opencode: Await owner-sent Evidencefold quote requests and returned quotes; keep the showcase site, logo and Phase 9a parked
