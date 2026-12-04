@@ -5,6 +5,12 @@ been bought or reserved, and no trademark, company name, handle or email has bee
 cleared. **Veriloquy is rejected by the owner** (2026-12-04) and must not be used
 for new public material.
 
+> **Second pass 2026-12-04:** see
+> [`NAMING_SECOND_PASS.md`](NAMING_SECOND_PASS.md). It re-checked these four
+> names and tested ten new ones; nine of the ten are already used in or next to
+> research software, so the pass found no better alternative. `haxno.com`
+> registrar data differs between the two passes and remains unresolved.
+
 ## Decision needed
 
 1. **Confirm the scope.** The working assumption is that the **parent/studio

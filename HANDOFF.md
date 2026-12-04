@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 8
-**Pen:** opencode
-**Task:** Phase 9a deployment: collect the owner inputs (free-tier VPS host, domain, deployment SSH public key, free OpenAlex key), then run caddy validate + systemd-analyze verify and one real restore drill on staging
-**Waiting on:** owner: VPS host, domain, SSH public key, OpenAlex key
-**Updated:** 2026-12-04 16:47
+**Round:** 9
+**Pen:** freebuff
+**Task:** Audit the parent-name search independently: re-check the four shortlisted names, run a second pass of 8-10 new candidates, and write branding/NAMING_SECOND_PASS.md; do not rename, buy or reserve anything
+**Waiting on:** owner: choose a parent name
+**Updated:** 2026-12-04 19:07
 
 ## Open findings
 
@@ -113,3 +113,9 @@ the pen and the findings in sync.
 ### 2026-12-04 16:47 · round 8 · opencode
 
 - Owner-directed naming: Veriloquy rejected 2026-12-04; audit at branding/NAMING_AUDIT.md. Shortlist: Evidencefold (recommended fresh name), HAXNO Labs (fallback), Archivefold and Ecdotics. No domain, trademark or company was bought, reserved or cleared. Phase 9a remains parked on owner inputs.
+
+### 2026-12-04 19:07 · round 9 · opencode → freebuff
+
+- HEAD `c6fd514`; tree clean
+- Owner asked for parallel work while Phase 9a waits. Freebuff audits the naming research and runs a second pass; opencode checks registrar/trademark next steps in parallel.
+- Task for freebuff: Audit the parent-name search independently: re-check the four shortlisted names, run a second pass of 8-10 new candidates, and write branding/NAMING_SECOND_PASS.md; do not rename, buy or reserve anything
