@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 14
+**Round:** 15
 **Pen:** opencode
-**Task:** Prepare the Research Hub paid-pilot readiness pack at zero spend: pilot agreement and privacy outlines, onboarding guide, feedback form, invoice template, and a paid-mode ORCID disable flag with tests
-**Waiting on:** owner: create free-tier VPS / add deployment SSH key; review pilot scope and set price
-**Updated:** 2026-12-04 20:14
+**Task:** Draft the free-beta onboarding pack and the launch/rollback checklist at zero spend; keep the beta blocked on the owner's free-tier VPS, SSH key and OpenAlex key
+**Waiting on:** owner: create free-tier VPS / add deployment SSH key; review docs/pilot drafts, pilot price and ORCID position
+**Updated:** 2026-12-04 20:26
 
 ## Open findings
 
@@ -163,3 +163,9 @@ the pen and the findings in sync.
 - HEAD `d939bc0`; tree clean
 - Owner chose the Research Hub paid pilot as the first revenue track (d939bc0). docs/08_paid_pilot_readiness.md records scope, preconditions, the hard ORCID non-commercial gate and manual invoicing. No price, customer, contract, billing or spend exists. Free beta and production restore drill still pending host. Relay loop not running; pen stays with opencode.
 - Task for opencode: Prepare the Research Hub paid-pilot readiness pack at zero spend: pilot agreement and privacy outlines, onboarding guide, feedback form, invoice template, and a paid-mode ORCID disable flag with tests
+
+### 2026-12-04 20:26 · round 15 · opencode → opencode
+
+- HEAD `c79a0f7`; tree clean
+- Round 14 complete (c79a0f7): docs/pilot readiness pack (agreement, privacy, onboarding, feedback, invoice) and the RH_PAID_MODE guard with tests. Full suite 233 passed, 1 skipped. No price, customer, contract, billing or spend. Production restore drill and staging UI smoke still pending host. Relay loop not running; pen stays with opencode.
+- Task for opencode: Draft the free-beta onboarding pack and the launch/rollback checklist at zero spend; keep the beta blocked on the owner's free-tier VPS, SSH key and OpenAlex key
