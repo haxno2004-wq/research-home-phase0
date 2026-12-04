@@ -82,6 +82,21 @@
   `branding/SEARCH_QUOTE_REQUEST.md` and `branding/SEARCH_SCOPE_EXTERNAL.md`; no
   firm has been engaged, no fee agreed and nothing filed or purchased.
 
+### Zero-spend finalization + owner deferral (2026-12-04)
+- **Owner deferral:** keep Evidencefold as the working parent/studio name but
+  defer all name execution — professional search, domain, logo and registrar
+  spend — until the Research Hub and other in-hand projects are finalized and
+  generating revenue. Branding will be funded from project earnings. The quote
+  pack is on hold and has not been sent.
+- **Local restore rehearsal:** ran `deploy/backup.py` backup → verify → restore
+  on a copy of the live database (6 papers, 1 user, 0 documents) and on a
+  synthetic document. `quick_check` was `ok`; database and file counts matched;
+  SHA-256 digests matched. This is a local rehearsal; the production VPS restore
+  drill is still pending.
+- **Added `docs/07_zero_spend_finalization.md`** with the zero-spend beta path
+  (free-tier host + free subdomain/tunnel, no parent domain), the finalization
+  checklist, the revenue gate and the branding release gate.
+
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
   server `.env` template, systemd units for the app/Sentinel/Ops, Sentinel and

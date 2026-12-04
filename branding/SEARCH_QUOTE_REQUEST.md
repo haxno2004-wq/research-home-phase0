@@ -1,10 +1,12 @@
 # Evidencefold — trademark search quote request
 
-Status: **prepared for owner use, not sent**. No firm has been engaged, no fee
-has been agreed, and no domain, trademark or company has been bought, reserved or
-filed. This is a request for a quote, not an engagement.
+Status: **prepared for owner use, not sent, on hold (2026-12-04)**. No firm has
+been engaged, no fee has been agreed, and no domain, trademark or company has
+been bought, reserved or filed. This is a request for a quote, not an engagement.
+**Do not send it yet:** the owner has deferred the search and all branding spend
+until project revenue funds it. See `docs/07_zero_spend_finalization.md`.
 
-## How to use this pack
+## How to use this pack when the revenue gate is met
 
 1. Choose **2–3 firms or attorneys** with US/UK/EU trademark clearance
    experience. Prefer firms that provide a written clearance opinion, not only

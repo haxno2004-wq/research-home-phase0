@@ -286,11 +286,12 @@ HAXNO_AI_Command_Center/
 
 ## 10. Next milestones
 
-1. Branding: **Veriloquy was rejected** on 2026-12-04; the owner selected
-   **Evidencefold** for parent/studio only, pending a professional trademark
-   search and registrar checkout (no purchase yet). See
-   `branding/NAMING_DECISION_MEMO.md`, then verify the entity, trademark and
-   domain and build the static showcase site (see `branding/README.md` and
+1. Branding: **Veriloquy was rejected** on 2026-12-04; **Evidencefold** is the
+   working parent/studio name, but execution is **deferred until project
+   revenue** — no search, domain, logo or registrar spend yet. See
+   `docs/07_zero_spend_finalization.md` and `branding/NAMING_DECISION_MEMO.md`.
+   Verify the entity, trademark and domain only when the revenue gate is met,
+   then build the static showcase site (see `branding/README.md` and
    `COMPANY_SITE_PLAN.md`).
 2. Research Hub + Ops Desk deployment: the host-agnostic templates and runbook
    are ready in `deploy/`, but a real host, domain, SSH key and TLS certificate

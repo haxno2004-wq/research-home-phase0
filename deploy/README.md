@@ -325,6 +325,23 @@ For an offsite copy, mount the destination first, then add `--copy-to
 plus the mount to `ReadWritePaths`). Verify the copy with `verify` and restore
 from it once. A copy that has never been restored is not a proven backup.
 
+### Local rehearsal 2026-12-04 (not a production drill)
+
+On Windows, against a copy of the live database:
+
+- archive `haxno-backup-20261204T143137209275Z.tar.gz`: 6 papers, 1 user,
+  0 uploaded documents; database SHA-256
+  `4d2800c789f331b36e1401c3e93ce9d93adb14823e72dc7dec9aa56448542b86`;
+  `quick_check` `ok`; restore counts matched.
+- synthetic-document archive `haxno-backup-20261204T143203447732Z.tar.gz`:
+  1 test file, 66 bytes; file SHA-256
+  `f281c573d21c7d2e6186449b3f5936f9acd8906f2a525065091a7c5d66b3d203`;
+  restore hash matched.
+
+This proves the archive/verify/restore path locally, including a document. It
+does **not** replace the production restore drill on the VPS, which still needs
+the host and a real archive.
+
 ### Live restore
 
 Take a pre-restore backup first, stop the service, and never restore over a
@@ -391,7 +408,9 @@ works in production.
 - [ ] First administrator created before public exposure.
 - [ ] Invite-only; no open signup, public profiles, follower counts, likes or comments.
 - [ ] `RH_RESTART_CMD` only with the narrow sudoers rule and a tested command.
-- [ ] Backups verified and one restore drill completed from the same archive.
+- [ ] Backups verified and one **production** restore drill completed from the
+  same archive. A local rehearsal was completed on 2026-12-04; the VPS drill is
+  still pending.
 - [ ] Ops notifications tested; no secret in `ops/config.json`.
 - [ ] ORCID public API remains beta-only/non-commercial until reviewed.
 - [ ] Privacy/terms drafts reviewed by the owner/legal before public signup.

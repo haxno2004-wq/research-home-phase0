@@ -5,15 +5,16 @@
 > new public material. This file is kept as history. The replacement search is in
 > [`NAMING_AUDIT.md`](NAMING_AUDIT.md); **HAXNO Research Hub** remains the product.
 >
-> **Owner selection 2026-12-04:** **Evidencefold** for the parent/studio only,
-> taken forward for a professional trademark search and registrar checkout only.
-> It is **not cleared, purchased or reserved**. See
-> [`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md).
+> **Owner selection 2026-12-04:** **Evidencefold** for the parent/studio only.
+> It is **not cleared, purchased or reserved**, and all name execution is
+> **deferred until project revenue** (no search, domain, logo or registrar
+> spend). See [`NAMING_DECISION_MEMO.md`](NAMING_DECISION_MEMO.md) and
+> [`../docs/07_zero_spend_finalization.md`](../docs/07_zero_spend_finalization.md).
 
-Status: **rejected by the owner on 2026-12-04; Evidencefold selected pending
-clearance.** Veriloquy is not a registered company name or trademark. Do not use
-it for new material; this file is a historical record and the verification
-checklist below is no longer the adoption path.
+Status: **rejected by the owner on 2026-12-04; Evidencefold is the working name,
+execution deferred.** Veriloquy is not a registered company name or trademark. Do
+not use it for new material; this file is a historical record and the
+verification checklist below is no longer the adoption path.
 
 This v0.2 identity superseded the v0.1 **HAXNO Labs** proposal on 2026-12-01; it is
 now itself superseded by the 2026-12-04 rejection. The old `haxno-labs-*.svg`
@@ -22,7 +23,7 @@ flagship product name.
 
 ## Decision
 
-- **Studio name:** ~~Veriloquy~~ **rejected 2026-12-04; Evidencefold selected, pending clearance**
+- **Studio name:** ~~Veriloquy~~ **rejected 2026-12-04; Evidencefold is the working name, execution deferred**
 - **Descriptor:** A Technology Lab
 - **Flagship product:** HAXNO Research Hub
 - **Umbrella project:** HAXNO AI Command Center

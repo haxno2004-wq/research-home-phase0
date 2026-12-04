@@ -21,7 +21,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ✅ Done (v0.9.6, 2026-12-01, ahead of schedule) |
 | Ops | Ops Desk: multi-agent monitoring (sentinel/flow/security/data_guard), incident lifecycle, notifications, CLI | ✅ Done (v0.10.0, 2026-12-01) |
-| Brand | Studio name, logo and static showcase plan | 🔴 Evidencefold selected 2026-12-04 for professional search + registrar checkout only; no purchase or clearance yet |
+| Brand | Studio name, logo and static showcase plan | ⏸ Evidencefold is the working name (2026-12-04); execution and spend deferred until project revenue; not cleared or purchased |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | 🟡 Prep: host-agnostic templates ready (2026-12-02); execution blocked on owner inputs |
 
@@ -304,19 +304,19 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 **Launch plan (authoritative for the next 30 days):**
 `docs/06_launch_plan_30_days.md` — target invite-only public beta on
 **2026-12-15**, hard cap 2026-12-19. Decisions approved 2026-11-19:
-**invite-only accounts**, **free-tier Linux VPS** (fallback: paid small VPS),
-**focused UI refresh**, **ORCID public import now / OAuth login post-beta**,
-**originality check against uploaded library only**, **no AI humanizer**
-(rejected; approved replacement: authorship/AI-use declaration + deterministic
-writing-quality report). Owner action items: start the free-tier VPS account
-(overdue from Nov 23), buy/choose the domain by Nov 30 (now the critical path),
-add the deployment SSH key by Dec 3, and obtain the free OpenAlex key before
-more than five active testers. Phase 8 is deferred. Phase 7 is complete;
-deployment is the only remaining gate before onboarding.
-Beta cost: domain only if the free-tier VPS holds, otherwise ~₹500/month. No
-separate database server is needed — SQLite + WAL + nightly backups is
-sufficient for 5–50 invited researchers; PostgreSQL is only for multi-instance
-hosts or PaaS with ephemeral disk.
+**invite-only accounts**, **free-tier Linux VPS** (no paid fallback until
+project revenue), **focused UI refresh**, **ORCID public import now / OAuth
+login post-beta**, **originality check against uploaded library only**, **no AI
+humanizer** (rejected; approved replacement: authorship/AI-use declaration +
+deterministic writing-quality report). Owner action items: start the free-tier
+VPS account, add the deployment SSH key, and obtain the free OpenAlex key before
+more than five active testers. The domain is **deferred**; use a free subdomain
+or a temporary tunnel for the smoke phase. Phase 8 is deferred. Phase 7 is
+complete; deployment is the only remaining gate before onboarding.
+Beta cost: **₹0** while the free-tier VPS and free subdomain/tunnel hold. A paid
+host or domain waits for project revenue. No separate database server is needed
+— SQLite + WAL + nightly backups is sufficient for 5–50 invited researchers;
+PostgreSQL is only for multi-instance hosts or PaaS with ephemeral disk.
 
 **Phase 4a — UI refresh + merged navigation: ✅ Done (v0.7.0, 2026-11-19).**
 Scholarly visual refresh, working sign-in paths only, Papers+Submissions merged,
@@ -493,9 +493,13 @@ archive, restores into an empty directory and prunes only old
 argument, not a provider assumption. Tests cover round-trip restore, tamper
 rejection, pruning, CLI errors and the templates' loopback/hardening/secret
 rules. **Nothing was deployed:** no server was touched, no DNS or certificate
-exists, no restore drill has run and no owner credential was invented.
+exists and no owner credential was invented. A **local restore rehearsal** ran on
+2026-12-04 against a copy of the live database (6 papers, 1 user, 0 documents)
+plus a synthetic document: `quick_check` was `ok`, counts matched and both
+SHA-256 digests matched. A **production** restore drill on the VPS still has not
+run.
 
-**Branding — parent name: 🔴 Evidencefold selected (2026-12-04), not cleared.**
+**Branding — parent name: ⏸ Evidencefold is the working name (2026-12-04); execution deferred until project revenue.**
 The owner rejected **Veriloquy** on 2026-12-04 as a poor fit for the research
 website; the 2026-12-01 approval is superseded. **HAXNO Research Hub** remains
 the flagship product. On 2026-12-04 the owner confirmed **parent/studio-only**
@@ -510,23 +514,29 @@ is namespace-clean but not trademark-clean (UKIPO: THE DARK PICTURES WINTERFOLD,
 classes 9/41/42); **HAXNO Labs** remains a fallback only with explicit risk
 acceptance (`haxno.com` marketplace listing; live HANNO in classes 9/35/42/44).
 The Folded V mark and the `veriloquy-*.svg` files stay on hold until the search
-and registrar checks are complete. **Next:** send
-`branding/SEARCH_QUOTE_REQUEST.md` with `branding/SEARCH_SCOPE_EXTERNAL.md` to
-2–3 firms/attorneys; **no registrar spend yet**. Before public use: professional
-trademark search (classes 9/42, US/UK/EU), registrar checkout, company-registry
-check, handles and an OFL wordmark font.
+and registrar checks are complete. **Owner decision 2026-12-04:** keep
+Evidencefold as the working name but defer all name execution — no professional
+search, domain purchase, logo work or registrar spend — until the Research Hub
+and the other in-hand projects are finalized and generating revenue. Branding
+spend will be funded from project earnings. The prepared quote pack is **on
+hold and has not been sent**. See `docs/07_zero_spend_finalization.md`. Before
+public use: professional trademark search (classes 9/42, US/UK/EU), registrar
+checkout, company-registry check, handles and an OFL wordmark font.
 
-**Next — Phase 9a deployment (critical path).** The templates and runbook are
-ready, but nothing new ships until the host exists. Required owner inputs: the
-free-tier Linux VPS (overdue), the domain (due Nov 30, now blocking TLS and
-invite links), the deployment SSH key (due Dec 3) and the free OpenAlex key
-before more than five testers. Then follow `deploy/README.md`: non-root service
-user, SSH-key-only access, firewall 22/80/443, create the first administrator
-through an SSH tunnel **before** public exposure, Caddy/Let's Encrypt TLS,
-systemd restart policy, `.env` outside git, nightly backups plus an executed
-restore drill, one scheduler only (Sentinel timer or Ops Desk, not both), and a
-clean-browser staging smoke. Beta onboarding stays targeted at Dec 15 with the
-Dec 19 hard cap; scope is cut before quality if the host inputs slip further.
+**Next — zero-spend beta finalization (critical path).** The templates and
+runbook are ready, but nothing new ships until the host exists. Required
+zero-cost owner inputs: the free-tier Linux VPS, the deployment SSH key and the
+free OpenAlex key before more than five testers. The paid domain is **deferred**
+until project revenue; use a free subdomain or a temporary Cloudflare Tunnel for
+the 3–5 tester smoke phase (see `docs/07_zero_spend_finalization.md`). Then
+follow `deploy/README.md`: non-root service user, SSH-key-only access, firewall
+22/80/443, create the first administrator through an SSH tunnel **before** public
+exposure, Caddy/Let's Encrypt TLS, systemd restart policy, `.env` outside git,
+nightly backups plus an executed restore drill, one scheduler only (Sentinel
+timer or Ops Desk, not both), and a clean-browser staging smoke. Beta onboarding
+stays targeted at Dec 15 with the Dec 19 hard cap; scope is cut before quality if
+the host inputs slip further. No branding spend is allowed before the revenue
+gate.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 

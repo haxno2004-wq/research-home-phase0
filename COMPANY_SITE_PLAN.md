@@ -1,11 +1,12 @@
-# COMPANY SITE PLAN — Evidencefold selected, pending clearance
+# COMPANY SITE PLAN — Evidencefold working name, execution deferred
 
-> **Name selected 2026-12-04, not cleared.** The owner rejected Veriloquy and
-> selected **Evidencefold** for the parent/studio, for a professional trademark
-> search and registrar checkout only. Read "Veriloquy" below as a placeholder for
-> Evidencefold until the domain is bought and the search clears. Do not scaffold,
-> build, publish or print this site yet. See
-> `branding/NAMING_DECISION_MEMO.md`.
+> **Name selected 2026-12-04, not cleared; execution deferred.** The owner
+> rejected Veriloquy and selected **Evidencefold** as the working parent/studio
+> name, but all name execution and spend are deferred until project revenue
+> funds them. Read "Veriloquy" below as a placeholder for Evidencefold. Do not
+> scaffold, build, publish or print this site yet. See
+> `branding/NAMING_DECISION_MEMO.md` and
+> `docs/07_zero_spend_finalization.md`.
 
 Status: **plan only, not built**. The owner confirmed parent/studio-only scope
 and selected Evidencefold on 2026-12-04, but the name is not cleared, the domain
