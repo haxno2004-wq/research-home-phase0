@@ -270,7 +270,7 @@ HAXNO_AI_Command_Center/
   ops/         Ops Desk: master + sentinel/flow/security/data_guard agents
   deploy/      host-agnostic Caddy/systemd/env/backup templates + runbook
                (templates only; no host or credentials assumed)
-  branding/    Veriloquy logo/mark SVGs + local brand preview (draft)
+  branding/    parent-name audit + on-hold Veriloquy assets (see NAMING_AUDIT.md)
   tests/       pytest suite (temp-DB isolated)
   scripts/     install, launchers, new_project.ps1, clean_test_rows.py,
                handoff.py (the Freebuff <-> opencode board CLI),
@@ -286,9 +286,10 @@ HAXNO_AI_Command_Center/
 
 ## 10. Next milestones
 
-1. Branding: the **Veriloquy** name is approved; sign off the logo, verify the
-   entity, trademark and domain, then build the static showcase site (see
-   `branding/README.md` and `COMPANY_SITE_PLAN.md`).
+1. Branding: **Veriloquy was rejected** on 2026-12-04. Choose a parent name from
+   `branding/NAMING_AUDIT.md`, then verify the entity, trademark and domain and
+   build the static showcase site (see `branding/README.md` and
+   `COMPANY_SITE_PLAN.md`).
 2. Research Hub + Ops Desk deployment: the host-agnostic templates and runbook
    are ready in `deploy/`, but a real host, domain, SSH key and TLS certificate
    are still outstanding. No restore drill has run and Phase 9a is not complete.

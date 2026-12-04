@@ -1,13 +1,18 @@
-# COMPANY SITE PLAN — Veriloquy
+# COMPANY SITE PLAN — parent name pending
 
-Status: **plan only, not built**. The studio name was approved by the owner on
-2026-12-01; the domain is unresolved and public launch is blocked on the Phase 9a
-host. Nothing in this plan claims that a site, domain, email address, company
-registration or trademark already exists.
+> **Name pending 2026-12-04.** Veriloquy was rejected by the owner. Read
+> "Veriloquy" below as a placeholder for the replacement parent name. Do not
+> build or publish this site until a name and domain are chosen. See
+> `branding/NAMING_AUDIT.md`.
+
+Status: **plan only, not built**. The studio name is unresolved after the owner
+rejected Veriloquy on 2026-12-04; the domain is unresolved and public launch is
+blocked on the Phase 9a host. Nothing in this plan claims that a site, domain,
+email address, company registration or trademark already exists.
 
 ## Purpose
 
-Build one small, fast, zero-cost showcase site for Veriloquy that:
+Build one small, fast, zero-cost showcase site for the studio that:
 
 1. explains what the studio is and what it actually ships;
 2. presents **HAXNO Research Hub** as the flagship product, honestly marked as
@@ -29,7 +34,8 @@ research.veriloquy.<tld>   Research Hub app     Phase 9a VPS + Caddy TLS
 hello@veriloquy.<tld>      forwarding only     Cloudflare Email Routing (free)
 ```
 
-The host names are placeholders: no domain has been bought.
+The host names are placeholders: no domain has been bought, and the parent name
+is pending.
 
 - **Showcase:** plain HTML + CSS, maybe one small JS file only if needed.
   No React, no bundler, no database.
@@ -66,7 +72,7 @@ placeholder projects just to fill the grid.
 
 ## Home page outline
 
-1. **Hero:** Veriloquy lockup, "A Technology Lab", one sentence:
+1. **Hero:** parent-name lockup, "A Technology Lab", one sentence:
    "Independent tools for evidence-led research, built in the open where
    possible and private by default." Adjust only if true.
 2. **Flagship:** HAXNO Research Hub — private scholarly workspace, source-linked
@@ -137,14 +143,14 @@ placeholder projects just to fill the grid.
 
 ## Open owner inputs
 
-- Legal form and jurisdiction (the name Veriloquy is approved; the entity is not).
+- Legal form and jurisdiction (the parent name is not chosen; the entity is not registered).
 - Domain choice and registrar account.
 - Whether the owner's name/bio appears on `/about`.
 - Real contact email and response expectation.
 - Cloudflare/GitHub account for static hosting.
 - Legal review of privacy/terms before the beta opens.
-- Final approval of the logo and whether the app header adopts it.
+- Final choice of the parent name and logo, and whether the app header adopts it.
 
-Prepared 2026-12-01 for the approved Veriloquy name (supersedes the HAXNO Labs
-draft). This plan does not create or reserve any domain, account, company or
-trademark.
+Prepared 2026-12-01; updated 2026-12-04 after the owner rejected Veriloquy. The
+parent name and domain are pending, and this plan does not create or reserve any
+domain, account, company or trademark.

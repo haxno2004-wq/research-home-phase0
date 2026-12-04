@@ -55,6 +55,16 @@
   advance), and `not signed in` / `not found on path` classified as unavailable.
   Full suite: **211 passed**, 1 existing Starlette/httpx deprecation warning.
 
+### Branding (2026-12-04)
+- **Veriloquy rejected by the owner** as a poor fit for the research website; the
+  2026-12-01 approval is superseded. Added `branding/NAMING_AUDIT.md` with the
+  replacement search: `.com` is saturated for almost every natural candidate;
+  shortlist **Evidencefold** (recommended fresh name), **HAXNO Labs** (fallback),
+  Archivefold and Ecdotics. No domain, trademark or company was bought, reserved
+  or cleared. Updated `branding/README.md`, `COMPANY_SITE_PLAN.md`,
+  `PROJECT_STATUS.md` and `README.md`; the Folded V mark and the Veriloquy assets
+  are on hold.
+
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
   server `.env` template, systemd units for the app/Sentinel/Ops, Sentinel and

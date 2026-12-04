@@ -21,7 +21,7 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
 | 6 | Submission workspace inside merged Papers: checklists, cover letters, approval workflow | ✅ Done (v0.9.5, 2026-11-29) |
 | 7 | Multi-user + security: invites, roles, per-user isolation, rate limits, export/delete | ✅ Done (v0.9.6, 2026-12-01, ahead of schedule) |
 | Ops | Ops Desk: multi-agent monitoring (sentinel/flow/security/data_guard), incident lifecycle, notifications, CLI | ✅ Done (v0.10.0, 2026-12-01) |
-| Brand | Studio name, logo and static showcase plan | 🟡 Draft: Veriloquy approved by owner (2026-12-01); clearance + logo sign-off pending |
+| Brand | Studio name, logo and static showcase plan | 🔴 Blocked: Veriloquy rejected by owner (2026-12-04); replacement name + domain pending |
 | 8 | Other Command Center projects (income, paper-trading, content, products) | ⏸ Deferred for beta |
 | 9 | Testing/commercial prep: security, performance, deployment (9a Dec 8–10) | 🟡 Prep: host-agnostic templates ready (2026-12-02); execution blocked on owner inputs |
 
@@ -495,22 +495,20 @@ rejection, pruning, CLI errors and the templates' loopback/hardening/secret
 rules. **Nothing was deployed:** no server was touched, no DNS or certificate
 exists, no restore drill has run and no owner credential was invented.
 
-**Branding — studio name + logo: 🟡 Draft (2026-12-01).**
-The owner approved **Veriloquy** as the studio name ("A Technology Lab"), with
-**HAXNO Research Hub** still the flagship product inside the HAXNO AI Command
-Center. The identity is v0.2 and replaces the short-lived HAXNO Labs proposal:
-the **Folded V** mark is a tide rounded square holding a parchment plane and a
-light-teal plane that converge into a coral nib, with primary, dark, compact and
-square-mark SVGs plus a local preview in `branding/`; the static showcase plan is
-`COMPANY_SITE_PLAN.md`. Checks on 2026-12-01 found `veriloquy.com` already
-registered (2025-10-31, privacy-protected, no live DNS), RDAP 404 for `.io`,
-`.ai`, `.dev`, `.org` and `.in`, no UK Companies House record, zero Trademarkia
-USPTO hits, an unrelated Veriloquent Inc. consultancy, and an empty `veriloquy`
-GitHub placeholder - none of that is legal or purchase clearance. Before public
-use: register the entity and trade name, commission a trademark search (classes 9
-and 42), confirm the domain and handles, outline or license the wordmark
-font, and record the clearance date. No company registration, trademark or domain
-is claimed, and the app header does not adopt the new mark yet.
+**Branding — parent name: 🔴 Blocked on owner (2026-12-04).**
+The owner rejected **Veriloquy** on 2026-12-04 as a poor fit for the research
+website; the 2026-12-01 approval is superseded. **HAXNO Research Hub** remains
+the flagship product. `branding/NAMING_AUDIT.md` records the replacement search:
+the `.com` namespace is saturated for almost every natural candidate, and the
+shortlist is **Evidencefold** (recommended fresh name; `evidencefold.com` returned
+no registry record on 2026-12-04), **HAXNO Labs** (fallback; `haxnolabs.com`
+returned no registry record), **Archivefold** and **Ecdotics** (narrower
+alternatives). None of this is availability or clearance: no domain was bought,
+no professional trademark or company-registry search was run, and an RDAP 404 is
+only a lead. The Folded V mark and the `veriloquy-*.svg` files are on hold; do
+not adopt them in the app or site until the owner chooses. Before public use:
+registrar confirmation, professional trademark search (classes 9/42),
+company-registry check, handles and an OFL wordmark font.
 
 **Next — Phase 9a deployment (critical path).** The templates and runbook are
 ready, but nothing new ships until the host exists. Required owner inputs: the

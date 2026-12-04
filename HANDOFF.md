@@ -9,18 +9,19 @@ the pen and the findings in sync.
 **Pen:** opencode
 **Task:** Phase 9a deployment: collect the owner inputs (free-tier VPS host, domain, deployment SSH public key, free OpenAlex key), then run caddy validate + systemd-analyze verify and one real restore drill on staging
 **Waiting on:** owner: VPS host, domain, SSH public key, OpenAlex key
-**Updated:** 2026-12-02 19:56
+**Updated:** 2026-12-04 16:47
 
 ## Open findings
 
 | # | From | Where | Finding | Status |
 |---|---|---|---|---|
-| 1 | freebuff | branding/README.md:112 | App header and favicon still use the in-app HAXNO mark; adopt `veriloquy-mark.svg` only after the owner signs off the logo. | open |
+| 1 | freebuff | branding/README.md:112 | App header and favicon still use the in-app HAXNO mark; adopt `veriloquy-mark.svg` only after the owner signs off the logo. | closed |
 | 2 | freebuff | branding/README.md (Files) | Wordmark uses the Windows-only `Bahnschrift → Segoe UI → Arial` stack; outline it or license an OFL face before any public or print use. | open |
 | 3 | freebuff | COMPANY_SITE_PLAN.md (Status) | The showcase site stays plan-only until a domain is chosen; do not scaffold `site/` before then. | open |
 | 4 | freebuff | AGENTS.md | `AGENTS.md` is untracked; commit it so both agents share the same instructions. | closed |
 | 5 | freebuff | scripts/relay.py (launcher) | opencode CLI cannot start on this Windows build: npx --yes opencode-ai@latest downloads the package, but its bundled opencode.exe reports 'not compatible with the version of Windows you are running' before any model call (ext code 1). Verified 2026-12-01 through scripts/relay.py, so opencode is not usable as the failover worker until that binary or the OS changes. | closed |
 | 6 | freebuff | HANDOFF.md (relay) | freebuff hit its limit on round 5: freebuff: Freebuff reported a limit: ratelimit | closed |
+| 7 | opencode | branding/NAMING_AUDIT.md | Parent name pending: do not adopt veriloquy-mark.svg or the Folded V wordmark; keep the app header/favicon on the in-app mark until the owner chooses a replacement. | open |
 
 ## Log
 
@@ -104,3 +105,11 @@ the pen and the findings in sync.
 
 - HEAD `f8164a8`; uncommitted: M HANDOFF.md
 - Task for opencode: Phase 9a deployment: collect the owner inputs (free-tier VPS host, domain, deployment SSH public key, free OpenAlex key), then run caddy validate + systemd-analyze verify and one real restore drill on staging
+
+### 2026-12-04 16:47 · round 8 · opencode
+
+- Closed finding 1.
+
+### 2026-12-04 16:47 · round 8 · opencode
+
+- Owner-directed naming: Veriloquy rejected 2026-12-04; audit at branding/NAMING_AUDIT.md. Shortlist: Evidencefold (recommended fresh name), HAXNO Labs (fallback), Archivefold and Ecdotics. No domain, trademark or company was bought, reserved or cleared. Phase 9a remains parked on owner inputs.

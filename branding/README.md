@@ -1,26 +1,32 @@
-# Veriloquy — brand identity v0.2
+# Veriloquy — brand identity v0.2 (superseded)
 
-Status: **draft identity, name approved by the owner on 2026-12-01**. Veriloquy is
-not a registered company name or trademark. Do not print merchandise, buy paid
-advertising or announce the name publicly until the verification checklist below
-is complete.
+> **Superseded 2026-12-04.** The owner rejected the Veriloquy name as a poor fit
+> for the research website. Do not use the name, domain or Folded V wordmark for
+> new public material. This file is kept as history. The replacement search is in
+> [`NAMING_AUDIT.md`](NAMING_AUDIT.md); **HAXNO Research Hub** remains the product.
 
-Supersedes the v0.1 **HAXNO Labs** proposal. The old `haxno-labs-*.svg` files stay
-in this folder as history only; they are no longer the company identity. **HAXNO
-Research Hub** remains the flagship product name.
+Status: **rejected by the owner on 2026-12-04; replacement pending.** Veriloquy is
+not a registered company name or trademark. Do not use it for new material; this
+file is a historical record and the verification checklist below is no longer the
+adoption path.
+
+This v0.2 identity superseded the v0.1 **HAXNO Labs** proposal on 2026-12-01; it is
+now itself superseded by the 2026-12-04 rejection. The old `haxno-labs-*.svg`
+files stay in this folder as history only. **HAXNO Research Hub** remains the
+flagship product name.
 
 ## Decision
 
-- **Studio name:** Veriloquy
+- **Studio name:** ~~Veriloquy~~ **rejected 2026-12-04; replacement pending**
 - **Descriptor:** A Technology Lab
 - **Flagship product:** HAXNO Research Hub
 - **Umbrella project:** HAXNO AI Command Center
-- **Logo concept:** the **Folded V** — a parchment plane and a light-teal plane
-  converge into a coral nib inside a deep-tide rounded square
+- **Logo concept:** the **Folded V** — on hold; do not adopt it until a
+  replacement name is chosen (see `NAMING_AUDIT.md`)
 
-The name reads as *veri-* (truth, evidence) + *-loquy* (speech, discourse):
-evidence-led discourse, which is what the Research Hub is for. That is a naming
-rationale, not a claim about the company's status.
+The historical rationale read *veri-* (truth, evidence) + *-loquy* (speech,
+discourse): evidence-led discourse, which is what the Research Hub is for. The
+owner did not accept that fit; the rationale is kept only as a record.
 
 The mark keeps the app's existing palette and the coral "reference marker" idea,
 but the letterform is new: two folded planes form a V whose lower point is a pen
@@ -107,18 +113,18 @@ before launch. None of this is legal advice or clearance.
 5. **Record the decision** — once cleared, add the registration details and
    clearance date here. Never invent a registration number.
 
-## Adoption
+## Adoption (on hold)
 
-The app header and favicon still use the in-app outlined mark. Once the logo is
-signed off:
+These steps applied to the rejected Veriloquy identity. Do not adopt these assets
+until a replacement name and mark are chosen. The app header and favicon still
+use the in-app outlined mark.
 
-1. replace the header mark and favicon with `veriloquy-mark.svg` and its dark
-   variant;
-2. add the primary lockup to the future static showcase site
-   (`COMPANY_SITE_PLAN.md`);
-3. keep "HAXNO Research Hub" as the product name, with "by Veriloquy" in the
-   site footer and legal pages;
+1. ~~replace the header mark and favicon with `veriloquy-mark.svg` and its dark
+   variant~~ — on hold;
+2. ~~add the primary lockup to the future static showcase site~~ — on hold until
+   the parent name is chosen (`COMPANY_SITE_PLAN.md`);
+3. keep "HAXNO Research Hub" as the product name; the parent byline is pending;
 4. do not add fake client logos, awards, registration numbers or testimonials.
 
-Prepared 2026-12-01. Brand assets are original geometric artwork; the name,
-domain and trademark still need the checks above.
+Prepared 2026-12-01; marked superseded 2026-12-04. Brand assets are original
+geometric artwork; the name, domain and trademark still need the checks above.
