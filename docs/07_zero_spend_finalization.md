@@ -80,23 +80,25 @@ funds it. Use the tunnel or a local staging instance for validation instead.
 **Rule: no spend until the project earns.** Keep a simple income/expense ledger
 and release branding spend only from earned funds, with the owner's approval.
 
-Revenue options to choose from (not commitments):
+**Chosen first revenue track (owner, 2026-12-04): Research Hub paid pilot /
+onboarding service.** The free invite-only beta proves the workflow first; then
+offer a fixed-scope paid pilot to 1–3 labs, invoiced manually, with no in-app
+billing. See `docs/08_paid_pilot_readiness.md`. The ORCID non-commercial licence
+is a hard gate before any paid launch.
 
-1. **Research Hub paid pilot / onboarding service.** After the free beta proves
-   the workflow, charge for setup, training or support. Requires terms, invoicing
-   and an ORCID licence review. Do not sell access to data or promise outcomes.
-2. **Digital Product Factory.** Low-cost templates, guides or checklists with
+Later options (not commitments):
+
+1. **Digital Product Factory.** Low-cost templates, guides or checklists with
    near-zero marginal cost. Needs a real product and an audience; no fake
    reviews or income claims.
-3. **Faceless Content Studio.** Content/affiliate route; slow, needs consistent
+2. **Faceless Content Studio.** Content/affiliate route; slow, needs consistent
    publishing and clear disclosure. No AI-generated claims presented as fact.
-4. **Income Workflows.** A way to organize the above; not a product by itself.
-5. **Paper Trading Lab.** Educational paper-trading only; no live orders. Not a
+3. **Income Workflows.** A way to organize the above; not a product by itself.
+4. **Paper Trading Lab.** Educational paper-trading only; no live orders. Not a
    near-term revenue path.
 
-The other modules are currently **stubs**, not finished products. They should be
-taken one at a time after the Research Hub beta, with the owner naming the first
-revenue priority.
+The other modules are currently **stubs**, not finished products. They remain
+later options after the Research Hub paid pilot.
 
 ## 6. Branding release gate
 

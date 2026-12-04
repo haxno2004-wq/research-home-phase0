@@ -96,6 +96,11 @@
 - **Added `docs/07_zero_spend_finalization.md`** with the zero-spend beta path
   (free-tier host + free subdomain/tunnel, no parent domain), the finalization
   checklist, the revenue gate and the branding release gate.
+- **First revenue track:** the owner chose the **Research Hub paid
+  pilot/onboarding service** after the free beta. Added
+  `docs/08_paid_pilot_readiness.md` with the scope, preconditions, ORCID
+  commercial-licence gate, pricing/invoicing approach and zero-spend checklist.
+  No price, customer, contract, billing or spend exists.
 
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,

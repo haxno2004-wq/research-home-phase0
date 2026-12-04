@@ -536,7 +536,10 @@ nightly backups plus an executed restore drill, one scheduler only (Sentinel
 timer or Ops Desk, not both), and a clean-browser staging smoke. Beta onboarding
 stays targeted at Dec 15 with the Dec 19 hard cap; scope is cut before quality if
 the host inputs slip further. No branding spend is allowed before the revenue
-gate.
+gate. After the free beta, the first revenue track is a fixed-scope **Research
+Hub paid pilot/onboarding service** (owner, 2026-12-04); see
+`docs/08_paid_pilot_readiness.md`. No billing is built into the beta and no
+price is set.
 
 # Original Phase 1 tracker (superseded entries kept for history)
 
