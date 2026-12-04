@@ -5,11 +5,11 @@ is the writer. Read it at the start of a turn, write it at the end, and never
 hand-edit another agent's entry or the Current block — the CLI keeps the round,
 the pen and the findings in sync.
 
-**Round:** 13
+**Round:** 14
 **Pen:** opencode
-**Task:** Finalize the Research Hub on the zero-spend path (free-tier host/tunnel, onboarding, privacy/ToS drafts, launch checklist) and keep the other modules queued for revenue
-**Waiting on:** owner: create free-tier VPS / add deployment SSH key; name first revenue project
-**Updated:** 2026-12-04 20:09
+**Task:** Prepare the Research Hub paid-pilot readiness pack at zero spend: pilot agreement and privacy outlines, onboarding guide, feedback form, invoice template, and a paid-mode ORCID disable flag with tests
+**Waiting on:** owner: create free-tier VPS / add deployment SSH key; review pilot scope and set price
+**Updated:** 2026-12-04 20:14
 
 ## Open findings
 
@@ -157,3 +157,9 @@ the pen and the findings in sync.
 - HEAD `af724c0`; tree clean
 - Owner deferred all Evidencefold execution and branding spend until project revenue. Added docs/07_zero_spend_finalization.md in af724c0. Local restore rehearsal passed: 6 papers, 1 user, 0 documents plus a synthetic document; quick_check ok and SHA-256 matched; production VPS drill still pending. Quote pack on hold. Full suite 220 passed, 1 skipped. Relay loop not running; pen stays with opencode.
 - Task for opencode: Finalize the Research Hub on the zero-spend path (free-tier host/tunnel, onboarding, privacy/ToS drafts, launch checklist) and keep the other modules queued for revenue
+
+### 2026-12-04 20:14 · round 14 · opencode → opencode
+
+- HEAD `d939bc0`; tree clean
+- Owner chose the Research Hub paid pilot as the first revenue track (d939bc0). docs/08_paid_pilot_readiness.md records scope, preconditions, the hard ORCID non-commercial gate and manual invoicing. No price, customer, contract, billing or spend exists. Free beta and production restore drill still pending host. Relay loop not running; pen stays with opencode.
+- Task for opencode: Prepare the Research Hub paid-pilot readiness pack at zero spend: pilot agreement and privacy outlines, onboarding guide, feedback form, invoice template, and a paid-mode ORCID disable flag with tests
