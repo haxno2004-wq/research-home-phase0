@@ -344,6 +344,22 @@ This proves the archive/verify/restore path locally, including a document. It
 does **not** replace the production restore drill on the VPS, which still needs
 the host and a real archive.
 
+### Local rollback rehearsal 2026-12-07 (not a production drill)
+
+On Windows, against a copy of the live database:
+
+- archive A `haxno-backup-20261207T113357334789Z.tar.gz` was taken with 6
+  papers and 1 user.
+- one record was changed in the copy, then archive B
+  `haxno-backup-20261207T113357548752Z.tar.gz` was taken.
+- archive A was verified and restored into a throwaway directory: `quick_check`
+  `ok`, the changed title reverted to its archive-A value, counts matched
+  (6 papers / 1 user), database SHA-256
+  `dec22423ec3fdb82baf22df9c6146d958a335522e72954d78a4c227c650b4958`.
+
+This proves rollback to an earlier archive locally. It does not replace a
+production rollback test on the VPS.
+
 ### Live restore
 
 Take a pre-restore backup first, stop the service, and never restore over a
@@ -411,8 +427,8 @@ works in production.
 - [ ] Invite-only; no open signup, public profiles, follower counts, likes or comments.
 - [ ] `RH_RESTART_CMD` only with the narrow sudoers rule and a tested command.
 - [ ] Backups verified and one **production** restore drill completed from the
-  same archive. A local rehearsal was completed on 2026-12-04; the VPS drill is
-  still pending.
+  same archive. Local restore and rollback rehearsals were completed on
+  2026-12-04 and 2026-12-07; the VPS drill is still pending.
 - [ ] Ops notifications tested; no secret in `ops/config.json`.
 - [ ] `RH_PAID_MODE=0` for the free beta; set to `1` before any paid pilot, or
   attach a written ORCID licence/permission.

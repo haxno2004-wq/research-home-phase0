@@ -261,8 +261,9 @@ Product: **HAXNO Research Hub** (flagship) inside **HAXNO AI Command Center** ·
    throttling and security headers now ship; Secure cookies and HSTS activate
    only when the app sees HTTPS (Phase 9). `deploy/` now has host-agnostic
    templates, but no host, domain or certificate has been provisioned and no
-   production restore drill has run. A local backup/restore rehearsal passed on
-   2026-12-04. There is no password-recovery email flow.
+   production restore drill has run. Local restore and rollback rehearsals
+   passed on 2026-12-04 and 2026-12-07. There is no password-recovery email
+   flow.
 3. Uploads use base64 JSON bodies (avoids a multipart dependency); fine for the
    25 MB cap, can be revisited for very large files.
 4. ORCID iDs are checksum-validated and a public ORCID record can be imported,

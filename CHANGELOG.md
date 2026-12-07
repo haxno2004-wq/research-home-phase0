@@ -116,6 +116,16 @@
   `deploy/README.md`, `.env.example` and `deploy/haxno.env.example`. No price,
   customer, contract, billing or spend exists.
 
+### Free-beta onboarding pack + rollback rehearsal (2026-12-07)
+- **`docs/beta/`**: invite message, tester guide, beta feedback form and a
+  launch/rollback checklist for the free invite-only beta. All drafts; no host
+  or tester exists and no launch date is promised.
+- **Local rollback rehearsal:** archive A was restored after a later change
+  reverted the changed demo record, counts matched (6 papers / 1 user) and
+  `quick_check` was `ok`. Documented in `deploy/README.md`; the production
+  rollback test is still pending.
+- Updated the zero-spend checklist and status. No spend.
+
 ### Deployment prep (Phase 9a, templates only — not executed)
 - **`deploy/`** (host-agnostic): Caddy HTTPS reverse proxy, Caddy env template,
   server `.env` template, systemd units for the app/Sentinel/Ops, Sentinel and

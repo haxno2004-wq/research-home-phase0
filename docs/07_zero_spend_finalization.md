@@ -69,8 +69,8 @@ funds it. Use the tunnel or a local staging instance for validation instead.
 | Production-like restore drill on the host | opencode | Pending host |
 | Security checklist pass (`deploy/README.md` §13) | opencode | Pending host; local items can be reviewed now |
 | Privacy/ToS drafts for owner/legal review | opencode + owner | Drafts ready in `docs/pilot/`; review pending |
-| Beta onboarding guide and feedback template | opencode | Drafted in `docs/pilot/` |
-| Launch checklist and rollback rehearsal | opencode | Not started |
+| Beta onboarding guide and feedback template | opencode | Drafted in `docs/beta/` and `docs/pilot/` |
+| Launch checklist and rollback rehearsal | opencode | Checklist drafted; local rollback rehearsal passed 2026-12-07; production test pending |
 | Final 360/768/1024/1440 accessibility and performance smoke | opencode | Pending staging host |
 | ORCID non-commercial guard documented before revenue | opencode | `RH_PAID_MODE` guard implemented and tested; licence decision pending |
 | Documentation and status sync | opencode | Ongoing |
