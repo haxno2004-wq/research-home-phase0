@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HAXNO Research Hub - prototype</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <a class="skip-link" id="skip-link" href="#view">Skip to content</a>
+  <noscript>
+    <p class="small" style="padding: 12px 16px; margin: 0; background: var(--unknown-soft); color: var(--unknown); border-bottom: 1px solid var(--unknown-line)">
+      This prototype needs JavaScript to switch between screens. With scripting off, only the first
+      screen is shown, and no control below does anything.
+    </p>
+  </noscript>
+
+  <!-- sign-in is a full-page layout; the other eight screens render inside #view -->
+  <section class="screen" data-screen="signin" id="signin" tabindex="-1">
+    <div class="auth" role="main">
+      <aside class="auth-aside">
+        <div>
+          <div class="rail-brand">
+            <span class="rail-mark" aria-hidden="true"><span class="rail-mark-dot"></span></span>
+            <span class="rail-word"><b>HAXNO</b><span>Research Hub</span></span>
+          </div>
+          <h1>Your literature, kept on your own machine.</h1>
+          <p>
+            A private desk for manuscripts, journal fit and integrity checks. Documents and
+            extracted text never leave this laptop.
+          </p>
+          <div class="auth-facts">
+            <div class="auth-fact"><span class="n">01</span><p><b>Documents stay local.</b> Only DOIs, ISSNs and other public identifiers are sent to Crossref, OpenAlex or ORCID.</p></div>
+            <div class="auth-fact"><span class="n">02</span><p><b>Unknown is shown as unknown.</b> Missing values read <span class="mono">unavailable</span>; nothing is estimated silently.</p></div>
+            <div class="auth-fact"><span class="n">03</span><p><b>Scores are estimates.</b> Journal fit is a labelled estimate, not a verdict or a prediction.</p></div>
+          </div>
+        </div>
+        <p class="small">Prototype build - sample workspace, no live records.</p>
+      </aside>
+
+      <div class="auth-panel">
+        <form class="auth-form" action="#" method="post">
+          <p class="eyebrow">Invite only</p>
+          <h2>Sign in</h2>
+          <p class="lede">Use the email address your invite was sent to.</p>
+
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input class="input" id="signin-email" name="email" type="email"
+                   autocomplete="username" placeholder="you@institution.example" required>
+          </div>
+
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input class="input" id="signin-password" name="password" type="password"
+                   autocomplete="current-password" required>
+            <span class="hint">Sessions are per user and scoped server-side.</span>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Sign in</button>
+
+          <p class="small">
+            <span class="demo-pill">DEMO - NOT REAL</span>
+            This form is part of the UI prototype and is not connected to an account.
+          </p>
+
+          <div class="auth-rule">Accounts</div>
+
+          <div class="callout" data-tone="unknown">
+            <div>
+              <p>
+                <b>Accounts are invite-only.</b> There is no self sign-up, no public profile
+                and no directory of members. Without a valid invite, sign-in is
+                <span class="mono">unavailable</span>.
+              </p>
+            </div>
+          </div>
+
+          <p class="auth-foot">
+            Lost your invite? Ask the workspace owner to reissue it. Do not share credentials
+            between people - every record is scoped to the signed-in user.
+          </p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="demo-strip" role="note">
+    <b>DEMO - NOT REAL - sample records</b>
+    <span>Nothing on this page is a real paper, journal or deadline.</span>
+    <span class="spacer"></span>
+    <span class="small">UI prototype</span>
+  </div>
+
+  <div class="shell" hidden>
+    <button class="rail-scrim" type="button" hidden aria-label="Close navigation"></button>
+    <nav class="rail" id="rail" aria-label="Workspace">
+      <div class="rail-brand">
+        <span class="rail-mark" aria-hidden="true"><span class="rail-mark-dot"></span></span>
+        <span class="rail-word"><b>HAXNO</b><span>Research Hub</span></span>
+      </div>
+
+      <div>
+        <span class="rail-label">Workspace</span>
+        <div class="rail-nav">
+          <a class="rail-link" href="#signin" aria-label="Sign in"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 12H7"/><path d="m10 8-4 4 4 4"/></svg><span>Sign in</span></a>
+          <a class="rail-link" href="#home" aria-current="page" aria-label="Home"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Home</span></a>
+          <a class="rail-link" href="#papers" aria-label="Papers"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Papers</span> <span class="rail-count">5</span></a>
+          <a class="rail-link" href="#journals" aria-label="Journals"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg><span>Journals</span></a>
+          <a class="rail-link" href="#integrity" aria-label="Literature &amp; integrity"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><span>Literature &amp; integrity</span></a>
+          <a class="rail-link" href="#submission" aria-label="Submission pack"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></svg><span>Submission pack</span></a>
+          <a class="rail-link" href="#portfolio" aria-label="Portfolio"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Portfolio</span></a>
+          <a class="rail-link" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Settings</span></a>
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        <span class="rail-state"><span class="rail-state-dot" aria-hidden="true"></span>Local workspace</span>
+        <span>Bound to 127.0.0.1 only</span>
+        <span class="mono">v0.10.0 - prototype</span>
+      </div>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="rail">Menu</button>
+        <div class="crumb">
+          <span>Workspace</span>
+          <span class="sep">/</span>
+          <b>Home</b>
+        </div>
+        <div class="topbar-tools">
+          <div class="quick-search">
+            <label class="sr-only" for="quick-search">Search papers, journals and DOIs</label>
+            <input id="quick-search" type="search" placeholder="Search papers, journals, DOIs">
+          </div>
+          <span class="chip chip-unknown">Sample data</span>
+          <button class="btn btn-sm btn-quiet" type="button" data-goto="settings">Settings</button>
+        </div>
+      </header>
+
+      <main class="view" id="view" tabindex="-1">
+
+        <section class="screen" data-screen="home" id="home">
+          <div class="page-head">
+            <p class="eyebrow">Research workspace - demo</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">What needs a decision next</h1>
+                <p class="page-lede">
+                  One queue of deadlines, one small count ledger and one pipeline view. Every
+                  row below is sample content, not a real manuscript.
+                </p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-primary" type="button">Add paper</button>
+                <button class="btn" type="button">Check a DOI</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+
+            <section class="panel" aria-labelledby="queue-title">
+              <div class="panel-head">
+                <h2 id="queue-title">Deadline queue</h2>
+                <span class="meta"><span class="demo-pill">DEMO - NOT REAL</span></span>
+              </div>
+              <div class="panel-body">
+                <div class="queue">
+                  <article class="queue-item">
+                    <span class="queue-date soon">12 Dec</span>
+                    <div class="queue-body">
+                      <b>Sample manuscript A - abstract due</b>
+                      <span class="why">Target journal: sample outlet, fit score is an estimate only.</span>
+                      <span class="doi">DOI unavailable</span>
+                    </div>
+                    <span class="chip chip-unknown">unverified</span>
+                  </article>
+                  <article class="queue-item">
+                    <span class="queue-date">18 Dec</span>
+                    <div class="queue-body">
+                      <b>Sample manuscript B - reviewer response</b>
+                      <span class="why">Two comments imported by hand; notes stay on this machine.</span>
+                      <span class="doi">DOI unavailable</span>
+                    </div>
+                    <span class="chip">draft</span>
+                  </article>
+                  <article class="queue-item">
+                    <span class="queue-date">03 Jan</span>
+                    <div class="queue-body">
+                      <b>Sample manuscript C - submission pack</b>
+                      <span class="why">Cover letter and checklist not written yet.</span>
+                      <span class="doi">DOI unavailable</span>
+                    </div>
+                    <span class="chip chip-unknown">incomplete</span>
+                  </article>
+                </div>
+              </div>
+              <div class="panel-foot">
+                <span class="small muted">Dates are sample values chosen for the prototype.</span>
+                <button class="btn btn-sm btn-quiet" type="button" data-goto="papers">Open papers</button>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="ledger-title">
+              <div class="panel-head">
+                <h2 id="ledger-title">Count ledger</h2>
+                <span class="meta"><span class="demo-pill">DEMO - NOT REAL</span></span>
+              </div>
+              <div class="panel-body">
+                <div class="count-ledger">
+                  <div class="count-cell"><b>5</b><span>Sample records</span></div>
+                  <div class="count-cell"><b>3</b><span>Sample deadlines</span></div>
+                  <div class="count-cell"><b>4</b><span>Sample journal shortlist</span></div>
+                  <div class="count-cell"><b>0</b><span>DOIs verified</span></div>
+                </div>
+                <p class="small muted mb-0">
+                  Counts describe the demo workspace only. DOI verification is
+                  <span class="mono">unavailable</span> in this prototype; no citation counts or
+                  impact factors are shown because none have been imported.
+                </p>
+              </div>
+            </section>
+
+            <section aria-labelledby="pipeline-title">
+              <div class="section-mark">
+                <span class="idx">02</span>
+                <h2 id="pipeline-title">Pipeline</h2>
+                <span class="rule"></span>
+                <span class="demo-pill">DEMO - NOT REAL</span>
+              </div>
+              <div class="pipeline">
+                <div class="pipeline-step" data-active="true"><b>4</b>Identified</div>
+                <div class="pipeline-step" data-active="true"><b>3</b>Screened</div>
+                <div class="pipeline-step"><b>2</b>Extracted</div>
+                <div class="pipeline-step"><b>1</b>Analysed</div>
+                <div class="pipeline-step"><b>0</b>Drafted</div>
+                <div class="pipeline-step"><b>0</b>Submitted</div>
+              </div>
+              <p class="small muted">
+                Stage counts are sample numbers. Submission is never automated; the hub prepares
+                a pack and a person submits it.
+              </p>
+            </section>
+
+            <section aria-labelledby="honesty-title">
+              <div class="section-mark">
+                <span class="idx">03</span>
+                <h2 id="honesty-title">How to read this screen</h2>
+                <span class="rule"></span>
+              </div>
+              <div class="honesty">
+                <div><span class="demo-pill">DEMO</span><span><b>Sample record.</b> Not a real paper, journal or person.</span></div>
+                <div><span class="chip chip-unknown">unverified</span><span><b>Identifier not checked.</b> Shown as unknown, never assumed.</span></div>
+                <div><span class="chip">estimate</span><span><b>Labelled estimate.</b> A heuristic score, not a verdict or prediction.</span></div>
+                <div><span class="unavailable">unavailable</span><span><b>No data.</b> Nothing was fetched or invented.</span></div>
+              </div>
+            </section>
+
+          </div>
+        </section>
+
+        <section class="screen" data-screen="papers" id="papers" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Library - sample records</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Papers</h1>
+                <p class="page-lede">
+                  Every record kept on this machine carries its source and its state. Nothing
+                  below is a real paper; missing values are marked 
+                  <span class="mono">unavailable</span> rather than guessed.
+                </p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-primary" type="button">Add paper</button>
+                <button class="btn" type="button">Check a DOI</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar" role="search" aria-label="Filter papers">
+            <div class="quick-search grow">
+              <label class="sr-only" for="papers-search">Search papers by title or byline</label>
+              <input id="papers-search" type="search" placeholder="Search title or byline">
+            </div>
+            <div class="field">
+              <label class="sr-only" for="papers-source">Filter by source</label>
+              <select class="select" id="papers-source">
+                <option>All sources</option>
+                <option>Crossref</option>
+                <option>OpenAlex</option>
+                <option>Manual</option>
+                <option>Unavailable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="sr-only" for="papers-status">Filter by status</label>
+              <select class="select" id="papers-status">
+                <option>All statuses</option>
+                <option>Draft</option>
+                <option>Extracted</option>
+                <option>Needs review</option>
+              </select>
+            </div>
+            <div class="segmented" role="group" aria-label="Year range">
+              <button type="button" aria-pressed="true">All years</button>
+              <button type="button" aria-pressed="false">2024-2026</button>
+            </div>
+            <span class="result-count spacer" aria-live="polite">5 sample records</span>
+          </div>
+
+          <section class="panel" aria-labelledby="papers-table-title">
+            <div class="panel-head">
+              <h2 id="papers-table-title">Sample ledger</h2>
+              <span class="meta"><span class="demo-pill">DEMO - NOT REAL</span></span>
+            </div>
+            <div class="table-wrap">
+              <table class="ledger">
+                <caption>Five sample rows. No identifier has been checked and no counts are shown.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">#</th>
+                    <th scope="col">Title and byline</th>
+                    <th scope="col">Year</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="ledger-row">
+                    <td class="num" data-label="#">01</td>
+                    <td data-label="Title"><span class="cell-title"><b><a href="#paper-detail">Sample manuscript A: screening routines in small labs</a></b><span class="byline">A. Sample, B. Example</span><span class="doi">DOI: not checked in this prototype</span></span></td>
+                    <td data-label="Year">2025</td>
+                    <td data-label="Source"><span class="chip chip-src" data-src="crossref">Crossref</span></td>
+                    <td data-label="Status"><span class="status" data-tone="ok"><span class="dot"></span>Extracted</span></td>
+                  </tr>
+                  <tr class="ledger-row">
+                    <td class="num" data-label="#">02</td>
+                    <td data-label="Title"><span class="cell-title"><b>Sample manuscript B: a reviewer response, annotated</b><span class="byline">C. Sample-Name</span><span class="doi">DOI: not checked in this prototype</span></span></td>
+                    <td data-label="Year">2024</td>
+                    <td data-label="Source"><span class="chip chip-src" data-src="openalex">OpenAlex</span></td>
+                    <td data-label="Status"><span class="status" data-tone="warn"><span class="dot"></span>Draft</span></td>
+                  </tr>
+                  <tr class="ledger-row">
+                    <td class="num" data-label="#">03</td>
+                    <td data-label="Title"><span class="cell-title"><b>Sample manuscript C: field notes entered from paper</b><span class="byline">D. Example</span><span class="doi">DOI: unavailable</span></span></td>
+                    <td data-label="Year">2026</td>
+                    <td data-label="Source"><span class="chip chip-src" data-src="manual">Manual</span></td>
+                    <td data-label="Status"><span class="status" data-tone="info"><span class="dot"></span>Needs review</span></td>
+                  </tr>
+                  <tr class="ledger-row">
+                    <td class="num" data-label="#">04</td>
+                    <td data-label="Title"><span class="cell-title"><b>Sample record D: title entered before lookup</b><span class="byline">E. Sample</span><span class="doi">DOI: not checked in this prototype</span></span></td>
+                    <td data-label="Year">2025</td>
+                    <td data-label="Source"><span class="chip chip-unknown">unavailable</span></td>
+                    <td data-label="Status"><span class="status" data-tone="idle"><span class="dot"></span>Unfiled</span></td>
+                  </tr>
+                  <tr class="ledger-row">
+                    <td class="num" data-label="#">05</td>
+                    <td data-label="Title"><span class="cell-title"><b>Sample manuscript E: methods appendix, second pass</b><span class="byline">F. Example, G. Sample</span><span class="doi">DOI: not checked in this prototype</span></span></td>
+                    <td data-label="Year">2026</td>
+                    <td data-label="Source"><span class="chip chip-src" data-src="crossref">Crossref</span></td>
+                    <td data-label="Status"><span class="status"><span class="dot"></span>Draft</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="panel-foot">
+              Sample records only. Citation counts, impact factors and download counts are not
+              imported, so none are shown.
+            </div>
+          </section>
+        </section>
+
+        <section class="screen" data-screen="paper-detail" id="paper-detail" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Papers / sample record</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Sample manuscript A: screening routines in small labs</h1>
+                <p class="page-lede">
+                  A. Sample, B. Example - demo workspace.
+                  <span class="demo-pill">DEMO - NOT REAL</span>
+                </p>
+              </div>
+              <div class="head-actions">
+                <a class="btn" href="#papers">Back to papers</a>
+                <button class="btn" type="button">Add to submission pack</button>
+                <button class="btn btn-primary" type="button">Edit record</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail">
+            <div class="detail-body">
+
+              <section class="panel" aria-labelledby="detail-abstract-title">
+                <div class="panel-head">
+                  <h2 id="detail-abstract-title">Abstract</h2>
+                  <span class="meta">sample text, not a real abstract</span>
+                </div>
+                <div class="panel-body stack-sm">
+                  <p class="abstract">
+                    This placeholder abstract stands in for text a person would paste or extract
+                    locally. It describes a fictional screening routine, names no institution and
+                    reports no result. Extracted text stays on this machine; only public
+                    identifiers would ever be sent to an external index.
+                  </p>
+                  <div class="tag-list">
+                    <span class="chip">methods</span>
+                    <span class="chip">screening</span>
+                    <span class="chip chip-unknown">keywords: unavailable</span>
+                  </div>
+                </div>
+              </section>
+              <section class="panel" aria-labelledby="detail-meta-title">
+                <div class="panel-head">
+                  <h2 id="detail-meta-title">Metadata</h2>
+                  <span class="meta"><span class="demo-pill">DEMO - NOT REAL</span></span>
+                </div>
+                <div class="panel-body">
+                  <dl class="kv">
+                    <dt>Byline</dt><dd>A. Sample, B. Example</dd>
+                    <dt>Year</dt><dd>2025</dd>
+                    <dt>Venue</dt><dd><span class="unavailable">unavailable</span> - no journal recorded</dd>
+                    <dt>DOI</dt><dd>not checked in this prototype</dd>
+                    <dt>Identifier state</dt><dd><span class="status" data-tone="idle"><span class="dot"></span>unverified</span> no lookup has run</dd>
+                    <dt>Citations</dt><dd><span class="unavailable">unavailable</span> - not imported, not estimated</dd>
+                  </dl>
+                </div>
+              </section>
+              <section class="panel" aria-labelledby="detail-timeline-title">
+                <div class="panel-head">
+                  <h2 id="detail-timeline-title">Timeline</h2>
+                  <span class="meta">sample dates</span>
+                </div>
+                <div class="panel-body">
+                  <ol class="timeline">
+                    <li class="tl-item">
+                      <span class="tl-date">12 Nov</span>
+                      <span class="tl-rail"><span class="tl-dot"></span></span><span class="tl-body"><b>Record added</b><span>Entered by hand; title and byline only.</span></span>
+                    </li>
+                    <li class="tl-item">
+                      <span class="tl-date">12 Nov</span>
+                      <span class="tl-rail"><span class="tl-dot"></span></span><span class="tl-body"><b>DOI lookup</b><span>Not run in this prototype - identifier state unavailable.</span></span>
+                    </li>
+                    <li class="tl-item">
+                      <span class="tl-date">18 Nov</span>
+                      <span class="tl-rail"><span class="tl-dot"></span></span><span class="tl-body"><b>Text extracted locally</b><span>Abstract placeholder stored on this machine.</span></span>
+                    </li>
+                    <li class="tl-item">
+                      <span class="tl-date">02 Dec</span>
+                      <span class="tl-rail"><span class="tl-dot"></span></span><span class="tl-body"><b>Note added</b><span>"Check the sampling paragraph" - reviewer note, local only.</span></span>
+                    </li>
+                  </ol>
+                </div>
+              </section>
+
+            </div>
+
+            <aside class="margin" aria-labelledby="detail-prov-title">
+              <div class="margin-title">
+                <h2 id="detail-prov-title">Provenance</h2>
+                <span class="demo-pill">DEMO</span>
+              </div>
+              <p class="margin-note">
+                Where each value came from and whether it was retrieved. Missing fields stay
+                visible instead of being filled in.
+              </p>
+              <div class="provenance-list">
+                <div class="provenance-row">
+                  <span class="prov-rule"></span><div class="prov-body"><span class="prov-field">Title</span><span class="prov-value">Sample manuscript A</span><span class="prov-source">manual entry - stored locally</span></div>
+                </div>
+                <div class="provenance-row">
+                  <span class="prov-rule"></span><div class="prov-body"><span class="prov-field">Byline</span><span class="prov-value">A. Sample, B. Example</span><span class="prov-source">manual entry - stored locally</span></div>
+                </div>
+                <div class="provenance-row">
+                  <span class="prov-rule"></span><div class="prov-body"><span class="prov-field">Year</span><span class="prov-value">2025</span><span class="prov-source">sample value - no lookup run</span></div>
+                </div>
+                <div class="provenance-row">
+                  <span class="prov-rule" data-state="missing"></span><div class="prov-body"><span class="prov-field">DOI</span><span class="prov-value"><span class="unavailable">unavailable</span></span><span class="prov-source">not checked in this prototype</span></div>
+                </div>
+                <div class="provenance-row">
+                  <span class="prov-rule"></span><div class="prov-body"><span class="prov-field">Abstract</span><span class="prov-value">Placeholder text</span><span class="prov-source">local extraction - not sent anywhere</span></div>
+                </div>
+                <div class="provenance-row">
+                  <span class="prov-rule" data-state="missing"></span><div class="prov-body"><span class="prov-field">Venue</span><span class="prov-value"><span class="unavailable">unavailable</span></span><span class="prov-source">no journal recorded</span></div>
+                </div>
+                <div class="provenance-row">
+                  <span class="prov-rule" data-state="missing"></span><div class="prov-body"><span class="prov-field">Citations</span><span class="prov-value"><span class="unavailable">unavailable</span></span><span class="prov-source">not imported, not estimated</span></div>
+                </div>
+              </div>
+              <div class="coverage"><b>4 / 7</b><span>fields with a recorded source; the rest are unavailable</span></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="journals" id="journals" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Shortlist - sample journals</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Journals</h1>
+                <p class="page-lede">
+                  Candidates compared on open metadata only. Fit is a labelled estimate, not a
+                  prediction, a ranking of quality, or a chance of acceptance.
+                </p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-primary" type="button">Add candidate</button>
+                <button class="btn" type="button">Export shortlist</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar" role="search" aria-label="Filter journals">
+            <div class="quick-search grow">
+              <label class="sr-only" for="journals-search">Search journal candidates</label>
+              <input id="journals-search" type="search" placeholder="Search journal name or scope">
+            </div>
+            <div class="field">
+              <label class="sr-only" for="journals-field">Filter by field</label>
+              <select class="select" id="journals-field">
+                <option>All fields</option>
+                <option>Methods</option>
+                <option>Policy</option>
+                <option>Education</option>
+              </select>
+            </div>
+            <div class="segmented" role="group" aria-label="Access filter">
+              <button type="button" aria-pressed="true">All access</button>
+              <button type="button" aria-pressed="false">Open access only</button>
+            </div>
+            <span class="result-count spacer" aria-live="polite">4 sample candidates</span>
+          </div>
+
+          <div class="stack">
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Sample Journal of Laboratory Methods</h2>
+                <span class="meta"><span class="status" data-tone="info"><span class="dot"></span>fit 62/100 - estimate</span></span>
+              </div>
+              <div class="panel-body stack-sm">
+                <p class="small">Scope note (sample): short methods papers and reproducibility reports for small labs. Not the publisher's wording.</p>
+                <div class="tag-list">
+                  <span class="chip chip-src" data-src="openalex">OpenAlex</span>
+                  <span class="chip chip-src" data-src="crossref">Crossref</span>
+                  <span class="chip chip-unknown">APC: unavailable</span>
+                </div>
+                <div>
+                  <div class="coverage"><b>62</b><span>estimated fit / 100 - not an acceptance probability</span></div>
+                  <div class="meter" role="img" aria-label="Estimated fit 62 out of 100"><i style="width:62%"></i></div>
+                </div>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Sample Review of Field Practice</h2>
+                <span class="meta"><span class="status" data-tone="info"><span class="dot"></span>fit 54/100 - estimate</span></span>
+              </div>
+              <div class="panel-body stack-sm">
+                <p class="small">Scope note (sample): practice-oriented reviews with an applied methods angle. Sample text, not a real scope statement.</p>
+                <div class="tag-list">
+                  <span class="chip chip-src" data-src="openalex">OpenAlex</span>
+                  <span class="chip chip-unknown">ISSN: unavailable</span>
+                </div>
+                <div>
+                  <div class="coverage"><b>54</b><span>estimated fit / 100 - heuristic only, no prediction</span></div>
+                  <div class="meter" role="img" aria-label="Estimated fit 54 out of 100"><i style="width:54%"></i></div>
+                </div>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Sample Open Reports in Methods</h2>
+                <span class="meta"><span class="status" data-tone="info"><span class="dot"></span>fit 47/100 - estimate</span></span>
+              </div>
+              <div class="panel-body stack-sm">
+                <p class="small">Scope note (sample): open reports and negative results. Sample description written for this prototype only.</p>
+                <div class="tag-list">
+                  <span class="chip chip-src" data-src="crossref">Crossref</span>
+                  <span class="chip chip-src" data-src="manual">Manual</span>
+                  <span class="chip chip-unknown">review time: unavailable</span>
+                </div>
+                <div>
+                  <div class="coverage"><b>47</b><span>estimated fit / 100 - estimate, not a verdict</span></div>
+                  <div class="meter" role="img" aria-label="Estimated fit 47 out of 100"><i style="width:47%"></i></div>
+                </div>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Sample Bulletin of Applied Screening</h2>
+                <span class="meta"><span class="status" data-tone="idle"><span class="dot"></span>fit unavailable</span></span>
+              </div>
+              <div class="panel-body stack-sm">
+                <p class="small">Scope note (sample): no open metadata was retrieved, so scope is shown as entered and no score is offered.</p>
+                <div class="tag-list">
+                  <span class="chip chip-unknown">open metadata: unavailable</span>
+                  <span class="chip chip-src" data-src="manual">Manual</span>
+                </div>
+                <div>
+                  <div class="coverage"><b>-</b><span>fit <span class="unavailable">unavailable</span> - not estimated without source data</span></div>
+                  <div class="meter" role="img" aria-label="Fit unavailable, no meter shown"><i style="width:0"></i></div>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="small muted" style="margin-top: var(--s-4)">
+            All four candidates are fictional. Fit scores are heuristic estimates from the sample
+            workspace and say nothing about acceptance, prestige or citations.
+          </p>
+        </section>
+
+        <section class="screen" data-screen="integrity" id="integrity" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Open metadata - local screening</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Literature &amp; integrity</h1>
+                <p class="page-lede">
+                  Search open metadata by identifier or title, and screen a draft for overlap.
+                  Nothing here is a verdict, a score of quality, or an accusation.
+                </p>
+              </div>
+              <div class="head-actions">
+                <div class="segmented" role="group" aria-label="Integrity view">
+                  <button type="button" aria-pressed="true" aria-controls="panel-discover">Discover</button>
+                  <button type="button" aria-pressed="false" aria-controls="panel-overlap">Overlap check</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <article class="panel" id="panel-discover">
+              <div class="panel-head">
+                <h2>Discover open metadata</h2>
+                <span class="meta"><span class="chip chip-unknown">Crossref + OpenAlex only</span></span>
+              </div>
+              <div class="panel-body stack-md">
+                <form class="toolbar" role="search" aria-label="Search open metadata">
+                  <div class="quick-search grow">
+                    <label class="sr-only" for="discover-query">Search title or DOI</label>
+                    <input id="discover-query" type="search" value="sample: reproducibility in small labs" readonly>
+                  </div>
+                  <div class="field">
+                    <label class="sr-only" for="discover-source">Source</label>
+                    <select class="select" id="discover-source">
+                      <option>Crossref + OpenAlex</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-primary" type="submit">Search</button>
+                </form>
+                <p class="small muted">
+                  Only public titles, DOIs and ISSNs are sent. Sample query and sample rows -
+                  no request has been made in this prototype.
+                </p>
+                <div class="table-wrap">
+                  <table class="ledger">
+                    <caption class="small muted">3 sample results - DEMO DATA, NOT REAL</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Title</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Year</th>
+                        <th scope="col">Venue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><span class="cell-title"><b>Reproducibility practices in small laboratories</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                        <td><span class="chip chip-src" data-src="crossref">Crossref</span></td>
+                        <td>2024</td>
+                        <td>Sample Journal of Laboratory Methods</td>
+                      </tr>
+                      <tr>
+                        <td><span class="cell-title"><b>A checklist for reporting screening work</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                        <td><span class="chip chip-src" data-src="openalex">OpenAlex</span></td>
+                        <td>2023</td>
+                        <td><span class="unavailable">unavailable</span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cell-title"><b>Open reports and negative results</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                        <td><span class="chip chip-src" data-src="openalex">OpenAlex</span></td>
+                        <td><span class="unavailable">unavailable</span></td>
+                        <td><span class="unavailable">unavailable</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="small muted">
+                  Citation counts and impact factors are not imported, not shown and not estimated.
+                </p>
+              </div>
+            </article>
+
+            <article class="panel" id="panel-overlap">
+              <div class="panel-head">
+                <h2>Overlap check</h2>
+                <span class="meta"><span class="status" data-tone="idle"><span class="dot"></span>unavailable - no file</span></span>
+              </div>
+              <div class="panel-body stack-md">
+                <div class="empty">
+                  <h3>No result to show</h3>
+                  <p>
+                    No manuscript has been uploaded in this prototype, so there is no overlap
+                    result and no percentage. When enabled, this check compares the text against
+                    material on this machine only and never uploads the manuscript.
+                  </p>
+                  <p class="hint">Screening aid only - not a plagiarism verdict, a misconduct finding or proof of anything.</p>
+                  <button class="btn" type="button" disabled>Upload a draft (inert)</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="submission" id="submission" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Prepare - do not submit</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Submission pack</h1>
+                <p class="page-lede">
+                  Sample target: <b>Sample Journal of Laboratory Methods</b>
+                  <span class="demo-pill">DEMO</span> - a fictional journal. No acceptance chance,
+                  fee, editor or submission ID is invented here.
+                </p>
+              </div>
+              <div class="head-actions">
+                <button class="btn btn-quiet" type="button" disabled>Mark pack ready (inert)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Checklist</h2>
+                <span class="meta"><span class="demo-pill">DEMO - NOT REAL</span> <span class="status" data-tone="info"><span class="dot"></span>3 of 6 ready</span></span>
+              </div>
+              <div class="panel-body">
+                <div class="checklist">
+                  <div class="check-row">
+                    <input type="checkbox" id="sub-item-1" checked>
+                    <label for="sub-item-1">Manuscript file attached and named consistently</label>
+                    <span class="who">You</span>
+                  </div>
+                  <div class="check-row">
+                    <input type="checkbox" id="sub-item-2" checked>
+                    <label for="sub-item-2">Abstract matches the manuscript</label>
+                    <span class="who">You</span>
+                  </div>
+                  <div class="check-row">
+                    <input type="checkbox" id="sub-item-3" checked>
+                    <label for="sub-item-3">Author list and order agreed</label>
+                    <span class="who">Co-author</span>
+                  </div>
+                  <div class="check-row">
+                    <input type="checkbox" id="sub-item-4">
+                    <label for="sub-item-4">Cover letter drafted from the template</label>
+                    <span class="who">You</span>
+                  </div>
+                  <div class="check-row">
+                    <input type="checkbox" id="sub-item-5">
+                    <label for="sub-item-5">Data and code statement confirmed by a co-author</label>
+                    <span class="who">Co-author</span>
+                  </div>
+                  <div class="check-row">
+                    <input type="checkbox" id="sub-item-6" disabled>
+                    <label for="sub-item-6">Journal-specific fee and licence terms - <span class="unavailable">unavailable</span> (no publisher metadata retrieved)</label>
+                    <span class="who">You</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Cover letter draft</h2>
+                <span class="meta"><span class="demo-pill">DEMO</span></span>
+              </div>
+              <div class="panel-body stack-md">
+                <div class="note-block">
+                  <b>Draft - placeholders only</b>
+                  <p class="small">Dear Editor of <span class="mono">[journal name]</span>,</p>
+                  <p class="small">
+                    We submit <span class="mono">[manuscript title]</span> for consideration. Its
+                    contribution is <span class="mono">[one-sentence contribution]</span>. We believe
+                    it fits <span class="mono">[journal name]</span> because
+                    <span class="mono">[fit reason]</span>.
+                  </p>
+                  <p class="small">Sincerely, <span class="mono">[corresponding author]</span></p>
+                </div>
+                <p class="small muted">
+                  No claims, affiliations, funding or results are pre-filled. Every bracketed
+                  placeholder must be written and checked by the authors.
+                </p>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Export</h2>
+                <span class="meta"><span class="chip chip-unknown">inert in prototype</span></span>
+              </div>
+              <div class="panel-body stack-sm">
+                <div class="row">
+                  <button class="btn" type="button" disabled>Export Markdown</button>
+                  <button class="btn" type="button" disabled>Export JSON</button>
+                  <button class="btn" type="button" disabled>Export PDF</button>
+                </div>
+                <p class="small muted">
+                  The hub prepares a pack for you to submit yourself. It never submits a manuscript
+                  and never contacts an editor or a journal system.
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="portfolio" id="portfolio" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Owner only - private by default</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Portfolio</h1>
+                <p class="page-lede">
+                  A private index of your own works. Nothing here is shared, listed or ranked.
+                  <span class="demo-pill">DEMO - NOT REAL</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <section class="panel" aria-labelledby="portfolio-profile-title">
+              <div class="panel-head">
+                <h2 id="portfolio-profile-title">Profile</h2>
+                <span class="meta"><span class="status" data-tone="idle"><span class="dot"></span>private</span></span>
+              </div>
+              <div class="panel-body">
+                <dl class="kv">
+                  <dt>Name</dt><dd>Sample Researcher <span class="demo-pill">DEMO</span></dd>
+                  <dt>Affiliation</dt><dd><span class="unavailable">unavailable</span> - not entered</dd>
+                  <dt>ORCID</dt><dd><span class="unavailable">not connected</span> - paid pilot only</dd>
+                  <dt>Visibility</dt><dd>signed-in owner only</dd>
+                </dl>
+              </div>
+              <div class="panel-foot">
+                There is no public profile, no followers, no likes and no directory listing. Nobody
+                else can find or view this portfolio.
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="portfolio-works-title">
+              <div class="panel-head">
+                <h2 id="portfolio-works-title">Works</h2>
+                <span class="meta"><span class="demo-pill">DEMO - NOT REAL</span></span>
+              </div>
+              <div class="table-wrap">
+                <table class="ledger">
+                  <caption class="small muted">4 sample records. No counts, no h-index, no altmetrics.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Title</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="cell-title"><b>Sample manuscript A: screening routines in small labs</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                      <td><span class="chip chip-src" data-src="crossref">Crossref</span></td>
+                      <td><span class="status" data-tone="ok"><span class="dot"></span>Extracted</span></td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title"><b>Sample manuscript B: a reviewer response, annotated</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                      <td><span class="chip chip-src" data-src="openalex">OpenAlex</span></td>
+                      <td><span class="status" data-tone="warn"><span class="dot"></span>Draft</span></td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title"><b>Sample manuscript C: field notes entered from paper</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                      <td><span class="chip chip-src" data-src="manual">Manual</span></td>
+                      <td><span class="status" data-tone="info"><span class="dot"></span>Needs review</span></td>
+                    </tr>
+                    <tr>
+                      <td><span class="cell-title"><b>Sample record D: title entered before lookup</b><span class="cell-sub">sample identifier - not a DOI</span><span class="demo-pill">DEMO</span></span></td>
+                      <td><span class="chip chip-unknown">unavailable</span></td>
+                      <td><span class="status" data-tone="idle"><span class="dot"></span>Unfiled</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel-foot">
+                Citation counts, h-index and altmetrics are <span class="unavailable">unavailable</span>
+                - none are imported, estimated or displayed.
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="portfolio-export-title">
+              <div class="panel-head">
+                <h2 id="portfolio-export-title">Export</h2>
+                <span class="meta"><span class="chip chip-unknown">inert in prototype</span></span>
+              </div>
+              <div class="panel-body stack-sm">
+                <div class="row">
+                  <button class="btn" type="button" disabled>Export Markdown</button>
+                  <button class="btn" type="button" disabled>Export JSON</button>
+                </div>
+                <p class="small muted mb-0">
+                  Exports are local files written to this machine. Nothing is uploaded or published,
+                  and these buttons do nothing in the prototype.
+                </p>
+              </div>
+            </section>
+
+            <div class="callout" data-tone="unknown">
+              <div>
+                <p>
+                  <b>Honesty note.</b> This portfolio is visible only to the signed-in owner. The
+                  sample rows are demo content, not real papers, and no metric is inferred from them.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="settings" id="settings" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Workspace configuration</p>
+            <div class="head-row">
+              <div>
+                <h1 class="page-title">Settings</h1>
+                <p class="page-lede">
+                  Appearance, providers, health and privacy for this local workspace.
+                  <span class="demo-pill">DEMO - NOT REAL</span>
+                </p>
+              </div>
+              <div class="head-actions">
+                <span class="chip chip-unknown">prototype - nothing saves</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <section class="panel" aria-labelledby="settings-appearance-title">
+              <div class="panel-head">
+                <h2 id="settings-appearance-title">Appearance</h2>
+                <span class="meta">prototype controls</span>
+              </div>
+              <div class="panel-body">
+                <div class="setting-row">
+                  <div class="label"><b>Theme</b><span>Prototype control - does not persist</span></div>
+                  <div class="segmented" role="group" aria-label="Theme">
+                    <button type="button" aria-pressed="true">Light</button>
+                    <button type="button" aria-pressed="false">Dark</button>
+                    <button type="button" aria-pressed="false">System</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="label"><b>Density</b><span>Prototype control - does not persist</span></div>
+                  <div class="segmented" role="group" aria-label="Density">
+                    <button type="button" aria-pressed="true">Comfortable</button>
+                    <button type="button" aria-pressed="false">Compact</button>
+                  </div>
+                </div>
+              </div>
+              <div class="panel-foot">
+                These are static previews of the control states; no preference is stored.
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="settings-providers-title">
+              <div class="panel-head">
+                <h2 id="settings-providers-title">Providers</h2>
+                <span class="meta">public metadata only</span>
+              </div>
+              <div class="panel-body">
+                <div class="provider-row">
+                  <div><b>Crossref</b><span>Public metadata - no key required</span></div>
+                  <span class="status" data-tone="idle"><span class="dot"></span>no lookup run</span>
+                </div>
+                <div class="provider-row">
+                  <div><b>OpenAlex</b><span>Free key required - status unavailable until set</span></div>
+                  <span class="chip chip-unknown">key not set</span>
+                </div>
+                <div class="provider-row">
+                  <div><b>ORCID</b><span>Disabled for the free beta - paid pilot only</span></div>
+                  <span class="chip chip-unknown">disabled</span>
+                </div>
+              </div>
+              <div class="panel-foot">
+                No provider is reported as connected. Only DOIs, ISSNs and other public identifiers
+                would be sent; documents never leave this machine.
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="settings-health-title">
+              <div class="panel-head">
+                <h2 id="settings-health-title">System health</h2>
+                <span class="meta"><span class="status" data-tone="idle"><span class="dot"></span>unknown</span></span>
+              </div>
+              <div class="panel-body">
+                <dl class="kv">
+                  <dt>Last health check</dt><dd>not run in this prototype</dd>
+                  <dt>Database quick_check</dt><dd><span class="unavailable">unavailable</span></dd>
+                  <dt>Backup</dt><dd>sample only - no backup exists</dd>
+                  <dt>Disk space</dt><dd><span class="unavailable">unavailable</span></dd>
+                  <dt>Version</dt><dd><span class="mono">prototype</span></dd>
+                </dl>
+              </div>
+              <div class="panel-foot">
+                Unknown states stay neutral. Nothing here is green because nothing has been checked.
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="settings-data-title">
+              <div class="panel-head">
+                <h2 id="settings-data-title">Data and privacy</h2>
+                <span class="meta">local only</span>
+              </div>
+              <div class="panel-body stack-sm">
+                <p class="small mb-0">
+                  Documents and extracted text stay on this machine. Only public identifiers (DOIs,
+                  ISSNs) would be sent to Crossref, OpenAlex or ORCID. There is no manuscript upload.
+                </p>
+                <div class="setting-row">
+                  <div class="label">
+                    <b>Delete workspace data</b>
+                    <span>Prototype only - this button does not delete anything</span>
+                  </div>
+                  <button class="btn" type="button" disabled>Delete data (prototype only)</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

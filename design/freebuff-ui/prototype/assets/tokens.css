@@ -1,0 +1,192 @@
+/* HAXNO Research Hub — "The Margin" design tokens.
+   Standalone exploration. No external assets, no web fonts, no CDNs.
+   Palette is fixed by product: tide #15313A, teal #0F626B,
+   coral #C76B4D, parchment #F7F4EE.
+   Contrast notes are recorded in ../../README.md. */
+
+:root {
+  color-scheme: light;
+
+  /* ---- raw palette ------------------------------------------------------ */
+  --c-tide: #15313A;
+  --c-teal: #0F626B;
+  --c-coral: #C76B4D;
+  --c-parchment: #F7F4EE;
+
+  /* ---- semantic surfaces (light) --------------------------------------- */
+  --bg: #F7F4EE;
+  --bg-tint: #F1ECE2;
+  --surface: #FFFDF8;
+  --surface-2: #EFE9DC;
+  --surface-3: #E4DBC9;
+  --rail-bg: #15313A;
+  --rail-ink: #F4F0E7;
+  --rail-ink-2: #B9C8C8;
+  --rail-line: #2B4A52;
+
+  /* ---- text ------------------------------------------------------------ */
+  --ink: #15313A;          /* 12.4:1 on --bg */
+  --ink-2: #3D545A;        /* 7.0:1  on --bg */
+  --ink-3: #55696D;        /* 4.9:1  on --bg — smallest text only */
+  --ink-on-rail: #F4F0E7;  /* 12.9:1 on --rail-bg */
+  --ink-on-rail-2: #BFCCCC;/* 6.4:1  on --rail-bg */
+
+  /* ---- lines ----------------------------------------------------------- */
+  --line: #DCD3C1;
+  --line-2: #CDC2AC;
+  --line-strong: #A99B82;
+
+  /* ---- accents --------------------------------------------------------- */
+  --teal: #0F626B;
+  --teal-ink: #0B4E55;     /* 7.4:1 on --bg */
+  --teal-soft: #E2EDEB;
+  --teal-line: #B7D3D0;
+
+  --coral: #C76B4D;
+  --coral-ink: #98431F;    /* 5.9:1 on --bg */
+  --coral-soft: #F7E8DF;
+  --coral-line: #E7C6B5;
+
+  /* ---- status ---------------------------------------------------------- */
+  --ok: #2E664A;
+  --ok-soft: #E3EEE6;
+  --ok-line: #B4D2BD;
+  --warn: #7C5608;
+  --warn-soft: #F5EBD2;
+  --warn-line: #E0C68A;
+  --bad: #96382E;
+  --bad-soft: #F7E4E0;
+  --bad-line: #E5BDB6;
+  --info: #2B5B75;
+  --info-soft: #E4EEF4;
+  --info-line: #B8D2E0;
+  --unknown: #55696D;
+  --unknown-soft: #ECE7DD;
+  --unknown-line: #D3C9B8;
+
+  --focus: #B4552F;        /* 3.6:1 vs --bg; 2px ring + 2px offset */
+  --focus-on-dark: #F0A57C;
+
+  /* ---- type ------------------------------------------------------------ */
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype",
+    "Times New Roman", serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui,
+    -apple-system, Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace,
+    monospace;
+
+  --fs-2xs: 10.5px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 25px;
+  --fs-2xl: 31px;
+  --fs-3xl: 38px;
+
+  --lh-tight: 1.18;
+  --lh-snug: 1.35;
+  --lh-body: 1.6;
+
+  --track-caps: .11em;
+
+  /* ---- space / shape --------------------------------------------------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 9px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(21, 49, 58, .06);
+  --shadow-md: 0 2px 4px rgba(21, 49, 58, .06),
+    0 18px 40px -20px rgba(21, 49, 58, .28);
+
+  /* density: comfortable by default, compact opt-in */
+  --row-y: 11px;
+  --row-x: 12px;
+  --rail-w: 244px;
+  --margin-w: 312px;
+  --measure: 68ch;
+
+  --dur: 140ms;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0C1B20;
+  --bg-tint: #0F2128;
+  --surface: #122830;
+  --surface-2: #18323A;
+  --surface-3: #21414A;
+  --rail-bg: #08161B;
+  --rail-ink: #F4F0E7;
+  --rail-ink-2: #AEBFBF;
+  --rail-line: #23424A;
+
+  --ink: #F3F0E8;          /* 15.4:1 on --bg */
+  --ink-2: #C6D2CF;        /* 10.4:1 */
+  --ink-3: #A6B6B3;        /* 7.2:1  */
+  --ink-on-rail: #F4F0E7;
+  --ink-on-rail-2: #AFC0C0;
+
+  --line: #274650;
+  --line-2: #31545E;
+  --line-strong: #4A7079;
+
+  --teal: #6FC6C9;
+  --teal-ink: #8FD5D7;     /* 9.1:1 on --surface */
+  --teal-soft: #14343B;
+  --teal-line: #2C545B;
+
+  --coral: #E79B79;
+  --coral-ink: #F1AC8B;    /* 8.3:1 */
+  --coral-soft: #33211B;
+  --coral-line: #5C3B2E;
+
+  --ok: #93CFAA;
+  --ok-soft: #143026;
+  --ok-line: #2C5342;
+  --warn: #E3C079;
+  --warn-soft: #2E2715;
+  --warn-line: #5A4A23;
+  --bad: #F1A79C;
+  --bad-soft: #341C1A;
+  --bad-line: #5C332E;
+  --info: #9CC9E3;
+  --info-soft: #132B37;
+  --info-line: #2C4E5E;
+  --unknown: #A6B6B3;
+  --unknown-soft: #1B2E33;
+  --unknown-line: #33505A;
+
+  --focus: #F0A57C;
+  --focus-on-dark: #F0A57C;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, .45),
+    0 24px 48px -24px rgba(0, 0, 0, .8);
+}
+
+/* Compact density is a user preference, not a page state. */
+[data-density="compact"] {
+  --row-y: 6px;
+  --row-x: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+}
