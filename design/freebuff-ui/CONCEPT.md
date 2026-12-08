@@ -83,3 +83,31 @@ production-ready, and not a specification for the live app.
 `docs/design/DESIGN_DIRECTIONS.md` recommends the **Atlas** direction. The Margin is a
 separate option offered so the owner can compare the two; it is not a replacement for that
 recommendation.
+
+## v2 addendum — The Private Edition (current prototype)
+
+The second design pass keeps the product invariant and raises the craft bar. The new brief's
+researcher spotlights, community highlights and public profiles are **not built**: they would
+require lifting the invite-only, no-public-profile and no-fabricated-user rules. Applying that
+brief to the private product is a scope decision recorded in `DESIGN_V2.md`, not a quiet
+expansion of the app.
+
+What changed from The Margin:
+
+- **Scope:** no public directory, feed, testimonials or invented community. The nine routes
+  and the private jobs remain.
+- **Composition:** panel monoculture gives way to mastheads, open sections, ruled lists,
+  ledgers, margins and a small number of bounded sheets. Each screen has its own opening.
+- **Type:** Georgia carries editorial structure, Segoe UI Variable carries the interface and
+  Cascadia Mono carries metadata. No external fonts.
+- **Honesty:** one sample-edition band and precise `unavailable` states replace repeated
+  `DEMO - NOT REAL` stamps. Fit remains a labelled heuristic estimate.
+- **Interaction:** search, filters, sorting, empty states, CSV export, copy, download, print,
+  checklist progress, theme/density persistence and the mobile focus trap are functional. The
+  few unavailable actions are disabled and explain why.
+- **Name:** the working title for this pass is **The Private Edition**; it is still a design
+  exploration, not a brand decision.
+
+The v1 `#signin`, `#home`, `#papers`, `#paper-detail`, `#journals`, `#integrity`, `#submission`,
+`#portfolio` and `#settings` routes are unchanged. `DESIGN_V2.md` is the authoritative record
+of v2 decisions and limitations.

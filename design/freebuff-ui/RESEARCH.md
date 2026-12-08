@@ -52,3 +52,36 @@ performed these renders and reported the results above.
 - Physical iOS and Android behaviour, including soft-keyboard and safe-area effects.
 - Firefox and Safari rendering and event differences.
 - Behaviour once a real backend, auth and persistence replace the demo state.
+
+## v2 verification addendum
+
+The v2 prototype was rendered and exercised with the project's headless Microsoft Edge/CDP
+harness. The pass was broader than v1 and checked behaviour, not only layout.
+
+**Render matrix — 53 jobs.** All eight working screens at 360, 768, 1024 and 1440 px in light;
+all eight in dark at 1440; dark desk and record at 360; the front door at four widths in light
+plus 1440 in dark; and six state captures (overlap panel, papers empty, papers filtered,
+journals empty, submission 6/6, mobile rail open). Every job recorded zero console errors,
+zero exceptions, zero external requests and zero bad responses. Each route had one visible
+screen, one `main` and one `h1`; no horizontal overflow; no target below 24 px; no contrast
+failures; `scrollY` at the top on load.
+
+**Interaction matrix — 13 jobs, 176 assertions.** Search, source/state/year filters, sorting by
+control and by table header, clear and empty states, CSV filename/BOM/row set, journal
+selection and filtering, integrity source filtering and panel switching, checklist progress
+including the disabled fee item, Markdown/JSON contents, clipboard copy, record JSON, print
+calls (stubbed), theme/density persistence across a reload and reset, topbar search, the `/`
+shortcut, deep-link sign-in, lock, history back/forward, skip link, mobile rail focus trap and
+route scroll resets. All 176 assertions passed after fixes.
+
+**Fixes made during verification.** Route changes now force an instant top reset even when a
+smooth scroll is in flight; the global smooth-scroll rule was removed. The rail lock glyph was
+given explicit `fill: none` and `stroke: currentColor`. Tablet/mobile defects fixed earlier
+included masthead action overflow at 399 px, band truncation, breadcrumb truncation, record
+action stacking, legend/sample-tag stretching and provider name/description collisions.
+
+**Still not tested.** No screen-reader, physical-device, Firefox/Safari, reduced-motion
+emulation or forced-colors proof. Print styles were called but not visually proofed. The
+target-size result is the WCAG 2.2 AA 24 px minimum, not the 44 px enhanced guideline. No
+performance or load test was run. All data remains fictional sample data; no external index,
+provider or upload path was contacted.
