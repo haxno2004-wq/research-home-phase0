@@ -108,7 +108,7 @@ function updateProfileUI() {
   const subEl = $("#profileSub");
   if (subEl) subEl.textContent = u.affiliation || meta;
   const profileBtn = $("#profileBtn");
-  if (profileBtn) profileBtn.setAttribute("aria-label", "Account menu for " + name);
+  if (profileBtn) profileBtn.setAttribute("aria-label", `Account menu for ${name}`);
   const adminLink = $("#adminMenuLink");
   if (adminLink) adminLink.classList.toggle("hidden", !u.is_admin);
 }
@@ -773,56 +773,109 @@ function homeFollowingHTML() {
     <p class="notice home-disclaimer">${esc(r.disclaimer || "")}</p>`;
 }
 
+function homeDeadlineInfo(iso) {
+  const unknown = { month: "—", day: "—", days: null };
+  const match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return unknown;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const d = new Date(Date.UTC(year, month - 1, day));
+  // Reject rolled-over dates (2026-02-31 must stay unknown, not become Mar 3).
+  if (isNaN(d.getTime())
+      || d.getUTCFullYear() !== year
+      || d.getUTCMonth() !== month - 1
+      || d.getUTCDate() !== day) return unknown;
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return {
+    month: d.toLocaleString(undefined, { month: "short", timeZone: "UTC" }).toUpperCase(),
+    day: String(d.getUTCDate()),
+    days: Math.round((d.getTime() - today) / 86400000),
+  };
+}
+
+function homeDeadlinePill(days) {
+  if (days === null || days === undefined) return "";
+  const label = days <= 0 ? "Due today" : days === 1 ? "In 1 day" : `In ${days} days`;
+  const tone = days <= 7 ? "soon" : days <= 30 ? "near" : "later";
+  return `<span class="deadline-pill ${tone}">${esc(label)}</span>`;
+}
+
 function homeRailHTML() {
   const s = homeState.summary;
   const r = homeState.latest;
   const suggestions = (r && r.suggested_authors) || [];
   const upcoming = (s && s.upcoming_deadlines) || [];
+  const pipeline = s ? [
+    ["Preparing", s.buckets.preparing],
+    ["Submitted", s.buckets.submitted],
+    ["In revision", s.buckets.revision],
+    ["Decided", s.buckets.decided],
+    ["Published", s.buckets.published],
+  ] : [];
   return `
-    ${s ? `<div class="card rail-card">
-      <div class="rail-head"><h3>Your workspace</h3>
-        <a class="small" href="#/papers">Open workspace</a></div>
-      <div class="rail-stats">
-        <div><b>${s.total_papers}</b><span>papers</span></div>
-        <div><b>${s.buckets.submitted + s.buckets.revision}</b><span>in review</span></div>
-        <div><b>${s.buckets.decided + s.buckets.published}</b><span>decided</span></div>
-      </div>
-      <a class="btn btn-mini" href="#/papers">Manage papers</a>
-    </div>` : ""}
-    <div class="card rail-card">
+    <section class="card rail-card rail-projects">
+      <div class="rail-head"><div><h3>Manuscript pipeline</h3>
+        <p class="rail-sub muted small">Your manuscripts, by pipeline stage.</p></div>
+        <a href="#/papers">Open papers</a></div>
+      ${s && s.total_papers ? `<div class="rail-project-list">${pipeline.map(([name, count]) => `
+        <a class="rail-project-row" href="#/papers">
+          <span class="rail-folder" aria-hidden="true"><svg viewBox="0 0 24 24">
+            <path d="M3.5 7.5a1 1 0 0 1 1-1h4l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>
+          </svg></span>
+          <span class="rail-project-name"><b>${esc(name)}</b>
+            <span>${esc(String(count))} manuscript${count === 1 ? "" : "s"}</span></span>
+          <span class="rail-project-count">${count}</span>
+        </a>`).join("")}</div>`
+        : `<div class="rail-empty"><p class="muted small">No manuscripts recorded yet. A paper you
+             add becomes a project record here — nothing is pre-filled.</p>
+           <a class="btn btn-mini" href="#/papers">Add your first paper</a></div>`}
+    </section>
+    <section class="card rail-card rail-deadlines">
       <div class="rail-head"><h3>Upcoming deadlines</h3>
-        <a class="small" href="#/portfolio">View portfolio</a></div>
-      ${upcoming.length ? upcoming.slice(0, 3).map(d => `
-        <a class="rail-deadline" href="#/papers/${esc(d.id)}">
-          <span>${esc(d.title)}</span><b>${esc(fmtDate(d.revision_deadline))}</b></a>`).join("")
-        : `<p class="muted small">No recorded deadlines. Add a revision deadline to a
-           submission and it will appear here.</p>`}
-    </div>
-    <div class="card rail-card">
+        <a href="#/portfolio">View all</a></div>
+      ${upcoming.length ? `<div class="deadline-list">${upcoming.slice(0, 3).map(d => {
+        const info = homeDeadlineInfo(d.revision_deadline);
+        return `<a class="deadline-row" href="#/papers/${esc(d.id)}">
+          <span class="deadline-date"><span>${esc(info.month)}</span><b>${esc(info.day)}</b></span>
+          <span class="deadline-body"><b>${esc(d.title)}</b>
+            <span>${esc(d.journal_name || "Journal not recorded")}</span></span>
+          ${homeDeadlinePill(info.days)}
+        </a>`;
+      }).join("")}</div>`
+        : `<p class="muted small rail-empty-text">No revision deadlines recorded. Add one to a
+             submission and it appears here — no dates are invented.</p>`}
+    </section>
+    <section class="rail-card rail-integrity">
+      <svg class="rail-integrity-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.2 5.2 6v5.1c0 4.4 2.9 7.4 6.8 8.8 3.9-1.4 6.8-4.4 6.8-8.8V6z"/>
+        <path d="m9.2 11.8 2 2 3.7-3.9"/>
+      </svg>
+      <h3>Research with confidence</h3>
+      <p>Originality scans and source checks run on this machine. Scores are review signals,
+      never plagiarism verdicts.</p>
+      <a href="#/literature/originality">Open integrity checks <span aria-hidden="true">→</span></a>
+    </section>
+    ${suggestions.length ? `<section class="card rail-card rail-follow">
       <div class="rail-head"><h3>Researchers to follow</h3></div>
-      <p class="muted small">Suggested from authors of the works on this page.
-      Follows are private and local — no public profile or follower count.</p>
-      ${suggestions.length ? `<div class="suggest-list">${suggestions.map((a, i) => `
+      <p class="rail-sub muted small">Suggested from authors on this page. Follows stay private and local.</p>
+      <div class="suggest-list">${suggestions.map((a, i) => `
         <div class="suggest-row">
-          <span class="avatar avatar-sm">${esc(initialsOf(a.display_name))}</span>
+          <span class="avatar avatar-sm" aria-hidden="true">${esc(initialsOf(a.display_name))}</span>
           <div class="suggest-name"><b>${esc(a.display_name)}</b>
             ${a.institution ? `<span class="muted small">${esc(a.institution)}</span>` : ""}</div>
           <button class="btn btn-mini" data-suggest-follow="${i}">Follow</button>
-        </div>`).join("")}</div>`
-        : `<p class="muted small">${homeState.tab === "following"
-            ? "Follow more researchers from the Latest tab to see suggestions here."
-            : "No suggestions right now — follow an author from a card, or add a paper to sharpen the feed."}</p>`}
-    </div>
-    ${r ? `<div class="card rail-card rail-source">
-      <h4>Where this feed comes from</h4>
+        </div>`).join("")}</div>
+    </section>` : ""}
+    ${r ? `<details class="rail-source">
+      <summary>Feed source &amp; limits</summary>
       <p class="muted small">OpenAlex open metadata (CC0), cached ${r.cache_hours || 6} h;
       manual refresh every ${r.refresh_cooldown_minutes || 15} min. “Latest” means
       recently published or indexed by the provider — coverage varies by field and
       publisher. Google Scholar and ResearchGate are not scraped.</p>
       <p class="muted small">${r.usage
         ? `OpenAlex calls today: ${esc(r.usage.used)} / ${esc(r.usage.limit)}`
-        : "OpenAlex quota usage is shown on the Latest tab."}</p>
-    </div>` : ""}`;
+        : "OpenAlex quota usage is shown on the Recent works tab."}</p>
+    </details>` : ""}`;
 }
 
 function homeRefreshToast(r) {
@@ -839,8 +892,12 @@ function homeRefreshToast(r) {
 function paintHome() {
   const area = $("#homeFeedArea");
   if (!area) return;
-  $$("#homeTabs [data-home-tab]").forEach(a =>
-    a.classList.toggle("active", a.dataset.homeTab === homeState.tab));
+  $$("#homeTabs [data-home-tab]").forEach(a => {
+    const current = a.dataset.homeTab === homeState.tab;
+    a.classList.toggle("active", current);
+    if (current) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
   const followCount = (homeState.following && (homeState.following.follows || []).length)
     || (homeState.latest && homeState.latest.followed_count) || 0;
   const countEl = $("#homeFollowCount");
@@ -929,14 +986,21 @@ function homeApplyFollow(f) {
 
 async function homeFollow(author, btn) {
   if (!author || !author.openalex_id) { toast("This author has no stable OpenAlex ID", "err"); return; }
+  // Suggested authors carry display_name; feed author details carry name.
+  const displayName = (author.display_name || author.name || "").trim();
+  if (!displayName) {
+    toast("This author has no display name in the feed", "err");
+    if (btn) btn.disabled = false;
+    return;
+  }
   if (btn) btn.disabled = true;
   try {
     const r = await api("/api/feed/follows", { method: "POST", body: {
-      openalex_id: author.openalex_id, display_name: author.name,
+      openalex_id: author.openalex_id, display_name: displayName,
       orcid: author.orcid || "", institution: author.institution || "",
     }});
     toast(r.duplicate ? "Already following this researcher"
-                      : `Following ${author.name} — private to you`);
+                      : `Following ${displayName} — private to you`);
     homeApplyFollow(r);
     paintHome();
   } catch (e) {
@@ -995,6 +1059,128 @@ function bindHomeDynamic() {
   if (stale) stale.addEventListener("click", homeRefresh);
 }
 
+function homeHeroHTML() {
+  return `<section class="home-hero" aria-labelledby="homeHeroTitle">
+    <div class="home-hero-copy">
+      <p class="home-hero-eyebrow">Your research journey, all in one place</p>
+      <h2 id="homeHeroTitle">Discover. Organise. Create.</h2>
+      <p class="home-hero-lead">From first search to final decision — trace every source,
+      move manuscripts through their stages, and check integrity without sending your
+      work off this machine.</p>
+      <div class="home-hero-actions">
+        <a class="home-hero-cta" href="#/literature/discover">Explore your research
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+        <a class="home-hero-link" href="#/papers">Open workspace</a>
+      </div>
+    </div>
+    <div class="home-hero-art" aria-hidden="true">
+      <svg viewBox="0 0 620 400" preserveAspectRatio="xMidYMax slice" focusable="false">
+        <defs>
+          <linearGradient id="homeHeroGlass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4EA9B8" stop-opacity=".5"/>
+            <stop offset="1" stop-color="#0B3D4A" stop-opacity=".08"/>
+          </linearGradient>
+          <linearGradient id="homeHeroDesk" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#16525E"/><stop offset="1" stop-color="#082B38"/>
+          </linearGradient>
+          <radialGradient id="homeHeroGlow" cx=".58" cy=".3" r=".68">
+            <stop offset="0" stop-color="#05BDAE" stop-opacity=".3"/>
+            <stop offset="1" stop-color="#05BDAE" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="620" height="400" fill="url(#homeHeroGlow)"/>
+        <g opacity=".8">
+          <rect x="348" y="26" width="238" height="208" rx="12" fill="url(#homeHeroGlass)"
+            stroke="#65C9D2" stroke-opacity=".34"/>
+          <path d="M467 26v208M348 130h238" stroke="#8ADEE2" stroke-opacity=".28"/>
+          <path d="M372 212c20-44 38-48 60-12M474 96c16-27 32-30 47-8"
+            fill="none" stroke="#5CC4BC" stroke-opacity=".38" stroke-width="2"/>
+        </g>
+        <g stroke="#32707C" stroke-opacity=".6">
+          <path d="M28 108h268M28 180h268M28 252h268" stroke-width="2"/>
+        </g>
+        <g>
+          <rect x="46" y="74" width="12" height="34" rx="2" fill="#2C7F8D"/>
+          <rect x="62" y="66" width="10" height="42" rx="2" fill="#3F9AA4"/>
+          <rect x="76" y="80" width="14" height="28" rx="2" fill="#1E6170"/>
+          <rect x="96" y="70" width="9" height="38" rx="2" fill="#C9A24B"/>
+          <rect x="112" y="78" width="12" height="30" rx="2" fill="#2B6E86"/>
+          <rect x="132" y="72" width="10" height="36" rx="2" fill="#4E8D7C"/>
+          <rect x="148" y="82" width="13" height="26" rx="2" fill="#B7D7D5"/>
+          <rect x="46" y="146" width="11" height="34" rx="2" fill="#3F9AA4"/>
+          <rect x="61" y="154" width="14" height="26" rx="2" fill="#1E6170"/>
+          <rect x="79" y="142" width="9" height="38" rx="2" fill="#C9A24B"/>
+          <rect x="94" y="150" width="12" height="30" rx="2" fill="#2B6E86"/>
+          <rect x="110" y="146" width="10" height="34" rx="2" fill="#4E8D7C"/>
+          <rect x="46" y="218" width="14" height="34" rx="2" fill="#2C7F8D"/>
+          <rect x="64" y="226" width="9" height="26" rx="2" fill="#C9A24B"/>
+          <rect x="79" y="212" width="12" height="40" rx="2" fill="#3F9AA4"/>
+          <rect x="95" y="222" width="13" height="30" rx="2" fill="#1E6170"/>
+          <rect x="112" y="216" width="10" height="36" rx="2" fill="#B7D7D5"/>
+        </g>
+        <path d="M0 305h620v95H0z" fill="url(#homeHeroDesk)"/>
+        <path d="M0 305h620" stroke="#7AD3D8" stroke-opacity=".22"/>
+        <g>
+          <path d="M160 286c28-12 56-12 84 0v28c-28-12-56-12-84 0z" fill="#EAF7F4"/>
+          <path d="M244 286c28-12 56-12 84 0v28c-28-12-56-12-84 0z" fill="#D6ECE9"/>
+          <path d="M244 286v28" stroke="#95C9C4" stroke-width="1.5"/>
+          <path d="M180 295h42M180 302h34M266 295h42M266 302h34"
+            stroke="#9FC9C5" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+        </g>
+        <g>
+          <rect x="352" y="232" width="132" height="82" rx="7" fill="#0B3948"
+            stroke="#3C7F8C"/>
+          <rect x="360" y="240" width="116" height="66" rx="3" fill="#0E4B57"/>
+          <path d="M372 282c12-18 20-6 30-18s17-2 26-14 16 2 24-8"
+            fill="none" stroke="#4FD6C9" stroke-width="2" opacity=".75"/>
+          <path d="M336 314h164l-14 10H350z" fill="#0B2F3C" stroke="#3C7F8C"
+            stroke-opacity=".7"/>
+        </g>
+        <g stroke="#3C7F8C" fill="none">
+          <path d="M520 305V232l-28-25" stroke-width="4"/>
+          <path d="M480 202h24l8 18h-40z" fill="#C9A24B" fill-opacity=".85" stroke="none"/>
+          <circle cx="492" cy="226" r="30" fill="#F2C96A" opacity=".07"/>
+        </g>
+        <g>
+          <path d="M560 305v-26" stroke="#4E8D7C" stroke-width="3"/>
+          <path d="M560 286c-16-10-22-24-16-36 14 4 22 18 16 36z" fill="#4E8D7C"
+            opacity=".8"/>
+          <path d="M560 292c16-12 21-26 14-38-14 5-21 20-14 38z" fill="#3F9AA4"
+            opacity=".85"/>
+          <path d="M546 304h28l-4-22h-20z" fill="#0E4B57" stroke="#3C7F8C"/>
+        </g>
+      </svg>
+    </div>
+  </section>`;
+}
+
+function homeQuickActionsHTML() {
+  const tiles = [
+    ["#/literature/discover", "Search papers", "qt-blue",
+      `<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>`],
+    ["#/literature/library", "Organise literature", "qt-teal",
+      `<path d="M5 4.5h9l4 4V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z"/><path d="M14 4.5v4.5h4.5M7.5 12h7M7.5 15.5h5"/>`],
+    ["#/documents", "Open documents", "qt-violet",
+      `<path d="M4 20l3.8-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="m13.5 7.5 3 3M4 20h16"/>`],
+    ["#/literature/originality", "Check integrity", "qt-cyan",
+      `<path d="M12 4.5v14M8 20h8M4.5 8h15"/><path d="M4.5 8 2.5 12.5a2.5 2.5 0 0 0 5 0zM19.5 8l-2 4.5a2.5 2.5 0 0 0 5 0z"/><circle cx="12" cy="4.5" r="1.4"/>`],
+    ["#/journals", "Find journal", "qt-amber",
+      `<path d="M4 20h16M5.5 20V9l6.5-4 6.5 4v11M9 20v-5h6v5M9 11h6"/>`],
+    ["#/papers", "Track submissions", "qt-green",
+      `<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/>`],
+    ["#/portfolio", "Build portfolio", "qt-plum",
+      `<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.5c2.7-.4 4.6 1.1 5 4.5"/>`],
+  ];
+  return `<section class="home-quick" aria-labelledby="homeQuickTitle">
+    <div class="home-quick-head"><h3 id="homeQuickTitle">Quick actions</h3></div>
+    <div class="home-quick-grid">${tiles.map(([href, label, cls, icon]) => `
+      <a class="quick-tile ${cls}" href="${href}">
+        <span class="quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span>
+        <b>${label}</b>
+      </a>`).join("")}</div>
+  </section>`;
+}
+
 async function renderHome() {
   homeState.tab = homeState.pendingTab || "latest";
   homeState.pendingTab = "";
@@ -1004,21 +1190,28 @@ async function renderHome() {
   homeState.summary = summary;
   homeState.latest = feed;
   $("#view").innerHTML = `
-    <div class="page-head home-page-head">
-      <div><h2>Your research workspace</h2>
-        <p class="muted">Discover recent literature, keep manuscripts moving, and trace each record to its source.</p></div>
-      <div class="head-actions">
-        <a class="btn btn-primary" href="#/literature/discover">Discover literature</a>
-        <button class="btn" id="homeRefresh">Refresh feed</button>
+    <div class="home-dash">
+      ${homeHeroHTML()}
+      ${homeQuickActionsHTML()}
+      <div class="home-grid home-dash-grid">
+        <section class="home-feed-col" aria-labelledby="homeFeedTitle">
+          <div class="home-feed-head">
+            <div>
+              <h3 id="homeFeedTitle"><svg class="home-feed-spark" viewBox="0 0 24 24"
+                aria-hidden="true"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/></svg>For you</h3>
+              <p class="muted small">Recent OpenAlex works, ranked by your saved research
+              terms when available.</p>
+            </div>
+            <button class="btn btn-mini" id="homeRefresh" type="button">Refresh feed</button>
+          </div>
+          <div class="section-tabs home-tabs" id="homeTabs" aria-label="Home feed">
+            <a href="#/home" data-home-tab="latest" aria-current="page">Recent works</a>
+            <a href="#/home" data-home-tab="following">Following<span id="homeFollowCount"></span></a>
+          </div>
+          <div id="homeFeedArea"></div>
+        </section>
+        <aside class="home-rail" id="homeRail" aria-label="Workspace summary"></aside>
       </div>
-    </div>
-    <div class="section-tabs home-tabs" id="homeTabs">
-      <a href="#/home" data-home-tab="latest">Recent works</a>
-      <a href="#/home" data-home-tab="following">Following<span id="homeFollowCount"></span></a>
-    </div>
-    <div class="home-grid">
-      <div id="homeFeedArea"></div>
-      <aside class="home-rail" id="homeRail"></aside>
     </div>`;
   $("#homeRefresh").addEventListener("click", homeRefresh);
   $$("#homeTabs [data-home-tab]").forEach(a => a.addEventListener("click", (e) => {
@@ -4017,6 +4210,13 @@ function setActiveNav(page) {
     settingsLink.classList.toggle("active", on);
     if (on) settingsLink.setAttribute("aria-current", "page");
     else settingsLink.removeAttribute("aria-current");
+  }
+  const menuSettings = $("#profileMenuSettings");
+  if (menuSettings) {
+    const on = key === "settings";
+    menuSettings.classList.toggle("active", on);
+    if (on) menuSettings.setAttribute("aria-current", "page");
+    else menuSettings.removeAttribute("aria-current");
   }
 }
 
