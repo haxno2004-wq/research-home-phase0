@@ -179,7 +179,7 @@ def export_zip(user_id: str) -> bytes:
         archive.writestr("data.json",
                          json.dumps(data, ensure_ascii=False, indent=2))
         archive.writestr("README.txt", (
-            "HAXNO Research Hub — account export\n"
+            "Researca — account export\n"
             f"Generated: {data['generated_at']}\n\n"
             "data.json contains your profile, papers with history and stored "
             "provider metadata, literature items, comparison matrices, "

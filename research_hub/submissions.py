@@ -518,7 +518,7 @@ def export_text(pack: dict, paper: dict) -> str:
     """Plain-text pack for download or print. Unknown values stay labelled."""
     facts = pack.get("facts") or {}
     lines = [
-        "HAXNO Research Hub — submission pack",
+        "Researca — submission pack",
         f"Generated {date.today().isoformat()} from stored metadata. "
         "Unknown values are marked, not guessed.",
         "",

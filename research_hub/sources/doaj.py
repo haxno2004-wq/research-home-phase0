@@ -2,7 +2,7 @@
 
 Terms verified 2026-11-16 (doaj.org/terms): journal-level metadata carries a
 CC0 waiver (article metadata likewise); reuse is free and attribution is not
-required — we still display source + retrieval date per HAXNO policy. The
+required — we still display source + retrieval date per Researca policy. The
 DOAJ name/look-and-feel must not be reproduced; we only show factual
 metadata with a link. No key needed for search. Response shapes verified
 live on 2026-11-17 (search/journals endpoint).

@@ -598,7 +598,7 @@ def health_payload(*, version: str, db_path: str | Path,
     database = db_quick_check(db_path)
     disk = disk_status(Path(db_path).parent, min_free_mb)
     return {
-        "service": "haxno-research-hub",
+        "service": "researca",
         "status": "ok" if database["ok"] and disk["ok"] else "degraded",
         "version": version,
         "database": database,

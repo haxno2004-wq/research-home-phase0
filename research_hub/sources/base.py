@@ -1,7 +1,7 @@
 """Shared plumbing for academic data-source adapters.
 
 Rules enforced here (DATA_SOURCES.md, terms verified 2026-11-16):
-- Every request identifies HAXNO honestly (User-Agent + contact address).
+- Every request identifies Researca honestly (User-Agent + contact address).
 - Only bibliographic metadata is fetched — never paywalled full text.
 - Short timeout; every failure becomes SourceError ("Data unavailable"),
   never a fabricated value.
@@ -14,8 +14,8 @@ import urllib.request
 
 # TODO(commercial): before any scaled/commercial use, set a monitored real
 # contact address and register for free provider API keys where offered.
-CONTACT_EMAIL = "haxno@local"
-USER_AGENT = (f"HAXNO-ResearchHub/0.5 (local research management tool; "
+CONTACT_EMAIL = "researca@local"
+USER_AGENT = (f"Researca/0.5 (local research management tool; "
               f"mailto:{CONTACT_EMAIL})")
 TIMEOUT = 20
 

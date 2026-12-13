@@ -1,4 +1,4 @@
-"""HAXNO Research Hub — FastAPI application (UI shell + JSON API).
+"""Researca — FastAPI application (UI shell + JSON API).
 
 Runs on 127.0.0.1:8001 alongside the Command Center (dashboard :8501, hub API
 :8000). Phase 2 adds the authentication foundation: on first run a local
@@ -31,7 +31,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="HAXNO Research Hub", version="0.10.0")
+app = FastAPI(title="Researca", version="0.10.0")
 db.init_db()
 APP_STARTED_AT = time.time()
 
@@ -457,7 +457,7 @@ def account_export(user=Depends(current_user)):
     """
     data = account.export_zip(user["id"])
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
-    filename = f"haxno-research-hub-{user['username']}-{stamp}.zip"
+    filename = f"researca-{user['username']}-{stamp}.zip"
     return Response(data, media_type="application/zip", headers={
         "Content-Disposition": f'attachment; filename="{filename}"',
         "Cache-Control": "no-store"})

@@ -1,4 +1,4 @@
-/* HAXNO Research Hub — frontend (vanilla JS, no frameworks, no build step).
+/* Researca — frontend (vanilla JS, no frameworks, no build step).
    Every piece of data comes from the local FastAPI backend. Nothing is
    simulated in the UI: placeholders for future phases say so explicitly. */
 
@@ -227,7 +227,7 @@ $("#mailBtn").addEventListener("click", () => {
       <span class="beta-pill">INVITE-ONLY BETA</span></div>
     <p class="muted">There is no inbox and no message count.</p>
     <div class="placeholder-note">
-      <p><b>Direct messages are not enabled during the invite-only beta.</b> HAXNO
+      <p><b>Direct messages are not enabled during the invite-only beta.</b> Researca
       Research Hub does not invent messages or unread badges. Messaging is planned
       for Phase 7 together with public researcher profiles.</p>
       <p class="muted small">To discuss a paper, use your own email or institutional
@@ -414,11 +414,10 @@ function showAuth() {
           <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true">
             <rect x="4" y="4" width="24" height="24" rx="5" fill="none"
               stroke="currentColor" stroke-width="1.8"/>
-            <path d="M11 8.5v15M14.5 12h9M14.5 16h6" stroke="currentColor"
-              stroke-width="1.8" stroke-linecap="round"/>
-            <circle cx="23.5" cy="22.5" r="2.4" fill="#A33B2E"/>
+            <path d="M8 8v16h8M8 16h8" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <div class="brand-text"><b>HAXNO</b><span>Research Hub</span></div>
+          <div class="brand-text"><b>Researca</b><span>Research Hub</span></div>
         </div>
         <p class="eyebrow light">A private scholarly workspace</p>
         <h1>A workspace for research you can trace.</h1>
@@ -1873,7 +1872,7 @@ async function approvePack() {
 }
 
 async function submitPack() {
-  if (!confirm("Mark this pack as submitted? Do this only after the journal's system has accepted it. HAXNO does not submit for you.")) return;
+  if (!confirm("Mark this pack as submitted? Do this only after the journal's system has accepted it. Researca does not submit for you.")) return;
   try {
     await api(`/api/papers/${packState.paperId}/submission-pack/submit`, { method: "POST" });
     toast("Submission recorded — paper moved to Submitted");
@@ -1965,7 +1964,7 @@ function renderSubmissionPackCard(data) {
         <div><h3>Submission pack <span class="pack-state st-${esc(state)}">${esc(stateLabel)}</span></h3>
           <p class="muted small">Checklist, cover letter and approval built only
           from stored metadata. You submit through the journal's own portal —
-          HAXNO never submits for you.</p></div>
+          Researca never submits for you.</p></div>
       </div>
       ${locked ? `<div class="notice"><b>This pack is ${esc(stateLabel.toLowerCase())}.</b>
         Saving changes starts a new draft attempt; this pack stays in history.</div>` : ""}
@@ -3083,7 +3082,7 @@ function exportLibraryCsv() {
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "haxno-literature-library.csv";
+  a.download = "researca-literature-library.csv";
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -4229,7 +4228,7 @@ async function render({ transition = true } = {}) {
   const [page, arg] = hash.split("/");
   const current = routes[page] ? page : "home";
   setActiveNav(current);
-  $("#pageTitle").textContent = titles[current] || "HAXNO Research Hub";
+  $("#pageTitle").textContent = titles[current] || "Researca";
   const view = $("#view");
   view.dataset.page = current;
   view.setAttribute("aria-busy", "true");
