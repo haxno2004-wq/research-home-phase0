@@ -1,0 +1,47 @@
+{
+  "task_id": "T-202",
+  "title": "Implement journal submission tracking",
+  "objective": "Add a journal submission tracking feature to the Research Home dashboard that records submission intent, target journal, planned submission date, and status. This is a tracking-only feature - no actual journal submission or automation is performed. All data stays local on the machine.",
+  "assigned_agent": "backend-engineer",
+  "priority": "P1",
+  "dependencies": ["T-201"],
+  "input_documents": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "research_hub/app.py",
+    "research_hub/db.py",
+    "research_hub/static/app.js",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css"
+  ],
+  "allowed_files": [
+    ".handoff/agents/backend-engineer/T-202.md",
+    "research_hub/app.py",
+    "research_hub/db.py"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/backend-engineer/T-202.md"
+  ],
+  "acceptance_criteria": [
+    "Track submission intent (planned, in-progress, submitted, withdrawn) locally only",
+    "Record target journal name, ISSN, planned submission date, and notes",
+    "No actual journal submission or automation - this is tracking only",
+    "Per-user scoping enforced via user_id",
+    "CSRF protection on all state-changing API calls",
+    "Honest empty states - no invented journal names, dates, or counts",
+    "No scraping of Google Scholar, ResearchGate, or any external journal site"
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-202 --report .handoff/agents/backend-engineer/T-202.md",
+    "Run: python -m pytest tests/test_research_hub.py -q",
+    "Verify CSRF protection on submission endpoints",
+    "Verify per-user scoping (user cannot see another user's submissions)"
+  ],
+  "status": "PLANNED"
+}

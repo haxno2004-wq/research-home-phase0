@@ -1,0 +1,47 @@
+{
+  "task_id": "T-201",
+  "title": "Add dark theme toggle to dashboard",
+  "objective": "Implement a persistent dark/light theme toggle in the Research Home header with localStorage persistence, matching the existing navy/blue/teal palette. The toggle must work across all breakpoints (desktop/tablet/mobile), maintain keyboard focus, respect prefers-reduced-motion, and not introduce any remote assets.",
+  "assigned_agent": "frontend-engineer",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "docs/design/research-home/DESIGN_SYSTEM.md",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css",
+    "research_hub/static/app.js"
+  ],
+  "allowed_files": [
+    ".handoff/agents/frontend-engineer/T-201.md",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css",
+    "research_hub/static/app.js"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/frontend-engineer/T-201.md"
+  ],
+  "acceptance_criteria": [
+    "Theme toggle persists user choice in localStorage",
+    "Toggle works on desktop (1440x900), tablet (1024x768), tablet portrait (768x1024), and mobile (390x844)",
+    "Keyboard focus visible on toggle button (3px brand-blue ring, >=3:1 contrast)",
+    "No layout shift when switching themes",
+    "prefers-reduced-motion: reduce disables theme transition animations",
+    "No remote images or fonts added",
+    "No route, API, database, or Crossref/OpenAlex behavior changes",
+    "Honest empty states - no invented data"
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-201 --report .handoff/agents/frontend-engineer/T-201.md",
+    "Run: node --check research_hub/static/app.js",
+    "Run: python -m pytest tests/test_research_hub.py -q",
+    "Browser verification at 1440x900, 1024x768, 768x1024, 390x844 in light and dark themes"
+  ],
+  "status": "PLANNED"
+}

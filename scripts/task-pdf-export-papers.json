@@ -1,0 +1,47 @@
+{
+  "task_id": "T-203",
+  "title": "Add PDF export for papers",
+  "objective": "Add a local PDF export feature for saved papers in the Research Hub library. Users can export individual papers or batches to PDF for offline reading. All generation happens locally - no external services are contacted.",
+  "assigned_agent": "backend-engineer",
+  "priority": "P1",
+  "dependencies": ["T-202"],
+  "input_documents": [
+    "AGENTS.md",
+    "research_hub/app.py",
+    "research_hub/db.py",
+    "research_hub/static/app.js",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css"
+  ],
+  "allowed_files": [
+    ".handoff/agents/backend-engineer/T-203.md",
+    "research_hub/app.py",
+    "research_hub/db.py"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/backend-engineer/T-203.md"
+  ],
+  "acceptance_criteria": [
+    "Export individual paper to PDF locally",
+    "Export multiple selected papers to a single PDF",
+    "PDF includes paper title, authors, venue, DOI, and abstract",
+    "No external PDF generation services - all generation is local",
+    "Per-user scoping - users can only export their own papers",
+    "CSRF protection on export endpoints",
+    "Honest empty states - no invented paper data",
+    "File naming uses paper title and date for clarity"
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-203 --report .handoff/agents/backend-engineer/T-203.md",
+    "Run: python -m pytest tests/test_research_hub.py -q",
+    "Verify PDF generation works for papers with and without abstracts",
+    "Verify per-user scoping on export endpoints"
+  ],
+  "status": "PLANNED"
+}
