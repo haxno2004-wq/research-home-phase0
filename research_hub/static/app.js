@@ -1499,6 +1499,7 @@ async function renderPaperDetail(id) {
           <button class="btn" id="editBtn">Edit details</button>
           <button class="btn btn-primary" id="statusBtn">Update status</button>
           <button class="btn btn-danger" id="delBtn">Delete</button>
+          <button class="btn" id="pdfExportBtn">Export PDF</button>
         </div>
       </div>
       <div class="meta-grid">
@@ -1586,6 +1587,14 @@ async function renderPaperDetail(id) {
       toast("Paper deleted");
       location.hash = "#/papers";
     } catch (e) { toast(e.message, "err"); }
+  });
+  $("#pdfExportBtn").addEventListener("click", () => {
+    const w = window.open(`/api/papers/${p.id}/export-pdf`, "_blank");
+    if (!w) {
+      toast("Popup blocked — use browser Print (Ctrl+P) instead.", "err");
+      return;
+    }
+    w.onload = () => w.print();
   });
   renderSubmissionPack(p);
 }

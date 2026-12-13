@@ -2981,10 +2981,12 @@ textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.btn:focus
     color:#0A1F35!important;
     box-shadow:none;
   }
-  .home-rail .rail-integrity h3,.home-rail .rail-integrity p{color:#0A1F35!important}
-  .home-rail .rail-integrity a{
-    background:#FFFFFF!important;color:#0A1F35!important;
-    border:1px solid #A9C0DA;
-  }
   .home-rail .rail-integrity .rail-integrity-mark{stroke:#036E66}
+  .paper-print{max-width:700px;margin:0 auto}
+  .paper-print h1{font-size:20px;margin-bottom:12px}
+  .paper-print .meta{font-size:12px;color:#666;margin-top:8px}
+  .paper-print .meta b{color:#0A1F35}
+  .paper-print .abstract{font-style:italic;border-left:3px solid #A9C0DA;padding-left:12px}
+  .paper-print .actions,.btn,.btn-primary,.icon-btn,.quick-tile,.nav-toggle,.masthead-actions,.side-rail,.home-rail,.home-hero,.home-quick,.home-tabs{display:none!important}
+  @page{margin:2cm}
 }
