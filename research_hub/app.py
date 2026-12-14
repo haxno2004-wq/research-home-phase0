@@ -24,7 +24,8 @@ from pydantic import BaseModel
 
 from research_hub import (account, auth, db, documents, extract, homefeed,
                           integrity, journals, literature, orcid, sentinel,
-                          similarity, storage, submissions, textstore, writing)
+                          similarity, storage, submissions, textstore, writing,
+                          billing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
@@ -277,6 +278,19 @@ class SubmissionPreviewIn(BaseModel):
     journal_name: str = ""
     checklist: list = []
     include_declaration: bool = False
+
+
+class BillingCheckoutIn(BaseModel):
+    provider: str = "razorpay"
+    plan_id: str
+    amount: int
+    currency: str = "INR"
+
+
+class BillingRefundIn(BaseModel):
+    payment_order_id: str
+    amount: int
+    reason: str = ""
 
 
 class WritingIn(BaseModel):
@@ -1266,6 +1280,81 @@ def export_paper_pdf(paper_id: str, user=Depends(current_user)):
         "exported_at": db._now() if hasattr(db, "_now") else "",
         "title": f"Researca - {paper.get('title', 'Untitled')}",
     }
+
+
+# ---------- billing and payment gateway ----------
+
+@api.post("/billing/checkout")
+def billing_checkout(body: BillingCheckoutIn, user=Depends(current_user)):
+    """Create a payment order for a plan."""
+    provider_name = body.provider or os.environ.get(
+        "RH_PAYMENT_PROVIDER", "razorpay")
+    plan_id = body.plan_id
+    amount = body.amount
+    currency = body.currency or "INR"
+
+    order = billing.create_order(user, provider_name, plan_id, amount, currency)
+    return order
+
+
+@api.get("/billing/status/{order_id}")
+def billing_status(order_id: str, user=Depends(current_user)):
+    """Get payment order status."""
+    order = billing.get_order(order_id, user)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+
+@api.get("/billing/history")
+def billing_history(user=Depends(current_user),
+                    limit: int = 50):
+    """Get payment order history for the user."""
+    return billing.list_orders(user, limit)
+
+
+@api.get("/billing/subscription")
+def billing_subscription(user=Depends(current_user)):
+    """Get the user's active subscription."""
+    sub = billing.get_subscription(user)
+    if not sub:
+        return {"subscription": None}
+    return {"subscription": sub}
+
+
+@api.post("/billing/subscription/cancel")
+def billing_cancel_subscription(user=Depends(current_user)):
+    """Cancel the user's active subscription."""
+    sub = billing.cancel_subscription(user)
+    if not sub:
+        raise HTTPException(status_code=404, detail="No active subscription")
+    return {"subscription": sub}
+
+
+@api.post("/billing/webhooks/{provider_name}")
+async def billing_webhook(provider_name: str, request: Request):
+    """Handle webhook from payment provider."""
+    body = await request.body()
+    result = billing.handle_webhook(provider_name, body, dict(request.headers))
+    if result is None:
+        raise HTTPException(status_code=400, detail="Invalid webhook signature")
+    return result
+
+
+@api.get("/billing/refunds")
+def billing_refunds(user=Depends(current_user)):
+    """List refund records for the user."""
+    return billing.list_refunds(user)
+
+
+@api.post("/billing/refunds")
+def billing_refund(body: BillingRefundIn, user=Depends(current_user)):
+    """Create a refund for a payment order."""
+    refund = billing.refund(user, body.payment_order_id,
+                            body.amount, body.reason)
+    if not refund:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return refund
 
 
 # ---------- researcher portfolio ----------

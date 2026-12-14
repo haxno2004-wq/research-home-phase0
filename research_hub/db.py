@@ -299,6 +299,92 @@ CREATE TABLE IF NOT EXISTS submission_packs (
 );
 CREATE INDEX IF NOT EXISTS idx_pack_paper ON submission_packs(paper_id);
 
+-- ---- Phase 8: billing and payment gateway ----------------------------------
+CREATE TABLE IF NOT EXISTS billing_customers (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT '',
+    provider_customer_id TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_customer_user ON billing_customers(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_customer_provider ON billing_customers(provider, provider_customer_id);
+
+CREATE TABLE IF NOT EXISTS billing_plans (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    amount INTEGER NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'INR',
+    interval TEXT NOT NULL DEFAULT 'month',
+    interval_count INTEGER NOT NULL DEFAULT 1,
+    features TEXT NOT NULL DEFAULT '[]',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payment_orders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT '',
+    provider_order_id TEXT NOT NULL DEFAULT '',
+    amount INTEGER NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'INR',
+    status TEXT NOT NULL DEFAULT 'created',
+    receipt TEXT NOT NULL DEFAULT '',
+    metadata TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    paid_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_payment_order_user ON payment_orders(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_order_provider ON payment_orders(provider, provider_order_id);
+
+CREATE TABLE IF NOT EXISTS payment_events (
+    id TEXT PRIMARY KEY,
+    provider TEXT NOT NULL DEFAULT '',
+    event_id TEXT NOT NULL DEFAULT '',
+    event_type TEXT NOT NULL DEFAULT '',
+    payload TEXT NOT NULL DEFAULT '{}',
+    processed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_event_provider ON payment_events(provider, event_id);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id TEXT NOT NULL REFERENCES billing_plans(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT '',
+    provider_subscription_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    current_period_start TEXT NOT NULL DEFAULT '',
+    current_period_end TEXT NOT NULL DEFAULT '',
+    cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_user ON subscriptions(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_provider ON subscriptions(provider, provider_subscription_id);
+
+CREATE TABLE IF NOT EXISTS refund_records (
+    id TEXT PRIMARY KEY,
+    payment_order_id TEXT NOT NULL REFERENCES payment_orders(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'INR',
+    reason TEXT NOT NULL DEFAULT '',
+    provider_refund_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_refund_user ON refund_records(user_id);
+
 -- ---- Phase 7: invite-only accounts, admin audit, login throttling ----------
 CREATE TABLE IF NOT EXISTS invites (
     id TEXT PRIMARY KEY,
@@ -436,6 +522,8 @@ OWNED_TABLES = (
     "journal_recommendations", "literature_items", "comparison_matrices",
     "comparison_rows", "similarity_runs", "authorship_declarations",
     "submission_packs",
+    "billing_customers", "payment_orders", "payment_events",
+    "subscriptions", "refund_records",
 )
 
 
