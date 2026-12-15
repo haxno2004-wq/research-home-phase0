@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Researca – Owner sign in">
+<title>Researca – Sign in</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' rx='5' fill='%2314251F'/%3E%3Cpath d='M11 8.5v15M14.5 12h9M14.5 16h6' stroke='%23E9EEE6' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='23.5' cy='22.5' r='2.4' fill='%23A33B2E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/signin.css">
+</head>
+<body data-theme="light">
+<div class="app" id="signInApp">
+  <main class="main" style="min-height:100vh">
+    <div class="hero">
+      <div class="hero-left">
+        <h1 class="hero-title">Welcome back</h1>
+        <p class="hero-sub">Log in to your research workspace</p>
+        <div class="hero-stats">
+          <div class="stat"><b>4</b> admin accounts</div>
+          <div class="stat"><b>3</b> research platforms</div>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="panel">
+          <div class="panel-header">
+            <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18V8.5L12 4l7 4.5V18"/><path d="M8 18v-6h8v6"/><path d="M4 20h16"/></svg>
+            <h2 class="panel-title">Administration portal</h2>
+          </div>
+          <p class="panel-desc">Manage users, publications, and platform settings</p>
+          <div class="pill" id="pillLogin">Log in</div>
+        </div>
+        <div class="panel" style="order:1;background:radial-gradient(circle at 85% 4%,#eff6ff 25%,transparent 32%),linear-gradient(210deg,#0369a5,#1a5a7e 55%,#0c3448)">
+          <div class="panel-header">
+            <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18V8.5L12 4l7 4.5V18"/><path d="M8 18v-6h8v6"/><path d="M4 20h16"/></svg>
+            <h2 class="panel-title">Research Hub</h2>
+          </div>
+          <p class="panel-desc">Source-linked literature discovery</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-wrapper" style="max-width:640px;margin:auto;padding:24px">
+      <div class="card card-login">
+        <div class="card-header">
+          <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18V8.5L12 4l7 4.5V18"/><path d="M8 18v-6h8v6"/><path d="M4 20h16"/></svg>
+          <h2 class="card-title">Sign in</h2>
+        </div>
+
+        <form id="signInForm" novalidate>
+          <div class="input-wrapper">
+            <input type="text" id="username" required autocomplete="username" placeholder=" ">
+            <label for="username">Username or email</label>
+            <span class="focus-ring"></span>
+          </div>
+
+          <div class="input-wrapper">
+            <input type="password" id="password" required autocomplete="current-password" placeholder=" ">
+            <label for="password">Password</label>
+            <span class="focus-ring"></span>
+            <button type="button" class="toggle-password" aria-label="Show password">eye</button>
+          </form>
+
+          <div class="actions">
+            <button type="submit" class="btn submit">Sign in</button>
+            <a href="/api/auth/password-reset" class="link">Forgot password?</a>
+          </div>
+
+          <p class="muted">Private by design. Manuscripts and notes stay on this machine.</p>
+        </form>
+      </div>
+    </div>
+
+    <aside class="aside-preview">
+      <div class="aside-card">
+        <div class="aside-header">
+          <svg class="aside-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+          <span class="aside-label">Owner identity</span>
+        </div>
+        <div class="aside-avatar" id="asideAvatar">
+          <span class="avatar-initials" id="avatarInitials">ccadmin</span>
+        </div>
+        <div class="aside-details">
+          <div class="aside-name" id="asideName">ccadmin</div>
+          <div class="aside-role" id="asideRole">Administrator</div>
+        </div>
+        <div class="aside-stats" id="asideStats">
+          <span>4 users</span>
+          <span>3 papers</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ==== Sign-in page script ==== */
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+
+// Toggle password visibility
+const pwInput = document.getElementById('password');
+const toggleBtn = document.querySelector('.toggle-password');
+if (toggleBtn) {
+  toggleBtn.addEventListener('click', () => {
+    const isPassword = pwInput.type === 'password';
+    pwInput.type = isPassword ? 'text' : 'password';
+    toggleBtn.textContent = isPassword ? 'visibility' : 'visibility_off';
+  });
+}
+
+// Theme toggle
+const themeBtn = document.querySelector('#themeIcon');
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => {
+    const newTheme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = newTheme;
+  });
+}
+
+// Form submission
+const signInForm = document.getElementById('signInForm');
+if (signInForm) {
+  signInForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    
+    const submitBtn = signInForm.querySelector('.submit');
+    const originalText = submitBtn.textContent;
+    
+    submitBtn.textContent = 'Signing in...';
+    submitBtn.disabled = true;
+    
+    try {
+      // Real API call
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, password})
+      });
+      
+      if (res.ok) {
+        // On success, navigate to admin portal
+        window.location.href = '/admin';
+      } else {
+        const err = await res.json();
+        alert('Sign in failed: ' + (err.detail || 'Invalid credentials'));
+        submitBtn.textContent = 'Sign in';
+        submitBtn.disabled = false;
+      }
+    } catch (err) {
+      alert('Error: ' + err.message);
+      submitBtn.textContent = 'Sign in';
+      submitBtn.disabled = false;
+    }
+  });
+}
+
+// Initials avatar
+const avatarEl = document.getElementById('avatarInitials');
+if (avatarEl) {
+  const user = 'ccadmin'; // would come from session
+  avatarEl.textContent = user.split(' ').map(w => w[0]).join('').toUpperCase() || '?';
+}
+
+// Card hover effect
+const cards = document.querySelectorAll('.card');
+cards.forEach(card => {
+  card.addEventListener('mouseenter', () => {
+    card.style.transform = 'translateY(-4px)';
+    card.style.boxShadow = '0 12px 32px rgba(3,105,165,0.15)';
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+    card.style.boxShadow = '';
+  });
+});
+</script>
+
+<style>
+/* ==== Sign-in page CSS (adapted from video reference, research platform style) ==== */
+
+/* Variables -- research platform navy/teal palette */
+:root{
+  --v:#0369a5;       /* research blue */
+  --pk:#1a5a7e;      /* darker blue */
+  --ink:#14141f;     /* near-black */
+  --mut:#8a8fa3;     /* muted */
+  --line:#e4e4ee;    /* light line */
+  --ok:#22c55e;      /* green accent */
+  --f:Inter,ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+  --radius:14px;
+  --glow:#0369a533;
+}
+
+/* Background */
+body{
+  min-height:100vh;
+  background:linear-gradient(135deg,#f8f9fa,#e4edf5 55%,#f0f5f9);
+  color:var(--ink);
+  font:15px/1.4 var(--f);
+}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* Split layout */
+.app{display:grid;grid-template-columns:260px 1fr;gap:24px;min-height:100vh;max-width:1280px;margin:auto;padding:24px}
+.main{padding:24px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;align-items:center}
+.hero-left h1{font-size:28px;letter-spacing:-.02em;margin-bottom:8px;color:var(--ink)}
+.hero-left p{color:var(--mut);font-size:14px;margin-bottom:16px}
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;color:var(--mut)}
+.hero-stats .stat{text-align:center}
+.hero-stats .b{display:block;font-size:17px;color:var(--ink)}
+
+/* Right-side panel */
+.hero-right{display:flex;flex-direction:column;gap:12px}
+.panel{position:relative;border-radius:var(--radius);overflow:hidden;background:#fff;padding:20px;box-shadow:0 1px 8px rgba(3,105,165,0.08)}
+.panel-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.panel-icon{width:24px;height:24px}
+.panel-title{font-size:16px;font-weight:600;color:var(--ink)}
+.panel-desc{font-size:12px;color:var(--mut)}
+.pill{position:absolute;top:12px;right:12px;padding:6px 12px;border-radius:99px;background:var(--ok);color:#fff;font-size:11px;font-weight:600;backdrop-filter:blur(8px)}
+.pillLogin{background:var(--v);color:#fff}
+
+/* Card */
+.card-wrapper{max-width:440px;margin:auto}
+.card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 8px rgba(3,105,165,0.08);margin-bottom:16px}
+.card-header{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.card-icon{width:20px;height:20px}
+.card-title{font-size:20px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.card-sub{color:var(--mut);font-size:13px}
+
+/* Inputs */
+.input-wrapper{position:relative;margin-bottom:16px}
+.input-wrapper input{width:100%;height:52px;padding:0 14px 6px;border:1.5px solid var(--line);border-radius:var(--radius);background:#fff;outline:0;transition:.2s;font-size:14px}
+.input-wrapper input:focus{border-color:var(--v);background:#fff;box-shadow:0 0 0 4px var(--v)22}
+.input-wrapper input:focus+label,.input-wrapper input:not(:placeholder-shown)+label{top:8px;font-size:11px;color:var(--v)}
+.input-wrapper label{position:absolute;left:14px;top:18px;color:var(--mut);transition:.15s;pointer-events:none}
+.input-wrapper .focus-ring{position:absolute;left:14px;top:50%;width:calc(100% - 28px);height:2px;background:var(--v);opacity:0;transform:translateY(-50%);transition:.2s}
+.input-wrapper input:focus+.focus-ring{opacity:1}
+
+/* Toggle password */
+.toggle-password{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px;padding:4px;line-height:1}
+.toggle-password:hover{color:var(--v)}
+
+/* Actions */
+.actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.submit{height:48px;border:0;border-radius:var(--radius);background:linear-gradient(180deg,var(--v),var(--pk));color:#fff;font-weight:600;box-shadow:0 10px 22px var(--glow);cursor:pointer;transition:.25s;font-size:14px}
+.submit:disabled{opacity:.45;box-shadow:none;cursor:default}
+.link{color:var(--v);font-weight:500;background:none;border:0;text-decoration:none;font-size:13px}
+.link:hover{text-decoration:underline}
+
+/* Muted text */
+.muted{color:var(--mut);font-size:12px;text-align:center;margin-top:12px}
+
+/* Aside preview */
+.aside-preview{width:280px;margin-left:24px}
+.aside-card{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:0 1px 8px rgba(3,105,165,0.08);height:fit-content}
+.aside-header{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.aside-icon{width:20px;height:20px}
+.aside-label{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase}
+.aside-avatar{width:60px;height:60px;margin:auto;margin-bottom:12px;border-radius:50%;border:4px solid #fff;background:linear-gradient(135deg,var(--v),var(--pk)) center/cover;color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.aside-name{font-size:14px;font-weight:600;color:var(--ink);text-align:center;margin-bottom:4px}
+.aside-role{font-size:11px;color:var(--mut);text-align:center;text-transform:uppercase}
+.aside-stats{display:flex;gap:12px;font-size:11px;color:var(--mut);justify-content:center;margin-top:8px}
+
+/* Responsive */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .aside-preview{width:100%;margin:0 0 24px 0}
+}
+
+/* Focus visible */
+:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app" id="signInApp">
+  <main class="main" style="min-height:100vh">
+    <div class="hero">
+      <div class="hero-left">
+        <h1 class="hero-title">Welcome back</h1>
+        <p class="hero-sub">Log in to your research workspace</p>
+        <div class="hero-stats">
+          <div class="stat"><b>4</b> admin accounts</div>
+          <div class="stat"><b>3</b> research platforms</div>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="panel" style="order:1;background:radial-gradient(circle at 85% 4%,#eff6ff 25%,transparent 32%),linear-gradient(210deg,#0369a5,#1a5a7e 55%,#0c3448)">
+          <div class="panel-header">
+            <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18V8.5L12 4l7 4.5V18"/><path d="M8 18v-6h8v6"/><path d="M4 20h16"/></svg>
+            <h2 class="panel-title">Administration portal</h2>
+          </div>
+          <p class="panel-desc">Manage users, publications, and platform settings</p>
+          <div class="pill pillLogin" id="pillLogin">Log in</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-wrapper">
+      <form id="signInForm" novalidate>
+        <div class="input-wrapper">
+          <input type="text" id="username" required autocomplete="username" placeholder=" ">
+          <label for="username">Username or email</label>
+          <span class="focus-ring"></span>
+        </div>
+
+        <div class="input-wrapper">
+          <input type="password" id="password" required autocomplete="current-password" placeholder=" ">
+          <label for="password">Password</label>
+          <span class="focus-ring"></span>
+          <button type="button" class="toggle-password" aria-label="Show password">eye</button>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn submit">Sign in</button>
+          <a href="/api/auth/password-reset" class="link">Forgot password?</a>
+        </div>
+
+        <p class="muted">Private by design. Manuscripts and notes stay on this machine.</p>
+      </form>
+    </div>
+
+    <aside class="aside-preview">
+      <div class="aside-card">
+        <div class="aside-header">
+          <svg class="aside-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+          <span class="aside-label">Owner identity</span>
+        </div>
+        <div class="aside-avatar" id="asideAvatar">
+          <span class="avatar-initials" id="avatarInitials">ccadmin</span>
+        </div>
+        <div class="aside-details">
+          <div class="aside-name" id="asideName">ccadmin</div>
+          <div class="aside-role" id="asideRole">Administrator</div>
+        </div>
+        <div class="aside-stats" id="asideStats">
+          <span>4 users</span>
+          <span>3 papers</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ==== Sign-in page script ==== */
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+
+// Toggle password visibility
+const pwInput = document.getElementById('password');
+const toggleBtn = document.querySelector('.toggle-password');
+if (toggleBtn) {
+  toggleBtn.addEventListener('click', () => {
+    const isPassword = pwInput.type === 'password';
+    pwInput.type = isPassword ? 'text' : 'password';
+    toggleBtn.textContent = isPassword ? 'visibility' : 'visibility_off';
+  });
+}
+
+// Form submission
+const signInForm = document.getElementById('signInForm');
+if (signInForm) {
+  signInForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    
+    const submitBtn = signInForm.querySelector('.submit');
+    const originalText = submitBtn.textContent;
+    
+    submitBtn.textContent = 'Signing in...';
+    submitBtn.disabled = true;
+    
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, password})
+      });
+      
+      if (res.ok) {
+        window.location.href = '/admin';
+      } else {
+        const err = await res.json();
+        alert('Sign in failed: ' + (err.detail || 'Invalid credentials'));
+        submitBtn.textContent = 'Sign in';
+        submitBtn.disabled = false;
+      }
+    } catch (err) {
+      alert('Error: ' + err.message);
+      submitBtn.textContent = 'Sign in';
+      submitBtn.disabled = false;
+    }
+  });
+}
+
+// Initials avatar
+const avatarEl = document.getElementById('avatarInitials');
+if (avatarEl) {
+  avatarEl.textContent = 'ccadmin'.split(' ').map(w => w[0]).join('').toUpperCase() || '?';
+}
+
+// Card hover
+const cards = document.querySelectorAll('.card');
+cards.forEach(card => {
+  card.addEventListener('mouseenter', () => {
+    card.style.transform = 'translateY(-2px)';
+    card.style.boxShadow = '0 4px 12px rgba(3,105,165,0.1)';
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+    card.style.boxShadow = '';
+  });
+});
+</script>
+</body>
+</html>

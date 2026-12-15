@@ -1,0 +1,162 @@
+{
+  "task_id": "T-102",
+  "title": "Phase 1 component and API contract boundaries",
+  "objective": "Define the minimum component and API contracts required for a Phase 1 Research Home implementation, based on the existing architecture and the Phase 0 design proposal. Identify dependencies, ownership boundaries and unresolved decisions; do not implement code or change the existing prototype.",
+  "assigned_agent": "product-architect",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "PROJECT_STATUS.md",
+    "docs/design/research-home/HOMEPAGE_DESIGN_BRIEF.md",
+    "docs/design/research-home/HOMEPAGE_WIREFRAME.md",
+    "docs/design/research-home/DESIGN_SYSTEM.md",
+    "docs/design/research-home/UI_AUDIT.md"
+  ],
+  "allowed_files": [
+    ".handoff/agents/product-architect/T-102.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/product-architect/T-102.md"
+  ],
+  "acceptance_criteria": [
+    "The contract identifies the homepage data sources, component boundaries and API responsibilities without inventing fields that the backend cannot supply.",
+    "It separates confirmed architecture from proposed changes and names every unresolved owner decision.",
+    "It states dependency order, same-file ownership constraints and what can run in parallel.",
+    "It defines honest empty/error/unavailable states and provenance requirements for the feed.",
+    "It ends with the exact ten-section handoff report required by the protocol."
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-102 --report .handoff/agents/product-architect/T-102.md",
+    "Check each architecture claim against ARCHITECTURE.md or source; record unchecked claims as limitations."
+  ],
+  "status": "REVIEW",
+  "created_at": "2026-12-09T12:24:06+00:00",
+  "updated_at": "2026-12-09T12:38:48+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:24:06+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:24:17+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "product-architect",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:24:26+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "product-architect",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:26:27+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da53cbb56ffe51k5QJw3niK6c4"
+      }
+    },
+    {
+      "at": "2026-12-09T12:28:18+00:00",
+      "action": "fail",
+      "from": "IN_PROGRESS",
+      "to": "FAILED",
+      "by": "orchestrator",
+      "details": {
+        "evidence": ".handoff/failures/T-102-session-summary.md"
+      }
+    },
+    {
+      "at": "2026-12-09T12:28:18+00:00",
+      "action": "retry",
+      "from": "FAILED",
+      "to": "PLANNED",
+      "by": "orchestrator",
+      "details": {
+        "reason": "Re-dispatch with larger step budget and report-first instruction; no artifact exists to overwrite",
+        "safe": true
+      }
+    },
+    {
+      "at": "2026-12-09T12:31:04+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "product-architect",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:31:05+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "product-architect",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:31:23+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da536a7bcffeQ2ejNCgX26Qby4"
+      }
+    },
+    {
+      "at": "2026-12-09T12:38:48+00:00",
+      "action": "submit-review",
+      "from": "IN_PROGRESS",
+      "to": "REVIEW",
+      "by": "product-architect",
+      "details": {
+        "report": ".handoff\\agents\\product-architect\\T-102.md"
+      }
+    }
+  ],
+  "builder_agent": "product-architect",
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "session_id": "ses_da536a7bcffeQ2ejNCgX26Qby4",
+  "failure_reason": "Maximum steps reached before deliverable; no report written; shell validator call permission-denied",
+  "failure_record": ".handoff\\failures\\T-102-2026-12-09T122818Z.json",
+  "attempts": 1,
+  "retry_log": [
+    {
+      "at": "2026-12-09T12:28:18+00:00",
+      "from": "FAILED",
+      "reason": "Re-dispatch with larger step budget and report-first instruction; no artifact exists to overwrite",
+      "safe": true,
+      "previous_failure_record": ".handoff\\failures\\T-102-2026-12-09T122818Z.json"
+    }
+  ],
+  "builder_report": ".handoff\\agents\\product-architect\\T-102.md",
+  "builder_report_sha256": "56c8c804f9e28feeb3b29ead0f71a2cc8d3c13961a92222f4ee57705b11699dd"
+}

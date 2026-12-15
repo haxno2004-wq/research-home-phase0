@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -41,6 +42,18 @@ TASKS = HANDOFF / "tasks"
 
 MASTER_AGENT_ID = "master-agent-orchestrator"
 DEFAULT_INTERVAL = 30  # seconds
+_WATCH_MODE = False
+
+# Make ``research_hub`` importable when this script is launched directly.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+try:
+    from research_hub import orchestration
+except Exception as _exc:  # telemetry must never stop the approval worker
+    orchestration = None
+    _ORCH_ERROR = str(_exc)
+else:
+    _ORCH_ERROR = ""
 
 
 def now() -> str:
@@ -61,10 +74,52 @@ def load_json(path: Path) -> Any:
 
 
 def write_json(path: Path, data: Any) -> None:
+    """Atomic write with Windows file-lock retries.
+
+    A second reader or an editor can briefly hold the destination file, which
+    used to crash watch mode with ``PermissionError``. Retry instead of losing
+    the whole worker.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    payload = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    last: Exception | None = None
+    for attempt in range(10):
+        try:
+            tmp.write_text(payload, encoding="utf-8")
+            tmp.replace(path)
+            return
+        except OSError as exc:
+            last = exc
+            time.sleep(0.05 * (attempt + 1))
+    try:
+        tmp.unlink(missing_ok=True)
+    except OSError:
+        pass
+    raise last or OSError(f"unable to write {path}")
+
+
+def _heartbeat(status: str, current_task_id: str = "") -> None:
+    if orchestration is None:
+        return
+    try:
+        orchestration.heartbeat(
+            MASTER_AGENT_ID, status=status, role="Master orchestrator",
+            current_task_id=current_task_id,
+            metadata={"pid": os.getpid(), "mode": "watch" if _WATCH_MODE else "run-once"})
+    except Exception as exc:
+        log(f"[telemetry] heartbeat unavailable: {exc}")
+
+
+def _event(kind: str, message: str, *, severity: str = "info",
+           task_id: str = "") -> None:
+    if orchestration is None:
+        return
+    try:
+        orchestration.record_event(MASTER_AGENT_ID, kind, message,
+                                   severity=severity, task_id=task_id)
+    except Exception as exc:
+        log(f"[telemetry] event unavailable: {exc}")
 
 
 def load_task(task_id: str) -> dict[str, Any]:
@@ -149,7 +204,8 @@ def grant_owner_approval(task: dict[str, Any], evidence: str) -> dict[str, Any]:
     """APPROVED -> owner_approval GRANTED. Delegated by the owner."""
     if task["status"] != "APPROVED":
         return task
-    if task.get("owner_approval") == "GRANTED":
+    # An explicit owner grant or rejection is final for the automation.
+    if task.get("owner_approval") in ("GRANTED", "REJECTED"):
         return task
     task["owner_approval"] = "GRANTED"
     task["owner_approval_evidence"] = evidence
@@ -235,8 +291,11 @@ def cmd_approve_all(args: argparse.Namespace) -> int:
             # Re-read after workflow-approve for owner-approval step
             task = load_task(task_id)
 
-        # Step 2: Grant owner approval on APPROVED tasks (delegated by owner)
-        if task.get("status") == "APPROVED" and task.get("owner_approval") != "GRANTED":
+        # Step 2: Grant owner approval on APPROVED tasks (delegated by owner).
+        # A rejection is an explicit human decision and must never be re-granted.
+        if task.get("status") == "APPROVED" and task.get("owner_approval") == "REJECTED":
+            log(f"  {task_id}: owner rejected; decision left unchanged")
+        elif task.get("status") == "APPROVED" and task.get("owner_approval") != "GRANTED":
             grant_owner_approval(task, evidence)
             save_task(task)
             owner_granted += 1
@@ -248,6 +307,11 @@ def cmd_approve_all(args: argparse.Namespace) -> int:
             print("\nNo tasks needed approval")
     else:
         print(f"\n{workflow_approved} workflow-approved, {owner_granted} owner-approved, {skipped} skipped")
+        _event(
+            "approval",
+            f"{workflow_approved} workflow approval(s), "
+            f"{owner_granted} owner grant(s)",
+        )
     return 0
 
 
@@ -256,6 +320,10 @@ def cmd_run_once(args: argparse.Namespace) -> int:
     print("=" * 60)
     print("MASTER AGENT — FULL PIPELINE PASS")
     print("=" * 60)
+
+    # In watch mode the long-lived process is a watcher; its pipeline passes are
+    # internal work, so a "running" flip every cycle would only churn telemetry.
+    _heartbeat("watching" if _WATCH_MODE else "running")
 
     # Validate
     print("\n[1/3] Validating task JSONs...")
@@ -279,14 +347,19 @@ def cmd_run_once(args: argparse.Namespace) -> int:
     print("\n" + "=" * 60)
     print("PIPELINE PASS COMPLETE")
     print("=" * 60)
+    _heartbeat("watching" if _WATCH_MODE else "idle")
     return 0
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
     """Continuous loop: run the full pipeline at the configured interval."""
-    interval = args.interval
+    global _WATCH_MODE
+    _WATCH_MODE = True
+    interval = max(5, int(args.interval))
     print(f"MASTER AGENT WATCH MODE — interval {interval}s")
     print("Press Ctrl+C to stop\n")
+    if orchestration is None:
+        print(f"[telemetry] disabled: {_ORCH_ERROR}")
     run_count = 0
     try:
         while True:
@@ -294,8 +367,15 @@ def cmd_watch(args: argparse.Namespace) -> int:
             print(f"\n{'='*60}")
             print(f"WATCH CYCLE #{run_count} — {now()}")
             print(f"{'='*60}")
-            run_args = argparse.Namespace(evidence="master-agent watch cycle")
-            cmd_run_once(run_args)
+            try:
+                run_args = argparse.Namespace(evidence="master-agent watch cycle")
+                cmd_run_once(run_args)
+            except Exception as exc:
+                # A transient file lock or malformed task must not kill the
+                # long-running worker.
+                log(f"cycle failed: {exc}")
+                _event("error", f"watch cycle failed: {exc}", severity="error")
+                _heartbeat("watching")
             print(f"\nNext cycle in {interval}s... (Ctrl+C to stop)")
             time.sleep(interval)
     except KeyboardInterrupt:

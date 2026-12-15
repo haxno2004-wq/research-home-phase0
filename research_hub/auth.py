@@ -19,7 +19,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from research_hub.db import claim_ownerless, connect
+from research_hub.db import claim_ownerless, connect, get_setting
 
 SESSION_COOKIE = "rh_session"
 CSRF_COOKIE = "rh_csrf"
@@ -33,7 +33,8 @@ REGISTER_MAX_ATTEMPTS = 10
 REGISTER_WINDOW_SECONDS = 60 * 60
 
 PUBLIC_FIELDS = ("id", "username", "display_name", "email", "affiliation",
-                 "orcid", "bio", "is_admin", "created_at", "updated_at")
+                 "orcid", "bio", "is_admin", "disabled", "disabled_at",
+                 "disabled_reason", "created_at", "updated_at")
 
 
 class UsernameTaken(ValueError):
@@ -151,7 +152,11 @@ def get_user_by_login(identifier: str):
 def public_user(user) -> dict | None:
     if not user:
         return None
-    return {k: user[k] for k in PUBLIC_FIELDS if k in user}
+    out = {k: user[k] for k in PUBLIC_FIELDS if k in user}
+    for flag in ("is_admin", "disabled"):
+        if flag in out:
+            out[flag] = bool(out[flag])
+    return out
 
 
 def update_profile(user_id: str, fields: dict):
@@ -186,9 +191,10 @@ def list_users() -> list:
     try:
         rows = con.execute(
             "SELECT id, username, display_name, email, affiliation, orcid, bio, "
-            "is_admin, created_at, updated_at FROM users "
+            "is_admin, disabled, disabled_at, disabled_reason, created_at, "
+            "updated_at FROM users "
             "ORDER BY is_admin DESC, created_at, rowid").fetchall()
-        return [dict(r) for r in rows]
+        return [public_user(dict(row)) for row in rows]
     finally:
         con.close()
 
@@ -200,6 +206,53 @@ def count_admins() -> int:
             "SELECT COUNT(*) AS c FROM users WHERE is_admin = 1").fetchone()["c"]
     finally:
         con.close()
+
+
+def count_enabled_admins() -> int:
+    con = connect()
+    try:
+        return con.execute(
+            "SELECT COUNT(*) AS c FROM users "
+            "WHERE is_admin = 1 AND disabled = 0").fetchone()["c"]
+    finally:
+        con.close()
+
+
+def set_disabled(user_id: str, disabled: bool, reason: str = "") -> dict:
+    """Disable or re-enable an account. Disabling revokes all its sessions.
+
+    Refuses to disable the final enabled administrator; callers also guard
+    against self-disable so an owner cannot lock themselves out.
+    """
+    con = connect()
+    try:
+        target = con.execute(
+            "SELECT id, is_admin, disabled FROM users WHERE id = ?",
+            (user_id,)).fetchone()
+        if not target:
+            raise KeyError(user_id)
+        if disabled and target["is_admin"]:
+            enabled_admins = con.execute(
+                "SELECT COUNT(*) AS c FROM users "
+                "WHERE is_admin = 1 AND disabled = 0").fetchone()["c"]
+            if enabled_admins <= 1:
+                raise ValueError("The final enabled administrator cannot be disabled")
+        with con:
+            con.execute(
+                "UPDATE users SET disabled = ?, disabled_at = ?, "
+                "disabled_reason = ?, updated_at = ? WHERE id = ?",
+                (1 if disabled else 0,
+                 _iso(_utcnow()) if disabled else "",
+                 (reason or "").strip()[:200] if disabled else "",
+                 _iso(_utcnow()), user_id))
+            if disabled:
+                con.execute(
+                    "UPDATE sessions SET revoked_at = ? "
+                    "WHERE user_id = ? AND revoked_at = ''",
+                    (_iso(_utcnow()), user_id))
+    finally:
+        con.close()
+    return public_user(get_user(user_id))
 
 
 def set_admin(user_id: str, is_admin: bool) -> dict:
@@ -467,12 +520,22 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def session_ttl_days() -> int:
+    """Owner-configured session lifetime, clamped to a safe range."""
+    raw = get_setting("session_ttl_days", str(SESSION_TTL_DAYS))
+    try:
+        days = int(raw)
+    except (TypeError, ValueError):
+        days = SESSION_TTL_DAYS
+    return max(1, min(days, 30))
+
+
 def create_session(user_id: str):
     """Create a session; returns (raw_token, expires_iso). Only the token
     digest is persisted."""
     token = secrets.token_urlsafe(32)
     now = _utcnow()
-    expires = now + timedelta(days=SESSION_TTL_DAYS)
+    expires = now + timedelta(days=session_ttl_days())
     con = connect()
     try:
         with con:
@@ -496,7 +559,9 @@ def session_user(token: str):
             return None
         user = con.execute("SELECT * FROM users WHERE id = ?",
                            (row["user_id"],)).fetchone()
-        return public_user(dict(user)) if user else None
+        if not user or user["disabled"]:
+            return None
+        return public_user(dict(user))
     finally:
         con.close()
 

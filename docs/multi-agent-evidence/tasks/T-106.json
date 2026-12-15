@@ -1,0 +1,102 @@
+{
+  "task_id": "T-106",
+  "title": "Backend contract and test-readiness audit for the Research Home feed",
+  "objective": "Audit the existing FastAPI feed, summary and literature-save contracts for Phase 1 readiness: route methods, authentication, CSRF, per-user scoping, payload fields, cache/cooldown behavior and the tests needed before frontend integration. Do not implement or edit code.",
+  "assigned_agent": "backend-engineer",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "research_hub/app.py",
+    "research_hub/homefeed.py",
+    "research_hub/db.py",
+    "research_hub/literature.py",
+    "research_hub/sources/openalex.py",
+    "tests/test_research_hub.py"
+  ],
+  "allowed_files": [
+    ".handoff/agents/backend-engineer/T-106.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/backend-engineer/T-106.md"
+  ],
+  "acceptance_criteria": [
+    "It lists the existing feed/summary/save endpoints with methods and auth/CSRF requirements, citing source lines.",
+    "It distinguishes latest and following payloads instead of assuming they are identical.",
+    "It specifies the tests required for per-user isolation, CSRF, empty/error/stale states and cache cooldown.",
+    "It does not invent a save endpoint or a schema field.",
+    "It ends with the exact ten-section handoff report and states that no code was changed."
+  ],
+  "test_requirements": [
+    "No code tests are required for this read-only audit.",
+    "If a test command is run, record the exact command and result; do not edit tests.",
+    "The orchestrator validates the report with scripts/agent_handoff.py."
+  ],
+  "status": "REVIEW",
+  "created_at": "2026-12-09T12:33:28+00:00",
+  "updated_at": "2026-12-09T12:42:49+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:33:28+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:33:29+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "backend-engineer",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:33:30+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "backend-engineer",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:33:51+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da5346681ffeJw4bL6xYx7PT29"
+      }
+    },
+    {
+      "at": "2026-12-09T12:42:49+00:00",
+      "action": "submit-review",
+      "from": "IN_PROGRESS",
+      "to": "REVIEW",
+      "by": "backend-engineer",
+      "details": {
+        "report": ".handoff\\agents\\backend-engineer\\T-106.md"
+      }
+    }
+  ],
+  "builder_agent": "backend-engineer",
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "session_id": "ses_da5346681ffeJw4bL6xYx7PT29",
+  "builder_report": ".handoff\\agents\\backend-engineer\\T-106.md",
+  "builder_report_sha256": "88823dc931b7038e0c2ac9ee50c1391df836d991ca2795a7f097064cdcdac9ee"
+}

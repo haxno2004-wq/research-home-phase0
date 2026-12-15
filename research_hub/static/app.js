@@ -454,10 +454,33 @@ function showAuth() {
   wireAuthForm();
 }
 
+function renderAnnouncement() {
+  const el = $("#announceBanner");
+  if (!el) return;
+  const message = typeof AUTH.announcement === "string" ? AUTH.announcement.trim() : "";
+  const maintenance = Boolean(AUTH.maintenance);
+  if (!message && !maintenance) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  const parts = [];
+  if (maintenance) parts.push("<b>Maintenance mode.</b> Some workspace actions are temporarily unavailable.");
+  if (message) parts.push(`<b>Announcement:</b> ${esc(message)}`);
+  el.innerHTML = parts.join(" ");
+  el.classList.remove("hidden");
+}
+
 async function enterApp() {
   $("#authView").classList.add("hidden");
   $("#appShell").classList.remove("hidden");
   updateProfileUI();
+  if (AUTH.announcement === undefined || AUTH.maintenance === undefined) {
+    try {
+      AUTH = { ...AUTH, ...(await api("/api/auth/state")) };
+    } catch { /* the workspace still loads without the banner */ }
+  }
+  renderAnnouncement();
   await loadLifecycle();
   await render({ transition: false });
 }
@@ -3663,6 +3686,17 @@ async function renderAdmin() {
     <h2>Administration</h2>
     <p class="muted">Invite-only accounts, roles and a security audit trail.
     No email is sent — share invite codes through your own channel.</p>
+    <div class="card"><h3>Owner administration</h3>
+      <p class="muted">The owner-only administration portal: accounts, subscriptions
+      and payments, API credentials, research counts, analytics, storage, security
+      and platform settings. Never contains manuscript text or credential values.</p>
+      <a class="btn btn-primary" href="/admin">Open owner portal</a>
+    </div>
+    <div class="card"><h3>Operations Command Center</h3>
+      <p class="muted">Live agent, task, workflow, QA and owner-approval telemetry
+      for administrators. Operational metadata only — never manuscript content.</p>
+      <a class="btn" href="/admin/command-center">Open Command Center</a>
+    </div>
     <div class="card"><h3>Invite a researcher</h3>
       <form id="inviteForm" class="form">
         <div class="row">

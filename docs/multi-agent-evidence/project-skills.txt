@@ -1,0 +1,7 @@
+﻿Visual regression review | D:\OPEN\research-home-phase0\.opencode\skills\visual-regression-review\SKILL.md
+Research UI design | D:\OPEN\research-home-phase0\.opencode\skills\research-ui-design\SKILL.md
+Research data integrity | D:\OPEN\research-home-phase0\.opencode\skills\research-data-integrity\SKILL.md
+Secure collaboration | D:\OPEN\research-home-phase0\.opencode\skills\secure-collaboration\SKILL.md
+Multi-agent orchestration | D:\OPEN\research-home-phase0\.opencode\skills\multi-agent-orchestration\SKILL.md
+Responsive accessibility | D:\OPEN\research-home-phase0\.opencode\skills\responsive-accessibility\SKILL.md
+Editorial frontend | D:\OPEN\research-home-phase0\.opencode\skills\editorial-frontend\SKILL.md

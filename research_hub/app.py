@@ -9,8 +9,11 @@ stdlib scrypt; sessions are opaque tokens stored only as SHA-256 digests.
 No-fake-content policy: every endpoint returns data that was actually stored
 via the API or explicitly labelled demo data — never simulated results.
 """
+import asyncio
 import base64
 import binascii
+import html
+import json
 import os
 import time
 from datetime import datetime, timezone
@@ -18,21 +21,22 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
+                               StreamingResponse)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from research_hub import (account, auth, db, documents, extract, homefeed,
-                          integrity, journals, literature, orcid, sentinel,
-                          similarity, storage, submissions, textstore, writing,
-                          billing)
+from research_hub import (account, auth, billing, db, documents, extract,
+                          homefeed, integrity, journals, literature,
+                          orchestration, orcid, owner, secretstore, sentinel,
+                          similarity, storage, submissions, textstore, writing)
 from research_hub.sources import base as source_base
 from research_hub.sources import crossref, doaj, openalex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="Researca", version="0.10.0")
+app = FastAPI(title="Researca", version="0.14.0")
 db.init_db()
 APP_STARTED_AT = time.time()
 
@@ -43,6 +47,11 @@ TRUST_PROXY = os.environ.get("RH_TRUST_PROXY", "").strip().lower() in (
 
 CSRF_EXEMPT = frozenset({
     "/api/auth/setup", "/api/auth/login", "/api/auth/register",
+})
+
+MAINTENANCE_EXEMPT = frozenset({
+    "/api/auth/state", "/api/auth/setup", "/api/auth/login",
+    "/api/auth/register", "/api/auth/logout",
 })
 
 SECURITY_HEADERS = {
@@ -100,16 +109,27 @@ async def security_middleware(request: Request, call_next):
             return JSONResponse(
                 {"detail": "CSRF token missing or invalid — reload the page and try again"},
                 status_code=403)
+    if (path.startswith("/api/") and path not in MAINTENANCE_EXEMPT
+            and not path.startswith("/api/admin/")
+            and owner.maintenance_enabled()):
+        user = auth.session_user(
+            request.cookies.get(auth.SESSION_COOKIE, "")) if has_session else None
+        if not (user and user.get("is_admin")):
+            return JSONResponse(
+                {"detail": "Maintenance in progress. The platform will return shortly."},
+                status_code=503, headers={"Retry-After": "300"})
     response = await call_next(request)
     for name, value in SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
+    if path.startswith("/api/admin/"):
+        response.headers["Cache-Control"] = "no-store"
     if _is_https(request):
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if not request.cookies.get(auth.CSRF_COOKIE):
         response.set_cookie(
             auth.CSRF_COOKIE, auth.new_csrf_token(),
-            max_age=auth.SESSION_TTL_DAYS * 86400,
+            max_age=auth.session_ttl_days() * 86400,
             httponly=False, samesite="lax", path="/", secure=_is_https(request))
     return response
 
@@ -293,6 +313,11 @@ class BillingRefundIn(BaseModel):
     reason: str = ""
 
 
+class OwnerApprovalIn(BaseModel):
+    decision: str
+    note: str = ""
+
+
 class WritingIn(BaseModel):
     text: str = ""
     document_id: str = ""
@@ -344,7 +369,7 @@ class DocumentUpdateIn(BaseModel):
 def _set_session_cookie(response: Response, token: str, secure: bool = False):
     response.set_cookie(
         auth.SESSION_COOKIE, token,
-        max_age=auth.SESSION_TTL_DAYS * 86400,
+        max_age=auth.session_ttl_days() * 86400,
         httponly=True, samesite="lax", path="/", secure=secure,
     )  # Secure is on automatically when the request arrived over HTTPS.
 
@@ -356,7 +381,8 @@ def auth_state(request: Request):
     user = auth.session_user(request.cookies.get(auth.SESSION_COOKIE, ""))
     return {"setup_required": auth.count_users() == 0,
             "authenticated": user is not None,
-            "user": auth.public_user(user) if user else None}
+            "user": auth.public_user(user) if user else None,
+            **owner.public_state()}
 
 
 @app.post("/api/auth/setup")
@@ -390,6 +416,11 @@ def auth_login(body: LoginIn, request: Request, response: Response):
     if not user or not auth.verify_password(body.password, user["password_hash"]):
         auth.record_login_failure(identifier, ip)
         raise HTTPException(status_code=401, detail="Incorrect username/email or password")
+    if user.get("disabled"):
+        auth.record_login_failure(identifier, ip)
+        raise HTTPException(
+            status_code=401,
+            detail="This account is disabled. Contact the platform owner.")
     auth.clear_login_failures(identifier, ip)
     auth.purge_expired()
     token, _ = auth.create_session(user["id"])
@@ -578,6 +609,412 @@ def admin_audit(limit: int = 100, admin=Depends(current_admin)):
     return {"entries": auth.list_audit(limit)}
 
 
+# ---------- internal operations command center (admin only) ----------
+
+_CC_VALIDATE_LAST = 0.0
+
+
+@api.get("/admin/command-center/snapshot")
+def command_center_snapshot(limit: int = 150, admin=Depends(current_admin)):
+    """Real orchestration state: handoff tasks, runtime ledger, deliverables."""
+    return orchestration.snapshot(
+        app_version=app.version,
+        started_at=APP_STARTED_AT,
+        activity_limit=max(20, min(int(limit or 150), 300)),
+        viewer=auth.public_user(admin),
+    )
+
+
+@api.get("/admin/command-center/stream")
+async def command_center_stream(request: Request, admin=Depends(current_admin)):
+    """Server-sent change signal. The client fetches a snapshot on each change."""
+    async def events():
+        last = ""
+        # Prime the connection so the browser knows the stream is live.
+        yield "event: ready\ndata: {}\n\n"
+        while True:
+            if await request.is_disconnected():
+                break
+            try:
+                digest = orchestration.fingerprint()
+            except Exception:
+                digest = "unavailable"
+            if digest != last:
+                last = digest
+                yield f"event: change\ndata: {json.dumps({'digest': digest})}\n\n"
+            else:
+                yield ": keepalive\n\n"
+            await asyncio.sleep(3)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@api.post("/admin/command-center/validate")
+def command_center_validate(request: Request, admin=Depends(current_admin)):
+    """Run the allowlisted handoff validation command and record the result."""
+    global _CC_VALIDATE_LAST
+    now = time.monotonic()
+    if now - _CC_VALIDATE_LAST < 5:
+        raise HTTPException(status_code=429,
+                            detail="Validation was just run — wait a few seconds")
+    _CC_VALIDATE_LAST = now
+    result = orchestration.validate_registry()
+    orchestration.record_check(
+        result["name"], result["status"], result["summary"],
+        duration_ms=result["duration_ms"], command=result["command"],
+        output=result["output"], actor=admin.get("username", "admin"),
+        commit_sha=orchestration.commit_sha(),
+    )
+    auth.record_audit(admin, "command-center.validate", target=".handoff",
+                      detail=result["summary"], ip=_client_ip(request))
+    return result
+
+
+@api.post("/admin/command-center/tasks/{task_id}/owner-approval")
+def command_center_owner_approval(task_id: str, body: OwnerApprovalIn,
+                                  request: Request,
+                                  admin=Depends(current_admin)):
+    """Record an explicit owner grant/reject decision against a task contract."""
+    decision = (body.decision or "").strip().lower()
+    if decision not in ("grant", "reject"):
+        raise HTTPException(status_code=422,
+                            detail="decision must be 'grant' or 'reject'")
+    note = (body.note or "").strip()
+    if len(note) > 500:
+        raise HTTPException(status_code=422,
+                            detail="note must be 500 characters or fewer")
+    try:
+        task = orchestration.set_owner_approval(
+            task_id, decision, actor=admin.get("username", "admin"), note=note)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Task not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    auth.record_audit(
+        admin, f"command-center.owner-{decision}", target=task_id,
+        detail=note, ip=_client_ip(request))
+    return {"task": orchestration.task_view(task)}
+
+
+# ---------- Phase 8: owner administration portal ----------
+
+class OwnerUserStatusIn(BaseModel):
+    disabled: bool
+    reason: str = ""
+
+
+class OwnerSecretIn(BaseModel):
+    value: str = ""
+
+
+class OwnerPlanIn(BaseModel):
+    active: bool
+
+
+class OwnerReadIn(BaseModel):
+    ids: Optional[list[str]] = None
+
+
+class OwnerSettingsIn(BaseModel):
+    session_ttl_days: Optional[int] = None
+    announcement: Optional[str] = None
+    maintenance_mode: Optional[bool] = None
+
+
+owner_router = APIRouter(prefix="/api/admin/owner",
+                         dependencies=[Depends(current_admin)])
+
+
+def _owner_limit(bucket: str, limit: int, admin: dict,
+                 window: int = 60) -> None:
+    try:
+        owner.check_rate_limit(f"{bucket}:{admin['id']}", limit, window)
+    except owner.RateLimited as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many owner actions. Wait a moment and try again.",
+            headers={"Retry-After": str(exc.retry_after)})
+
+
+@owner_router.get("/overview")
+def owner_overview(admin=Depends(current_admin)):
+    return owner.overview()
+
+
+@owner_router.get("/users")
+def owner_users(admin=Depends(current_admin)):
+    return {"users": owner.list_users()}
+
+
+@owner_router.get("/users/{user_id}")
+def owner_user_detail(user_id: str, admin=Depends(current_admin)):
+    detail = owner.user_detail(user_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"user": detail}
+
+
+@owner_router.patch("/users/{user_id}/status")
+def owner_user_status(user_id: str, body: OwnerUserStatusIn, request: Request,
+                      admin=Depends(current_admin)):
+    _owner_limit("user-status", 30, admin)
+    try:
+        user = owner.set_user_disabled(
+            user_id, body.disabled, body.reason, actor=admin,
+            ip=_client_ip(request))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="User not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"user": user}
+
+
+@owner_router.post("/users/{user_id}/revoke-sessions")
+def owner_user_revoke(user_id: str, request: Request,
+                      admin=Depends(current_admin)):
+    _owner_limit("session-revoke", 20, admin)
+    current_hash = (auth.token_hash(
+        request.cookies.get(auth.SESSION_COOKIE, ""))
+        if user_id == admin["id"] else "")
+    try:
+        count = owner.revoke_user_sessions(
+            user_id, actor=admin, ip=_client_ip(request),
+            except_hash=current_hash)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"revoked": count}
+
+
+@owner_router.patch("/users/{user_id}/role")
+def owner_user_role(user_id: str, body: RoleIn, request: Request,
+                    admin=Depends(current_admin)):
+    _owner_limit("user-role", 20, admin)
+    try:
+        user = owner.set_user_role(
+            user_id, body.is_admin, actor=admin, ip=_client_ip(request))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="User not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"user": user}
+
+
+@owner_router.post("/users/{user_id}/reset-password")
+def owner_user_reset_password(user_id: str, request: Request,
+                              admin=Depends(current_admin)):
+    _owner_limit("password-reset", 10, admin)
+    try:
+        result = owner.reset_user_password(
+            user_id, actor=admin, ip=_client_ip(request))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="User not found")
+    return result
+
+
+@owner_router.get("/invites")
+def owner_invites(admin=Depends(current_admin)):
+    return owner.invites()
+
+
+@owner_router.post("/invites")
+def owner_invite_create(body: InviteIn, request: Request,
+                        admin=Depends(current_admin)):
+    _owner_limit("invite-create", 10, admin)
+    try:
+        invite = owner.create_invite(
+            body.days, body.note, actor=admin, ip=_client_ip(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"invite": invite}
+
+
+@owner_router.delete("/invites/{invite_id}")
+def owner_invite_revoke(invite_id: str, request: Request,
+                        admin=Depends(current_admin)):
+    _owner_limit("invite-revoke", 20, admin)
+    if not owner.revoke_invite(
+            invite_id, actor=admin, ip=_client_ip(request)):
+        raise HTTPException(status_code=404,
+                            detail="Invite is missing, used or already revoked")
+    return {"revoked": True}
+
+
+@owner_router.get("/payments")
+def owner_payments(admin=Depends(current_admin)):
+    return owner.payments()
+
+
+@owner_router.patch("/plans/{plan_id}")
+def owner_plan(plan_id: str, body: OwnerPlanIn, request: Request,
+               admin=Depends(current_admin)):
+    _owner_limit("plan-update", 20, admin)
+    try:
+        plan = owner.set_plan_active(
+            plan_id, body.active, actor=admin, ip=_client_ip(request))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    return {"plan": plan}
+
+
+@owner_router.get("/credentials")
+def owner_credentials(admin=Depends(current_admin)):
+    return {"credentials": secretstore.list_secrets(),
+            "key": secretstore.key_status()}
+
+
+@owner_router.put("/credentials/{name}")
+def owner_credential_set(name: str, body: OwnerSecretIn, request: Request,
+                         admin=Depends(current_admin)):
+    _owner_limit("credential-write", 20, admin)
+    try:
+        item = secretstore.set_secret(
+            name, body.value, actor=admin.get("username", "owner"))
+    except secretstore.VaultLocked as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except secretstore.VaultError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    auth.record_audit(admin, "owner.credential-updated", target=name,
+                      detail=f"{item['group']} credential stored encrypted",
+                      ip=_client_ip(request))
+    return {"credential": item}
+
+
+@owner_router.delete("/credentials/{name}")
+def owner_credential_delete(name: str, request: Request,
+                            admin=Depends(current_admin)):
+    _owner_limit("credential-write", 20, admin)
+    try:
+        removed = secretstore.delete_secret(name)
+    except secretstore.VaultError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Credential is not stored")
+    auth.record_audit(admin, "owner.credential-cleared", target=name,
+                      detail="Vault entry removed; environment fallback may remain",
+                      ip=_client_ip(request))
+    return {"removed": True}
+
+
+@owner_router.post("/credentials/{provider}/test")
+def owner_credential_test(provider: str, request: Request,
+                          admin=Depends(current_admin)):
+    _owner_limit("credential-test", 10, admin)
+    try:
+        result = secretstore.test_provider(provider)
+    except secretstore.VaultLocked as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except secretstore.VaultError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    auth.record_audit(admin, "owner.credential-tested",
+                      target=provider,
+                      detail=f"{result['status']}: {result['detail']}",
+                      ip=_client_ip(request))
+    return result
+
+
+@owner_router.get("/platform")
+def owner_platform(admin=Depends(current_admin)):
+    return owner.platform()
+
+
+@owner_router.get("/analytics")
+def owner_analytics(days: int = 30, admin=Depends(current_admin)):
+    return owner.analytics(days)
+
+
+@owner_router.get("/storage")
+def owner_storage(admin=Depends(current_admin)):
+    return owner.storage_detail()
+
+
+@owner_router.post("/storage/backup")
+def owner_storage_backup(request: Request, admin=Depends(current_admin)):
+    _owner_limit("backup", 3, admin, window=60)
+    try:
+        result = owner.create_backup(actor=admin, ip=_client_ip(request))
+    except FileNotFoundError:
+        raise HTTPException(status_code=409,
+                            detail="Database file is not available for backup")
+    except RuntimeError:
+        raise HTTPException(status_code=500,
+                            detail="Backup verification failed; no backup was kept")
+    return result
+
+
+@owner_router.post("/storage/integrity")
+def owner_storage_integrity(request: Request, admin=Depends(current_admin)):
+    _owner_limit("integrity", 5, admin, window=60)
+    return owner.integrity_check(actor=admin, ip=_client_ip(request))
+
+
+@owner_router.get("/security")
+def owner_security(request: Request, admin=Depends(current_admin)):
+    current_hash = auth.token_hash(
+        request.cookies.get(auth.SESSION_COOKIE, ""))
+    return owner.security(current_hash)
+
+
+@owner_router.post("/security/sessions/{user_id}/revoke")
+def owner_security_revoke(user_id: str, request: Request,
+                          admin=Depends(current_admin)):
+    _owner_limit("session-revoke", 20, admin)
+    current_hash = (auth.token_hash(
+        request.cookies.get(auth.SESSION_COOKIE, ""))
+        if user_id == admin["id"] else "")
+    try:
+        count = owner.revoke_user_sessions(
+            user_id, actor=admin, ip=_client_ip(request),
+            except_hash=current_hash)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"revoked": count}
+
+
+@owner_router.post("/security/login-attempts/purge")
+def owner_security_purge(request: Request, admin=Depends(current_admin)):
+    _owner_limit("attempts-purge", 3, admin, window=60)
+    removed = owner.purge_login_attempts(actor=admin, ip=_client_ip(request))
+    return {"removed": removed}
+
+
+@owner_router.get("/notifications")
+def owner_notifications(admin=Depends(current_admin)):
+    return owner.notifications(admin["id"])
+
+
+@owner_router.post("/notifications/read")
+def owner_notifications_read(body: OwnerReadIn, admin=Depends(current_admin)):
+    _owner_limit("notification-read", 60, admin)
+    count = owner.mark_notifications_read(admin["id"], body.ids)
+    return {"marked": count, **owner.notifications(admin["id"])}
+
+
+@owner_router.get("/settings")
+def owner_settings(admin=Depends(current_admin)):
+    return {"settings": owner.get_settings(), "user": auth.public_user(admin)}
+
+
+@owner_router.patch("/settings")
+def owner_settings_update(body: OwnerSettingsIn, request: Request,
+                          admin=Depends(current_admin)):
+    _owner_limit("settings-update", 20, admin)
+    changes = body.model_dump(exclude_unset=True)
+    try:
+        settings = owner.update_settings(
+            changes, actor=admin, ip=_client_ip(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"settings": settings}
+
+
 # ---------- shell ----------
 
 @app.get("/healthz", include_in_schema=False)
@@ -597,12 +1034,84 @@ def _asset_version() -> str:
     """Cache-buster: newest mtime among the static assets, so any file edit
     automatically invalidates browser caches."""
     stamps = []
-    for name in ("index.html", "app.js", "style.css"):
+    for name in ("index.html", "app.js", "style.css", "command-center.html",
+                 "command-center.js", "command-center.css", "owner-admin.html",
+                 "owner-admin.js", "owner-admin.css"):
         try:
             stamps.append((STATIC_DIR / name).stat().st_mtime_ns)
         except OSError:
             continue
     return str(max(stamps) if stamps else 0)
+
+
+def _command_center_gate(status_code: int, heading: str, message: str):
+    """Small no-script gate page for unauthenticated or non-admin visitors."""
+    body = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Researca Command Center</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="cc-gate">
+  <p class="eyebrow">Researca · Internal operations</p>
+  <h1>{html.escape(heading)}</h1>
+  <p class="muted">{html.escape(message)}</p>
+  <p><a class="btn btn-primary" href="/">Open Research Hub</a></p>
+</main>
+</body>
+</html>"""
+    return HTMLResponse(body, status_code=status_code,
+                        headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/admin/command-center", include_in_schema=False)
+def command_center_page(request: Request):
+    """Admin-only operations dashboard, separate from the researcher SPA."""
+    user = auth.session_user(request.cookies.get(auth.SESSION_COOKIE, ""))
+    if not user:
+        return _command_center_gate(
+            401, "Sign-in required",
+            "Open the Research Hub, sign in, then return to this address.")
+    if not user.get("is_admin"):
+        return _command_center_gate(
+            403, "Administrator access required",
+            "This operations dashboard is limited to administrator accounts.")
+    page = (STATIC_DIR / "command-center.html").read_text(encoding="utf-8")
+    v = _asset_version()
+    page = (page.replace('href="/static/style.css"',
+                         f'href="/static/style.css?v={v}"')
+                .replace('href="/static/command-center.css"',
+                         f'href="/static/command-center.css?v={v}"')
+                .replace('src="/static/command-center.js"',
+                         f'src="/static/command-center.js?v={v}"'))
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/admin", include_in_schema=False)
+def owner_admin_page(request: Request):
+    """Owner-only administration portal, separate from the researcher SPA."""
+    user = auth.session_user(request.cookies.get(auth.SESSION_COOKIE, ""))
+    if not user:
+        return _command_center_gate(
+            401, "Sign-in required",
+            "Open the Research Hub, sign in as the owner, then return to this address.")
+    if not user.get("is_admin"):
+        return _command_center_gate(
+            403, "Owner access required",
+            "The administration portal is limited to administrator accounts.")
+    page = (STATIC_DIR / "owner-admin.html").read_text(encoding="utf-8")
+    v = _asset_version()
+    page = (page.replace('href="/static/style.css"',
+                         f'href="/static/style.css?v={v}"')
+                .replace('href="/static/owner-admin.css"',
+                         f'href="/static/owner-admin.css?v={v}"')
+                .replace('src="/static/owner-admin.js"',
+                         f'src="/static/owner-admin.js?v={v}"'))
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/", include_in_schema=False)
@@ -1431,4 +1940,5 @@ def demo_clear(user=Depends(current_user)):
 
 
 app.include_router(api)
+app.include_router(owner_router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

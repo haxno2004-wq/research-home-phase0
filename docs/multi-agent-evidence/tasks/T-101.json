@@ -1,0 +1,90 @@
+{
+  "task_id": "T-101",
+  "title": "Independent design critique of the Reading Room direction",
+  "objective": "Review the Phase 0 research-home design direction and produce an implementation-ready critique: which decisions are defensible, which are unresolved, and what must be settled before any Phase 1 UI code. Do not implement or edit the prototype.",
+  "assigned_agent": "ui-ux-designer",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "docs/design/research-home/UI_AUDIT.md",
+    "docs/design/research-home/DESIGN_SYSTEM.md",
+    "docs/design/research-home/HOMEPAGE_DESIGN_BRIEF.md",
+    "docs/design/research-home/HOMEPAGE_WIREFRAME.md",
+    "docs/design/research-home/FREEBUFF_REVIEW.md",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css",
+    "research_hub/static/app.js"
+  ],
+  "allowed_files": [
+    ".handoff/agents/ui-ux-designer/T-101.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/ui-ux-designer/T-101.md"
+  ],
+  "acceptance_criteria": [
+    "The critique distinguishes confirmed current behaviour from proposed design and owner decisions still open.",
+    "It covers hierarchy, typography, colour/contrast, responsive breakpoints, component states and the feed/rail balance.",
+    "Every claim about the live prototype cites file:line evidence from the inspected source.",
+    "It identifies at least three decisions that must be approved before implementation and does not silently invent them.",
+    "It ends with the exact ten-section handoff report required by the protocol."
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-101 --report .handoff/agents/ui-ux-designer/T-101.md",
+    "Verify all cited file:line references exist in the inspected files; record any reference that could not be checked."
+  ],
+  "status": "IN_PROGRESS",
+  "created_at": "2026-12-09T12:24:06+00:00",
+  "updated_at": "2026-12-09T12:26:26+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:24:06+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:24:16+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "ui-ux-designer",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:24:25+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "ui-ux-designer",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:26:26+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da53cbb59ffeKgpIf87BqGaeDN"
+      }
+    }
+  ],
+  "builder_agent": null,
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "session_id": "ses_da53cbb59ffeKgpIf87BqGaeDN"
+}

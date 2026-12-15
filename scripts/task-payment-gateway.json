@@ -1,0 +1,62 @@
+{
+  "task_id": "T-204",
+  "title": "Add payment gateway integration",
+  "objective": "Add a modular payment gateway integration to the Research Hub for paid subscription plans. Supports Razorpay and Cashfree providers (India-first), with sandbox mode, webhook signature verification, idempotency, per-user scoping, and CSRF protection. No card data stored server-side.",
+  "assigned_agent": "backend-engineer",
+  "priority": "P1",
+  "dependencies": ["T-203"],
+  "input_documents": [
+    "AGENTS.md",
+    "research_hub/app.py",
+    "research_hub/db.py",
+    "research_hub/static/app.js",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css"
+  ],
+  "allowed_files": [
+    ".handoff/agents/backend-engineer/T-204.md",
+    "research_hub/app.py",
+    "research_hub/db.py",
+    "research_hub/billing.py",
+    "research_hub/static/app.js",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/backend-engineer/T-204.md"
+  ],
+  "acceptance_criteria": [
+    "Create checkout order via POST /api/billing/checkout with plan selection",
+    "Get payment status via GET /api/billing/status/{order_id}",
+    "Get payment history via GET /api/billing/history",
+    "Get current subscription via GET /api/billing/subscription",
+    "Cancel subscription via POST /api/billing/subscription/cancel",
+    "Webhook endpoint POST /api/billing/webhooks/{provider} with signature verification",
+    "Razorpay and Cashfree provider support (sandbox mode)",
+    "Idempotency keys for duplicate webhook protection",
+    "Per-user scoping - users can only access their own payments",
+    "CSRF protection on all state-changing API calls",
+    "No card numbers, CVVs, or payment credentials stored server-side",
+    "Sandbox mode configurable via environment variable",
+    "Failed, pending, refunded, and expired payment handling",
+    "Honest empty states - no fake payment data",
+    "Tests pass: python -m pytest tests/test_research_hub.py -q",
+    "JS syntax check: node --check research_hub/static/app.js"
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-204 --report .handoff/agents/backend-engineer/T-204.md",
+    "Run: python -m pytest tests/test_research_hub.py -q",
+    "Run: node --check research_hub/static/app.js",
+    "Verify sandbox mode works without real provider credentials",
+    "Verify webhook signature verification rejects tampered payloads",
+    "Verify duplicate webhook events are handled idempotently",
+    "Verify per-user scoping on all billing endpoints"
+  ],
+  "status": "PLANNED"
+}

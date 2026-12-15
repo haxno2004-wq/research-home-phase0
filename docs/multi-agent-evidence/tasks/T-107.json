@@ -1,0 +1,102 @@
+{
+  "task_id": "T-107",
+  "title": "Research data provenance audit for the feed",
+  "objective": "Audit the Research Home feed's academic metadata and provenance handling: identifier normalization, source attribution, cache behavior, demo labeling, dedupe and private-data boundaries. Do not make network calls unless needed for a bounded identifier check, and do not edit code.",
+  "assigned_agent": "research-data-specialist",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "DATA_SOURCES.md",
+    "research_hub/homefeed.py",
+    "research_hub/sources/openalex.py",
+    "research_hub/sources/crossref.py",
+    "research_hub/orcid.py",
+    "tests/test_research_hub.py"
+  ],
+  "allowed_files": [
+    ".handoff/agents/research-data-specialist/T-107.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/research-data-specialist/T-107.md"
+  ],
+  "acceptance_criteria": [
+    "It records which identifier fields are normalized/validated and where, with file:line evidence.",
+    "It states how provider, retrieval time and cache status are preserved or lost.",
+    "It checks demo-data labeling and unknown/unavailable handling.",
+    "It states whether private manuscripts or personal data can reach an external provider.",
+    "It ends with the exact ten-section handoff report and distinguishes verified facts from unchecked claims."
+  ],
+  "test_requirements": [
+    "No code tests are required for this read-only audit.",
+    "If an online identifier check is performed, record the URL/identifier and outcome; otherwise mark it not run.",
+    "The orchestrator validates the report with scripts/agent_handoff.py."
+  ],
+  "status": "REVIEW",
+  "created_at": "2026-12-09T12:33:29+00:00",
+  "updated_at": "2026-12-09T12:38:54+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:33:29+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:33:30+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "research-data-specialist",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:33:31+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "research-data-specialist",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:33:52+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da534667cffeRWBaV00klbkkzL"
+      }
+    },
+    {
+      "at": "2026-12-09T12:38:54+00:00",
+      "action": "submit-review",
+      "from": "IN_PROGRESS",
+      "to": "REVIEW",
+      "by": "research-data-specialist",
+      "details": {
+        "report": ".handoff\\agents\\research-data-specialist\\T-107.md"
+      }
+    }
+  ],
+  "builder_agent": "research-data-specialist",
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "session_id": "ses_da534667cffeRWBaV00klbkkzL",
+  "builder_report": ".handoff\\agents\\research-data-specialist\\T-107.md",
+  "builder_report_sha256": "5074761a9f7ca28977035ddc38020d3d71e80a461b4f25c7e4b5af5e28fcf66b"
+}

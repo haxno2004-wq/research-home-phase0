@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Platform — Website Preview</title>
+<style>
+  :root{
+    --bg:#F3EBDD; --panel:#FBF6EC; --surface2:#E8DCC8; --surface3:#DDCEB5;
+    --ink:#16202C; --muted:#59625B; --line:#D5C6AE; --lineStrong:#877762;
+    --brand:#173A5E; --brandInk:#FFFFFF; --brandText:#173A5E; --brand-soft:#E2EAF2;
+    --accent:#B5653A; --accentText:#9A4E28; --accent-soft:#F1E0D3;
+    --ok:#3F6B4F; --ok-soft:#E2EDE4; --bad:#A33A32; --bad-soft:#F4E2DE;
+    --warn:#8A5A12; --warn-soft:#F4EAD5; --info:#3E6B8A; --info-soft:#E2EDF3;
+    --violet:#7A6A9A;
+    --headerBg:#0D1B2A; --headerInk:#F1E9DA; --headerMuted:#B5C0C5;
+    --headerLine:#263A4C;
+    --radius:10px; --radiusSm:7px; --radiusLg:16px;
+    --shadow:0 1px 2px rgba(22,32,44,.06),0 14px 36px rgba(22,32,44,.10);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); line-height:1.5;}
+  .preview-header{background:#fff; border-bottom:1px solid #ddd; padding:1rem 2rem; position:sticky; top:0; z-index:100;}
+  .preview-header h1{font-size:1.5rem; color:#173A5E; margin-bottom:0.5rem;}
+  .preview-header p{color:#59625B; font-size:0.95rem;}
+  .container{max-width:1200px; margin:0 auto; padding:2rem;}
+  .badge{display:inline-block; padding:0.15rem 0.6rem; border-radius:999px; font-size:0.75rem; font-weight:600; margin-right:0.5rem;}
+  .badge-dev{background:#E2EAF2; color:#173A5E;}
+  .badge-preview{background:#F1E0D3; color:#9A4E28;}
+  .badge-no-browser{background:#F4E2DE; color:#A33A32;}
+  .card{background:#fff; border:1px solid #D5C6AE; border-radius:var(--radius); padding:1.5rem; margin-bottom:1.5rem; box-shadow:var(--shadow);}
+  .card h2{font-size:1.25rem; color:#173A5E; margin-bottom:1rem; border-bottom:2px solid #E2EAF2; padding-bottom:0.5rem;}
+  .grid-3{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1rem;}
+  .route-card{background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem; margin-bottom:0.75rem;}
+  .route-card .method{font-family:monospace; font-size:0.75rem; background:#E2EAF2; color:#173A5E; padding:0.1rem 0.4rem; border-radius:4px; margin-right:0.5rem;}
+  .route-card .path{font-family:monospace; color:#173A5E;}
+  .route-card .auth{font-size:0.7rem; color:#59625B; margin-top:0.25rem;}
+  .colors{display:flex; gap:0.5rem; margin-top:0.5rem;}
+  .color-swatch{width:40px; height:40px; border-radius:8px; border:1px solid #ccc;}
+  .layout-diagram{border:1px solid #D5C6AE; border-radius:var(--radius); background:#fff; padding:1.5rem; margin-bottom:1.5rem;}
+  .masthead-preview{border-bottom:2px solid #877762; margin-bottom:1rem; padding-bottom:1rem;}
+  .masthead-row{display:flex; align-items:center; justify-content:space-between; padding:0.75rem 0;}
+  .brand{display:flex; align-items:center; gap:0.75rem; font-weight:700; color:#173A5E;}
+  .brand-mark{width:32px; height:32px; border:2px solid #173A5E; border-radius:6px; display:flex; align-items:center; justify-content:center; font-family:monospace; font-size:0.65rem;}
+  .search-bar{flex:1; max-width:400px; border:1px solid #D5C6AE; border-radius:20px; padding:0.5rem 1rem; background:#fff;}
+  .side-rail{border-right:1px solid #D5C6AE; padding:1rem; background:#FBF6EC;}
+  .rail-item{display:flex; align-items:center; gap:0.5rem; padding:0.5rem; border-radius:var(--radiusSm); color:#59625B; cursor:pointer; margin-bottom:0.25rem;}
+  .rail-item:hover{background:#E8DCC8; color:#173A5E;}
+  .rail-item.active{background:#173A5E; color:#fff;}
+  .content-area{padding:1rem;}
+  .feed-item{border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem; margin-bottom:1rem; background:#fff;}
+  .feed-item .source{font-size:0.7rem; background:#E2EAF2; color:#173A5E; padding:0.1rem 0.4rem; border-radius:4px;}
+  .feed-item .type-badge{font-size:0.7rem; background:#E2EDE4; color:#3F6B4F; padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.5rem;}
+  .feed-item h3{font-size:1rem; color:#16202C; margin:0.5rem 0;}
+  .feed-item p{font-size:0.9rem; color:#59625B;}
+  .empty-state{text-align:center; padding:3rem; color:#59625B;}
+  .empty-state svg{width:64px; height:64px; opacity:0.4; margin-bottom:1rem;}
+  .demo-banner{background:#F4E2DE; border:1px solid #A33A32; border-radius:var(--radiusSm); padding:1rem; margin-bottom:1rem; color:#A33A32; font-size:0.9rem;}
+  .demo-banner b{color:#A33A32;}
+  table{width:100%; border-collapse:collapse; margin-top:1rem;}
+  th,td{border:1px solid #D5C6AE; padding:0.75rem; text-align:left; font-size:0.9rem;}
+  th{background:#FBF6EC; color:#173A5E;}
+  .note{background:#E2EDF3; border:1px solid #3E6B8A; border-radius:var(--radiusSm); padding:1rem; margin-top:1rem; color:#3E6B8A; font-size:0.9rem;}
+  .warning{background:#F4EAD5; border:1px solid #8A5A12; border-radius:var(--radiusSm); padding:1rem; margin-top:1rem; color:#8A5A12; font-size:0.9rem;}
+</style>
+</head>
+<body>
+
+<div class="preview-header">
+  <h1>Research Platform — Website Preview</h1>
+  <p>Preview generated from actual source code inspection (no browser/render server available). Layout, colors, and components reflect the real implementation in <code>research_hub/static/</code>.</p>
+  <span class="badge badge-dev">DEVELOPMENT</span>
+  <span class="badge badge-preview">PREVIEW MODE</span>
+  <span class="badge badge-no-browser">NO LIVE RENDER</span>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <h2>📱 Layout Diagram (Responsive)</h2>
+    <div class="layout-diagram">
+      <div class="masthead-preview">
+        <div class="masthead-row">
+          <div class="brand">
+            <div class="brand-mark">H</div>
+            <div>HAXNO <span style="font-weight:400; color:#59625B;">Research Hub</span></div>
+          </div>
+          <div>
+            <input type="text" class="search-bar" placeholder="Search literature by title, author, topic or DOI">
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <button style="border:1px solid #D5C6AE; background:#fff; border-radius:50%; width:36px; height:36px; cursor:pointer;" title="Notifications (disabled in beta)">𔔇</button>
+            <button style="border:1px solid #D5C6AE; background:#fff; border-radius:50%; width:36px; height:36px; cursor:pointer;" title="Messages (disabled in beta)">✉</button>
+            <button style="border:1px solid #D5C6AE; background:#fff; border-radius:50%; width:36px; height:36px; cursor:pointer;" title="Toggle theme">☀/☾</button>
+            <div style="display:flex; align-items:center; gap:0.5rem; border:1px solid #D5C6AE; border-radius:20px; padding:0.25rem 0.5rem; background:#fff;">
+              <div style="width:28px; height:28px; border-radius:50%; background:#173A5E; color:#fff; display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:bold;">R</div>
+              <div style="font-size:0.85rem;">Researcher</div>
+              <span style="font-size:0.7rem; color:#59625B;">▾</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; gap:1rem; margin-top:1rem;">
+        <div style="width:260px;" class="side-rail">
+          <div style="font-size:0.7rem; color:#59625B; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.5rem;">Workspace</div>
+          <div class="rail-item active">🏠 Research home</div>
+          <div class="rail-item">📊 Portfolio</div>
+          <div class="rail-item">📄 Papers &amp; submissions</div>
+          <div class="rail-item">📁 Documents</div>
+          <div class="rail-item">📚 Journal finder</div>
+          <div class="rail-item">📝 Literature &amp; integrity</div>
+          <div style="margin-top:1rem; padding-top:1rem; border-top:1px solid #D5C6AE;">
+            <div style="display:flex; align-items:center; gap:0.5rem; font-size:0.75rem;">
+              <div style="width:8px; height:8px; background:#B5653A; border-radius:50%;"></div>
+              <span>Invite-only beta</span>
+            </div>
+            <div style="font-size:0.7rem; color:#59625B; margin-top:0.25rem;">Private research workspace</div>
+          </div>
+        </div>
+        <div class="content-area" style="flex:1;">
+          <div class="demo-banner">
+            <b>DEMO DATA — NOT REAL</b> is loaded for exploration.
+            <button style="float:right; background:#173A5E; color:#fff; border:none; border-radius:4px; padding:0.25rem 0.75rem; cursor:pointer;">Clear demo data</button>
+          </div>
+          <div class="feed-item">
+            <span class="source">OpenAlex</span>
+            <span class="type-badge">Article</span>
+            <h3>Understanding Citation Networks in Academic Research</h3>
+            <p>Recent work indexed by OpenAlex (CC0 metadata). Coverage varies by field and publisher.</p>
+          </div>
+          <div class="feed-item">
+            <span class="source">OpenAlex</span>
+            <span class="type-badge">Review</span>
+            <h3>Machine Learning for Literature Discovery: A Survey</h3>
+            <p>Recent work indexed by OpenAlex (CC0 metadata). Coverage varies by field and publisher.</p>
+          </div>
+          <div class="feed-item">
+            <span class="source">OpenAlex</span>
+            <span class="type-badge">Article</span>
+            <h3>Cross-Disciplinary Research Methods in the Digital Age</h3>
+            <p>Recent work indexed by OpenAlex (CC0 metadata). Coverage varies by field and publisher.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎨 Design System Colors</h2>
+    <div class="colors">
+      <div class="color-swatch" style="background:#173A5E;" title="Brand — #173A5E"></div>
+      <div class="color-swatch" style="background:#B5653A;" title="Accent — #B5653A"></div>
+      <div class="color-swatch" style="background:#3F6B4F;" title="OK/Success — #3F6B4F"></div>
+      <div class="color-swatch" style="background:#A33A32;" title="Bad/Error — #A33A32"></div>
+      <div class="color-swatch" style="background:#8A5A12;" title="Warn — #8A5A12"></div>
+      <div class="color-swatch" style="background:#3E6B8A;" title="Info — #3E6B8A"></div>
+      <div class="color-swatch" style="background:#7A6A9A;" title="Violet — #7A6A9A"></div>
+      <div class="color-swatch" style="background:#0D1B2A;" title="Header bg — #0D1B2A"></div>
+      <div class="color-swatch" style="background:#F3EBDD;" title="Background — #F3EBDD"></div>
+      <div class="color-swatch" style="background:#16202C;" title="Ink — #16202C"></div>
+    </div>
+    <p style="font-size:0.85rem; color:#59625B; margin-top:0.5rem;">Typography: Sans-serif (Inter/system-ui) for body, Manrope or equivalent for headings. No gradients, neon, or glassmorphism.</p>
+  </div>
+
+  <div class="card">
+    <h2>🗺️ Route Map (80 API routes)</h2>
+    <table>
+      <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Module</th></tr></thead>
+      <tbody>
+        <tr><td class="method">GET</td><td class="path">/api/auth/state</td><td>Public</td><td>Auth</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/auth/setup</td><td>Public</td><td>Auth</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/auth/login</td><td>Public</td><td>Auth</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/auth/register</td><td>Public</td><td>Auth</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/auth/logout</td><td>Public</td><td>Auth</td></tr>
+        <tr><td class="method">GET</td><td class="path">/api/auth/me</td><td>401 if no session</td><td>Auth</td></tr>
+        <tr><td class="method">PATCH</td><td class="path">/api/auth/me</td><td>Session + CSRF</td><td>Auth</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/auth/change-password</td><td>Session + CSRF</td><td>Auth</td></tr>
+        <tr><td class="method">GET</td><td class="path">/api/papers</td><td>Session + CSRF</td><td>Papers</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/papers</td><td>Session + CSRF</td><td>Papers</td></tr>
+        <tr><td class="method">GET/PATCH/DELETE</td><td class="path">/api/papers/{id}</td><td>Session + object-scoped</td><td>Papers</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/papers/{id}/verify</td><td>Session + CSRF</td><td>Crossref/OpenAlex</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/lit/search</td><td>Session + CSRF</td><td>Discovery</td></tr>
+        <tr><td class="method">GET/POST/PATCH/DELETE</td><td class="path">/api/lit/library</td><td>Session + CSRF</td><td>Literature</td></tr>
+        <tr><td class="method">GET</td><td class="path">/api/feed</td><td>Session</td><td>Research Home</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/feed/refresh</td><td>Session + CSRF</td><td>Research Home</td></tr>
+        <tr><td class="method">GET/POST/DELETE</td><td class="path">/api/feed/follows</td><td>Session + CSRF</td><td>Research Home</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/documents</td><td>Session + CSRF</td><td>Documents</td></tr>
+        <tr><td class="method">POST</td><td class="path">/api/similarity/run</td><td>Session + CSRF</td><td>Integrity</td></tr>
+        <tr><td class="method">GET</td><td class="path">/api/portfolio</td><td>Session</td><td>Portfolio</td></tr>
+        <tr><td colspan=4 style="font-size:0.8rem; color:#59625B;">... and 59 more routes (admin, submissions, comparisons, declarations, ORCID, journal recommendations)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>🧭 Navigation Structure</h2>
+    <div class="grid-3">
+      <div style="background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem;">
+        <h3 style="color:#173A5E; margin-bottom:0.5rem;">🏠 Research Home</h3>
+        <p style="font-size:0.85rem; color:#59625B;">Personalized "For You" feed with OpenAlex publications, followed authors, rail with workspace stats and deadlines.</p>
+      </div>
+      <div style="background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem;">
+        <h3 style="color:#173A5E; margin-bottom:0.5rem;">📊 Portfolio</h3>
+        <p style="font-size:0.85rem; color:#59625B;">Researcher portfolio with stats, verified citation counts, ORCID import, deadlines, document activity.</p>
+      </div>
+      <div style="background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem;">
+        <h3 style="color:#173A5E; margin-bottom:0.5rem;">📄 Papers &amp; Submissions</h3>
+        <p style="font-size:0.85rem; color:#59625B;">16-stage paper lifecycle, submission packs, checklists, approval workflow, export.</p>
+      </div>
+      <div style="background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem;">
+        <h3 style="color:#173A5E; margin-bottom:0.5rem;">📁 Documents</h3>
+        <p style="font-size:0.85rem; color:#59625B;">Document library with upload, version history, local text extraction, facets.</p>
+      </div>
+      <div style="background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem;">
+        <h3 style="color:#173A5E; margin-bottom:0.5rem;">📚 Journal Finder</h3>
+        <p style="font-size:0.85rem; color:#59625B;">Journal recommendations from DOAJ + OpenAlex, lexical scoring, labeled as estimate.</p>
+      </div>
+      <div style="background:#FBF6EC; border:1px solid #D5C6AE; border-radius:var(--radiusSm); padding:1rem;">
+        <h3 style="color:#173A5E; margin-bottom:0.5rem;">📝 Literature &amp; Integrity</h3>
+        <p style="font-size:0.85rem; color:#59625B;">Saved library, comparison matrices, similarity analysis, authorship declarations.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="warning">
+    <strong>⚠️ Preview Limitation:</strong> No browser/render server is available in this worktree. This preview is generated from actual source code inspection (<code>research_hub/static/index.html</code>, <code>app.js</code>, <code>style.css</code>) and represents the real implementation. To see the live website, run <code>./scripts/start_research_hub.ps1</code> (serves on 127.0.0.1:8001) after setup.
+  </div>
+
+  <div class="note">
+    <strong>✅ Privacy &amp; Honesty:</strong> No fabricated content. Demo data is explicitly flagged. All metadata carries source attribution (Crossref, OpenAlex, DOAJ). Similarity scores are labelled as estimates, not plagiarism verdicts. No journal acceptance guarantees.
+  </div>
+
+</div>
+</body>
+</html>

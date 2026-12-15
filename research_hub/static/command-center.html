@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Researca internal operations command center: live agent, task, workflow, QA and approval state.">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Command Center · Researca</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' rx='5' fill='%2314251F'/%3E%3Cpath d='M11 8.5v15M14.5 12h9M14.5 16h6' stroke='%23E9EEE6' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='23.5' cy='22.5' r='2.4' fill='%23A33B2E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/command-center.css">
+</head>
+<body class="cc-body">
+<a class="skip-link" href="#ccMain">Skip to command center content</a>
+
+<header class="cc-topbar">
+  <a class="cc-brand" href="#overview" aria-label="Command Center overview">
+    <span class="cc-brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 8v16h8M8 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+    <span class="cc-brand-text"><b>Researca</b><span>Command Center</span></span>
+    <span class="cc-internal">Internal</span>
+  </a>
+  <div class="cc-top-actions">
+    <span id="ccLive" class="cc-live" data-state="connecting" role="status" aria-live="polite">
+      <span class="cc-live-dot" aria-hidden="true"></span><span id="ccLiveText">Connecting…</span>
+    </span>
+    <span id="ccUser" class="cc-user" title="Signed-in administrator">Admin</span>
+    <button id="ccRefresh" class="cc-icon-btn" type="button" title="Refresh now" aria-label="Refresh operational data">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    <button id="ccTheme" class="cc-icon-btn" type="button" title="Toggle light and dark" aria-label="Toggle theme">
+      <span id="ccThemeIcon" aria-hidden="true">☾</span>
+    </button>
+    <a class="cc-back" href="/">Research Hub</a>
+  </div>
+</header>
+
+<div class="cc-shell">
+  <aside class="cc-rail" aria-label="Command Center sections">
+    <p class="cc-rail-label">Operations</p>
+    <nav id="ccNav" class="cc-nav">
+      <a href="#overview" data-section="overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.4"/><rect x="13" y="4" width="7" height="7" rx="1.4"/><rect x="4" y="13" width="7" height="7" rx="1.4"/><rect x="13" y="13" width="7" height="7" rx="1.4"/></svg>
+        <span>Overview</span><span class="cc-nav-count" id="ccNavTasks">—</span>
+      </a>
+      <a href="#agents" data-section="agents">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.6-4.6 5.5-4.6s5 1.6 5.5 4.6"/><circle cx="17.5" cy="9.5" r="2.2"/><path d="M15.5 14.7c2.6-.4 4.6 1 5 3.8"/></svg>
+        <span>Agent monitor</span><span class="cc-nav-count" id="ccNavAgents">—</span>
+      </a>
+      <a href="#tasks" data-section="tasks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/><circle cx="3" cy="6.5" r=".8"/><circle cx="3" cy="12" r=".8"/><circle cx="3" cy="17.5" r=".8"/></svg>
+        <span>Task manager</span><span class="cc-nav-count" id="ccNavTaskCount">—</span>
+      </a>
+      <a href="#workflow" data-section="workflow">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6.5 7.5 11 16M17.5 7.5 13 16"/></svg>
+        <span>Workflow</span><span class="cc-nav-count" id="ccNavActive">—</span>
+      </a>
+      <a href="#activity" data-section="activity">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.2-6 4 12 2.3-6H21"/></svg>
+        <span>Activity logs</span><span class="cc-nav-count" id="ccNavEvents">—</span>
+      </a>
+      <a href="#deliverables" data-section="deliverables">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></svg>
+        <span>Deliverables</span><span class="cc-nav-count" id="ccNavDeliverables">—</span>
+      </a>
+      <a href="#qa" data-section="qa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 5.2 6v5.1c0 4.4 2.9 7.4 6.8 8.8 3.9-1.4 6.8-4.4 6.8-8.8V6z"/><path d="m9.2 11.8 2 2 3.7-3.9"/></svg>
+        <span>QA &amp; testing</span><span class="cc-nav-count" id="ccNavChecks">—</span>
+      </a>
+      <a href="#approvals" data-section="approvals">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8 12.2 2.6 2.6L16.5 9"/></svg>
+        <span>Owner approvals</span><span class="cc-nav-count" id="ccNavApprovals">—</span>
+      </a>
+      <a href="#settings" data-section="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+        <span>Settings</span>
+      </a>
+    </nav>
+    <div class="cc-rail-foot">
+      <p><b>Admin only.</b> Operational metadata, never manuscript content.</p>
+      <p class="cc-rail-source">Source: <code>.handoff/tasks</code> + ops ledger</p>
+    </div>
+  </aside>
+
+  <main id="ccMain" class="cc-main" tabindex="-1">
+    <div id="ccBanner" class="cc-banner hidden" role="alert"></div>
+
+    <section id="section-overview" class="cc-section" data-section="overview" aria-labelledby="h-overview">
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Internal operations</p>
+          <h1 id="h-overview" tabindex="-1">Command Center</h1>
+          <p class="cc-lede">Live state from the handoff task registry, orchestrator ledger and filesystem. Missing values are shown as <b>Unavailable</b> — never estimated.</p>
+        </div>
+        <p class="cc-updated" id="ccUpdated">Loading operational data…</p>
+      </header>
+      <div class="cc-kpis" id="ccKpis" aria-live="polite"></div>
+      <div class="cc-overview-grid">
+        <div class="cc-card" id="ccHealth"></div>
+        <div class="cc-card" id="ccFlowMini"></div>
+        <div class="cc-card cc-span2" id="ccRecent"></div>
+        <div class="cc-card" id="ccAttention"></div>
+      </div>
+    </section>
+
+    <section id="section-agents" class="cc-section" data-section="agents" aria-labelledby="h-agents" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Execution layer</p>
+          <h1 id="h-agents" tabindex="-1">Agent monitor</h1>
+          <p class="cc-lede">Real roles, assignments and last-observed actions. Heartbeats come only from running orchestrator processes; specialist rows show task-derived state when no heartbeat exists.</p>
+        </div>
+        <p class="cc-updated" id="ccAgentsMeta"></p>
+      </header>
+      <div id="ccAgents" class="cc-stack"></div>
+    </section>
+
+    <section id="section-tasks" class="cc-section" data-section="tasks" aria-labelledby="h-tasks" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Task registry</p>
+          <h1 id="h-tasks" tabindex="-1">Task manager</h1>
+          <p class="cc-lede">One JSON contract per task. This view is read-only; lifecycle transitions remain with the handoff CLI and master agent.</p>
+        </div>
+        <p class="cc-updated" id="ccTasksMeta"></p>
+      </header>
+      <div class="cc-toolbar" role="search">
+        <label class="cc-field cc-grow"><span>Search</span><input id="ccTaskSearch" type="search" placeholder="Task ID, title, agent or dependency" autocomplete="off"></label>
+        <label class="cc-field"><span>Status</span><select id="ccTaskStatus"><option value="">All statuses</option></select></label>
+        <label class="cc-field"><span>Priority</span><select id="ccTaskPriority"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></label>
+        <div class="cc-view-toggle" role="group" aria-label="Task view">
+          <button type="button" data-task-view="board" aria-pressed="true">Board</button>
+          <button type="button" data-task-view="table" aria-pressed="false">Table</button>
+        </div>
+      </div>
+      <div id="ccTasks" class="cc-stack"></div>
+    </section>
+
+    <section id="section-workflow" class="cc-section" data-section="workflow" aria-labelledby="h-workflow" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Control path</p>
+          <h1 id="h-workflow" tabindex="-1">Workflow monitor</h1>
+          <p class="cc-lede">Master Agent → Task Router → Specialist Agents → Review → Integration → QA. Counts are computed from task contracts, not simulated progress.</p>
+        </div>
+        <p class="cc-updated" id="ccWorkflowMeta"></p>
+      </header>
+      <div id="ccWorkflow" class="cc-stack"></div>
+    </section>
+
+    <section id="section-activity" class="cc-section" data-section="activity" aria-labelledby="h-activity" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Audit trail</p>
+          <h1 id="h-activity" tabindex="-1">Activity logs</h1>
+          <p class="cc-lede">Timestamped handoffs, review decisions, heartbeat transitions, checks and owner actions. Nothing is generated for display.</p>
+        </div>
+        <p class="cc-updated" id="ccActivityMeta"></p>
+      </header>
+      <div class="cc-toolbar" role="search">
+        <label class="cc-field cc-grow"><span>Filter</span><input id="ccActivitySearch" type="search" placeholder="Actor, task, action or message" autocomplete="off"></label>
+        <label class="cc-field"><span>Severity</span><select id="ccActivitySeverity"><option value="">All severities</option><option value="info">Info</option><option value="warn">Warning</option><option value="error">Error</option></select></label>
+      </div>
+      <div id="ccActivity" class="cc-stack"></div>
+    </section>
+
+    <section id="section-deliverables" class="cc-section" data-section="deliverables" aria-labelledby="h-deliverables" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Outputs</p>
+          <h1 id="h-deliverables" tabindex="-1">Deliverables</h1>
+          <p class="cc-lede">Generated reports and mission deliverables on disk, with link status back to the task contract and the latest code changes.</p>
+        </div>
+        <p class="cc-updated" id="ccDeliverablesMeta"></p>
+      </header>
+      <div id="ccDeliverables" class="cc-stack"></div>
+    </section>
+
+    <section id="section-qa" class="cc-section" data-section="qa" aria-labelledby="h-qa" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Verification</p>
+          <h1 id="h-qa" tabindex="-1">QA &amp; testing</h1>
+          <p class="cc-lede">Only checks actually executed by <code>scripts/record_check.py</code> or the allowlisted validation action appear here. No pass is inferred.</p>
+        </div>
+        <p class="cc-updated" id="ccQaMeta"></p>
+      </header>
+      <div id="ccQa" class="cc-stack"></div>
+    </section>
+
+    <section id="section-approvals" class="cc-section" data-section="approvals" aria-labelledby="h-approvals" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Owner gate</p>
+          <h1 id="h-approvals" tabindex="-1">Owner approvals</h1>
+          <p class="cc-lede">Decisions write an audited entry into the task contract. Granting owner approval is a human action; it is never inferred from tests.</p>
+        </div>
+        <p class="cc-updated" id="ccApprovalsMeta"></p>
+      </header>
+      <div id="ccApprovals" class="cc-stack"></div>
+    </section>
+
+    <section id="section-settings" class="cc-section" data-section="settings" aria-labelledby="h-settings" hidden>
+      <header class="cc-page-head">
+        <div>
+          <p class="eyebrow">Runtime</p>
+          <h1 id="h-settings" tabindex="-1">Settings &amp; health</h1>
+          <p class="cc-lede">Backend, database, orchestrator and connection status. Credential values are never returned — only whether they are configured.</p>
+        </div>
+        <p class="cc-updated" id="ccSettingsMeta"></p>
+      </header>
+      <div id="ccSettings" class="cc-stack"></div>
+    </section>
+
+    <footer class="cc-footer">
+      <p>Researca internal operations · admin-only · <span id="ccFooterBuild">build unavailable</span></p>
+      <p>Data sources: handoff task registry, SQLite ops ledger, filesystem deliverables, local git. Missing data stays <b>Unavailable</b>.</p>
+    </footer>
+  </main>
+</div>
+
+<dialog id="ccDialog" class="cc-dialog" aria-labelledby="ccDialogTitle">
+  <form method="dialog" class="cc-dialog-form">
+    <div class="cc-dialog-head">
+      <h2 id="ccDialogTitle">Details</h2>
+      <button class="cc-icon-btn" value="cancel" aria-label="Close dialog" type="submit">×</button>
+    </div>
+    <div id="ccDialogBody" class="cc-dialog-body"></div>
+    <div id="ccDialogActions" class="cc-dialog-actions"></div>
+  </form>
+</dialog>
+
+<div id="ccToast" class="cc-toast" role="status" aria-live="polite"></div>
+<noscript><p class="cc-gate">The Command Center requires JavaScript for live operational data.</p></noscript>
+<script src="/static/command-center.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{
+  "task_id": "T-105",
+  "title": "Frontend implementation-readiness audit for Research Home",
+  "objective": "Audit the existing Research Hub frontend and the approved-input design documents for the specific hazards a Phase 1 implementation must resolve: CSS cascade duplication, semantic/accessibility risks, state coverage and component boundaries. Do not implement or edit the prototype.",
+  "assigned_agent": "frontend-engineer",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "docs/design/research-home/UI_AUDIT.md",
+    "docs/design/research-home/DESIGN_SYSTEM.md",
+    "docs/design/research-home/HOMEPAGE_WIREFRAME.md",
+    "research_hub/static/index.html",
+    "research_hub/static/style.css",
+    "research_hub/static/app.js"
+  ],
+  "allowed_files": [
+    ".handoff/agents/frontend-engineer/T-105.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/frontend-engineer/T-105.md"
+  ],
+  "acceptance_criteria": [
+    "It identifies the winning cascade blocks and duplicated token/component layers with file:line evidence.",
+    "It maps the homepage into implementable components and names which existing source owns each.",
+    "It lists concrete semantic/keyboard/focus risks visible in the current shell, not generic advice.",
+    "It defines the loading/empty/error/unavailable state obligations for the feed.",
+    "It ends with the exact ten-section handoff report and states that no code was changed."
+  ],
+  "test_requirements": [
+    "No code tests are required for this read-only audit.",
+    "Optionally run node --check research_hub/static/app.js if needed; report the actual result.",
+    "The orchestrator validates the report with scripts/agent_handoff.py."
+  ],
+  "status": "REVIEW",
+  "created_at": "2026-12-09T12:33:28+00:00",
+  "updated_at": "2026-12-09T12:43:09+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:33:28+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:33:29+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "frontend-engineer",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:33:30+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "frontend-engineer",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:33:51+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da5346684ffe6m9d5lSk08vAoi"
+      }
+    },
+    {
+      "at": "2026-12-09T12:43:09+00:00",
+      "action": "submit-review",
+      "from": "IN_PROGRESS",
+      "to": "REVIEW",
+      "by": "frontend-engineer",
+      "details": {
+        "report": ".handoff\\agents\\frontend-engineer\\T-105.md"
+      }
+    }
+  ],
+  "builder_agent": "frontend-engineer",
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "session_id": "ses_da5346684ffe6m9d5lSk08vAoi",
+  "builder_report": ".handoff\\agents\\frontend-engineer\\T-105.md",
+  "builder_report_sha256": "0ea8f642fb7d8c4549aad24b56e1a8b77874452eb666bfdda938f00e8cc1f16a"
+}

@@ -1,0 +1,168 @@
+{
+  "task_id": "T-103",
+  "title": "Private-data and access-control requirements for Research Home",
+  "objective": "Produce a bounded security review of the Research Home design direction and its collaboration implications: private manuscripts, per-user scoping, session/CSRF boundaries, external metadata calls and secret handling. Do not edit code or inspect private content.",
+  "assigned_agent": "security-reviewer",
+  "priority": "P0",
+  "dependencies": [],
+  "input_documents": [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "SECURITY_AND_COMPLIANCE.md",
+    "docs/design/research-home/HOMEPAGE_DESIGN_BRIEF.md",
+    "docs/design/research-home/HOMEPAGE_WIREFRAME.md",
+    "docs/design/research-home/DESIGN_SYSTEM.md",
+    "docs/design/research-home/UI_AUDIT.md",
+    "research_hub/auth.py",
+    "research_hub/db.py",
+    "research_hub/homefeed.py",
+    "research_hub/literature.py",
+    "research_hub/static/app.js"
+  ],
+  "allowed_files": [
+    ".handoff/agents/security-reviewer/T-103.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/security-reviewer/T-103.md"
+  ],
+  "acceptance_criteria": [
+    "It states the trust boundaries for the feed, personalisation, follows and collaboration surfaces.",
+    "It requires server-side object-level authorisation and does not accept UI hiding as access control.",
+    "It covers private manuscript non-transmission, CSRF, session handling, external metadata calls and secret handling.",
+    "Every finding has severity, file:line evidence or an explicitly marked design-level basis, and a bounded remediation.",
+    "It does not print or request any secret, private manuscript or personal data.",
+    "It ends with the exact ten-section handoff report required by the protocol."
+  ],
+  "test_requirements": [
+    "Run: python scripts/agent_handoff.py check-report --task-id T-103 --report .handoff/agents/security-reviewer/T-103.md",
+    "Verify cited source references exist; distinguish design-level risks from demonstrated code defects."
+  ],
+  "status": "REVIEW",
+  "created_at": "2026-12-09T12:24:07+00:00",
+  "updated_at": "2026-12-09T12:38:34+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:24:07+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:24:17+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "security-reviewer",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:24:26+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "security-reviewer",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:26:27+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da53cbb4effe04saKKgG3HlnNS"
+      }
+    },
+    {
+      "at": "2026-12-09T12:28:18+00:00",
+      "action": "fail",
+      "from": "IN_PROGRESS",
+      "to": "FAILED",
+      "by": "orchestrator",
+      "details": {
+        "evidence": ".handoff/failures/T-103-session-summary.md"
+      }
+    },
+    {
+      "at": "2026-12-09T12:28:19+00:00",
+      "action": "retry",
+      "from": "FAILED",
+      "to": "PLANNED",
+      "by": "orchestrator",
+      "details": {
+        "reason": "Re-dispatch with larger step budget and report-first instruction; no artifact exists to overwrite",
+        "safe": true
+      }
+    },
+    {
+      "at": "2026-12-09T12:31:04+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "security-reviewer",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:31:05+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "security-reviewer",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:31:23+00:00",
+      "action": "record-session",
+      "from": "IN_PROGRESS",
+      "to": "IN_PROGRESS",
+      "by": "orchestrator",
+      "details": {
+        "session_id": "ses_da536a7baffei67FDhcLfu8fjf"
+      }
+    },
+    {
+      "at": "2026-12-09T12:38:34+00:00",
+      "action": "submit-review",
+      "from": "IN_PROGRESS",
+      "to": "REVIEW",
+      "by": "security-reviewer",
+      "details": {
+        "report": ".handoff\\agents\\security-reviewer\\T-103.md"
+      }
+    }
+  ],
+  "builder_agent": "security-reviewer",
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "session_id": "ses_da536a7baffei67FDhcLfu8fjf",
+  "failure_reason": "Maximum steps reached before deliverable; no report written; shell validator call permission-denied",
+  "failure_record": ".handoff\\failures\\T-103-2026-12-09T122818Z.json",
+  "attempts": 1,
+  "retry_log": [
+    {
+      "at": "2026-12-09T12:28:19+00:00",
+      "from": "FAILED",
+      "reason": "Re-dispatch with larger step budget and report-first instruction; no artifact exists to overwrite",
+      "safe": true,
+      "previous_failure_record": ".handoff\\failures\\T-103-2026-12-09T122818Z.json"
+    }
+  ],
+  "builder_report": ".handoff\\agents\\security-reviewer\\T-103.md",
+  "builder_report_sha256": "dfcdde2bdd4d682f3dd3f0428c8ade9870f140760185be9c774149dc6ddaa635"
+}

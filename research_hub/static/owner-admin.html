@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Owner-only administration for the Researca research platform.">
+<title>Owner Administration · Researca</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/owner-admin.css">
+<script src="/static/owner-admin.js" defer></script>
+</head>
+<body class="oa-body">
+<a class="oa-skip" href="#oaMain">Skip to administration content</a>
+
+<header class="oa-topbar">
+  <a class="oa-brand" href="/" aria-label="Researca home">
+    <span class="oa-brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 18V8.5L12 4l7 4.5V18"/><path d="M8 18v-6h8v6"/><path d="M4 20h16"/></svg>
+    </span>
+    <span class="oa-brand-text"><b>Researca</b><span>Owner administration</span></span>
+  </a>
+  <div class="oa-top-actions">
+    <span id="oaSync" class="oa-sync" data-state="connecting" role="status" aria-live="polite">
+      <span class="oa-sync-dot" aria-hidden="true"></span><span id="oaSyncText">Connecting</span>
+    </span>
+    <span id="oaUser" class="oa-user" title="Signed-in owner"></span>
+    <button id="oaRefresh" class="oa-icon-btn" type="button" title="Refresh data" aria-label="Refresh data">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    <button id="oaTheme" class="oa-icon-btn" type="button" title="Switch to dark theme" aria-label="Switch to dark theme">
+      <span id="oaThemeIcon" aria-hidden="true">☾</span>
+    </button>
+    <a class="oa-back" href="/">Research Hub</a>
+  </div>
+</header>
+
+<div class="oa-shell">
+  <button id="oaNavToggle" class="oa-nav-toggle" type="button" aria-expanded="false" aria-controls="oaNav">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    Sections
+  </button>
+
+  <aside id="oaNav" class="oa-nav" aria-label="Owner administration sections">
+    <p class="oa-nav-label">Owner</p>
+    <a href="#overview" data-section="overview" class="active" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+      <span>Admin overview</span>
+    </a>
+    <a href="#users" data-section="users">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.5-3.6 2.6-5.6 5.5-5.6s5 2 5.5 5.6"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17 14.6c2 .5 3.3 2.3 3.6 5.4"/></svg>
+      <span>User management</span><span id="oaNavUsers" class="oa-nav-count"></span>
+    </a>
+    <a href="#payments" data-section="payments">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
+      <span>Subscriptions &amp; payments</span>
+    </a>
+    <a href="#credentials" data-section="credentials">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="m11 11 8 8M16 16l2-2M18 18l2-2"/></svg>
+      <span>API &amp; credentials</span>
+    </a>
+    <a href="#platform" data-section="platform">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+      <span>Research platform</span>
+    </a>
+    <a href="#analytics" data-section="analytics">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span>Analytics</span>
+    </a>
+    <a href="#storage" data-section="storage">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></svg>
+      <span>Database &amp; storage</span>
+    </a>
+    <a href="#security" data-section="security">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3 8.2 7.5 9.5 4.5-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>Security &amp; audit</span>
+    </a>
+    <a href="#notifications" data-section="notifications">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2.5h-15L6 16Z"/><path d="M10 21h4"/></svg>
+      <span>Notifications</span><span id="oaNavAlerts" class="oa-nav-count"></span>
+    </a>
+    <a href="#settings" data-section="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+      <span>General settings</span>
+    </a>
+
+    <p class="oa-nav-label">Operations</p>
+    <a class="oa-nav-external" href="/admin/command-center">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg>
+      <span>Command Center</span><span aria-hidden="true">↗</span>
+    </a>
+    <p class="oa-nav-note">Administrator access only. Operational metadata and aggregate research counts — never manuscript text or credentials.</p>
+  </aside>
+
+  <main id="oaMain" class="oa-main" tabindex="-1">
+    <section class="oa-section" id="section-overview" data-section="overview">
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Owner workspace</p>
+          <h1 tabindex="-1">Admin overview</h1>
+          <p class="oa-lede">Accounts, research activity, payments and system health from the local database.</p>
+        </div>
+        <p id="oaUpdated" class="oa-updated"></p>
+      </header>
+      <div id="oaOverview" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-users" data-section="users" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Access</p>
+          <h1 tabindex="-1">User management</h1>
+          <p class="oa-lede">Invite-only researcher accounts, roles, sessions and one-time password resets.</p>
+        </div>
+      </header>
+      <div id="oaUsers" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-payments" data-section="payments" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Revenue</p>
+          <h1 tabindex="-1">Subscriptions &amp; payments</h1>
+          <p class="oa-lede">Plans, provider orders, subscriptions, refunds and webhook events recorded locally.</p>
+        </div>
+      </header>
+      <div id="oaPayments" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-credentials" data-section="credentials" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Integrations</p>
+          <h1 tabindex="-1">API &amp; credentials</h1>
+          <p class="oa-lede">Provider keys are stored encrypted and never returned to the browser.</p>
+        </div>
+      </header>
+      <div id="oaCredentials" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-platform" data-section="platform" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Research modules</p>
+          <h1 tabindex="-1">Research platform</h1>
+          <p class="oa-lede">Module inventory and aggregate counts only — private manuscripts stay private.</p>
+        </div>
+      </header>
+      <div id="oaPlatform" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-analytics" data-section="analytics" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Trends</p>
+          <h1 tabindex="-1">Analytics</h1>
+          <p class="oa-lede">Daily counts from recorded timestamps. A zero means no row was recorded.</p>
+        </div>
+      </header>
+      <div id="oaAnalytics" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-storage" data-section="storage" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Infrastructure</p>
+          <h1 tabindex="-1">Database &amp; storage</h1>
+          <p class="oa-lede">SQLite health, table sizes, document bytes and verified backups.</p>
+        </div>
+      </header>
+      <div id="oaStorage" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-security" data-section="security" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Protection</p>
+          <h1 tabindex="-1">Security &amp; audit</h1>
+          <p class="oa-lede">Session control, failed sign-in monitoring, encrypted credential state and the administrator audit trail.</p>
+        </div>
+      </header>
+      <div id="oaSecurity" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-notifications" data-section="notifications" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Attention</p>
+          <h1 tabindex="-1">Notifications</h1>
+          <p class="oa-lede">Alerts derived from recorded health, security and payment data.</p>
+        </div>
+      </header>
+      <div id="oaNotifications" class="oa-stack"></div>
+    </section>
+
+    <section class="oa-section" id="section-settings" data-section="settings" hidden>
+      <header class="oa-head">
+        <div>
+          <p class="eyebrow">Configuration</p>
+          <h1 tabindex="-1">General settings</h1>
+          <p class="oa-lede">Owner profile, session lifetime, researcher announcement and maintenance mode.</p>
+        </div>
+      </header>
+      <div id="oaSettings" class="oa-stack"></div>
+    </section>
+
+    <footer class="oa-foot">
+      <span>Data sources: local SQLite, filesystem and recorded operations. Missing data is shown as <b>Unavailable</b>.</span>
+      <span>Researca owner administration · loopback only until deployment.</span>
+    </footer>
+  </main>
+</div>
+
+<dialog id="oaDialog" class="oa-dialog" aria-labelledby="oaDialogTitle" aria-describedby="oaDialogBody">
+  <form method="dialog" id="oaDialogForm">
+    <p class="eyebrow" id="oaDialogKicker">Details</p>
+    <h2 id="oaDialogTitle">Details</h2>
+    <div id="oaDialogBody" class="oa-dialog-body"></div>
+    <div class="oa-dialog-actions">
+      <button class="btn" type="submit" value="cancel" id="oaDialogCancel">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="oaConfirm" class="oa-dialog" aria-labelledby="oaConfirmTitle" aria-describedby="oaConfirmBody">
+  <form method="dialog" id="oaConfirmForm">
+    <p class="eyebrow">Confirm action</p>
+    <h2 id="oaConfirmTitle">Confirm</h2>
+    <div id="oaConfirmBody" class="oa-dialog-body"></div>
+    <label id="oaConfirmInputWrap" class="oa-field oa-hidden">
+      <span id="oaConfirmInputLabel">Reason</span>
+      <input id="oaConfirmInput" type="text" autocomplete="off" maxlength="200">
+    </label>
+    <div class="oa-dialog-actions">
+      <button class="btn" type="submit" value="cancel" id="oaConfirmCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit" value="confirm" id="oaConfirmOk">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="oaToast" class="oa-toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

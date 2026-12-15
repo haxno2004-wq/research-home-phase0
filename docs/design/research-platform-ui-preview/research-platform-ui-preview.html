@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Platform — UI Direction Preview</title>
+<style>
+:root{
+  --bg:#f5f7fa;--surface:#ffffff;--surface-2:#eef2f6;--text:#172536;--muted:#66768a;
+  --border:#dce3eb;--primary:#315f91;--primary-soft:#e8f0f8;--teal:#258b83;
+  --shadow:0 8px 24px rgba(25,45,70,.06);--sidebar:#fff;--success:#27845f;--warning:#b77a2c;
+}
+[data-theme="dark"]{
+  --bg:#111b27;--surface:#182636;--surface-2:#203246;--text:#e9eff6;--muted:#a7b5c5;
+  --border:#304357;--primary:#8bb8e8;--primary-soft:#243b52;--teal:#63bdb2;
+  --shadow:0 8px 24px rgba(0,0,0,.18);--sidebar:#152231;--success:#69c59b;--warning:#e3b36d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .2s,color .2s}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.sidebar{background:var(--sidebar);border-right:1px solid var(--border);padding:22px 14px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:var(--primary);color:white;display:grid;place-items:center;font-weight:800}
+.brand strong{font-size:15px;letter-spacing:-.3px}.brand small{display:block;color:var(--muted);font-size:11px}
+.nav-label{padding:0 11px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:6px}
+.nav{display:grid;gap:3px}
+.nav button{border:0;background:transparent;color:var(--muted);text-align:left;padding:10px 11px;border-radius:8px;display:flex;align-items:center;gap:11px}
+.nav button:hover{background:var(--surface-2);color:var(--text)}
+.nav button.active{background:var(--primary-soft);color:var(--primary);font-weight:650}
+.nav .ico{width:18px;text-align:center;font-size:15px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding-top:15px}
+.main{min-width:0}
+.topbar{height:68px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 30px;gap:16px;position:sticky;top:0;z-index:5}
+.search{max-width:520px;flex:1;position:relative}
+.search input{width:100%;border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:10px 14px 10px 38px;color:var(--text);outline:none}
+.search span{position:absolute;left:13px;top:8px;color:var(--muted);font-size:17px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.icon-btn,.theme-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:8px 11px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#d9e5f1;color:#315f91;display:grid;place-items:center;font-weight:700}
+.content{max-width:1500px;margin:auto;padding:28px 30px 48px}
+.eyebrow{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;font-weight:700}
+h1{font-size:27px;letter-spacing:-.8px;margin:5px 0 6px;font-weight:700}
+h2{font-size:17px;margin:0 0 14px;letter-spacing:-.25px}
+h3{font-size:14px;margin:0 0 5px}
+p{margin:0;color:var(--muted)}
+.header-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px}
+.btn{border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:9px 13px;font-weight:600}
+.btn.primary{background:var(--primary);color:white;border-color:var(--primary)}
+.btn.soft{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+.grid{display:grid;gap:16px}
+.grid.two{grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr)}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.link{color:var(--primary);font-weight:650;font-size:12px}
+.stat{padding:16px;border:1px solid var(--border);background:var(--surface);border-radius:10px}
+.stat .num{font-size:25px;font-weight:750;letter-spacing:-.8px;margin:5px 0}
+.stat .label{font-size:12px;color:var(--muted)}
+.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:var(--primary-soft);color:var(--primary);font-weight:650}
+.pill.green{background:color-mix(in srgb,var(--success) 13%,transparent);color:var(--success)}
+.pill.amber{background:color-mix(in srgb,var(--warning) 13%,transparent);color:var(--warning)}
+.atlas{min-height:280px;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--surface),var(--surface-2));}
+.atlas:before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:28px 28px;opacity:.35}
+.atlas-inner{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:650px;margin:28px auto}
+.cluster{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:15px;text-align:left;color:var(--text);box-shadow:var(--shadow);min-height:84px;transition:transform .18s,border-color .18s}
+.cluster:hover{transform:translateY(-2px);border-color:var(--primary)}
+.cluster .dot{width:9px;height:9px;display:inline-block;border-radius:50%;background:var(--accent);margin-right:7px}
+.cluster small{display:block;color:var(--muted);margin:7px 0 0 17px}
+.feed-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+.feed-item:last-child{border-bottom:0;padding-bottom:0}
+.paper-icon{width:36px;height:42px;flex:none;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);display:grid;place-items:center;color:var(--primary)}
+.feed-item p{font-size:12px;margin-top:3px}
+.deadline{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.deadline:last-child{border-bottom:0}
+.progress{height:7px;background:var(--surface-2);border-radius:8px;overflow:hidden;margin-top:9px}
+.progress span{height:100%;display:block;background:var(--teal);border-radius:8px}
+.page{display:none}.page.active{display:block}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th,.table td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border)}
+.table th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.table tr:last-child td{border-bottom:0}
+.topic-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.topic{padding:16px;border:1px solid var(--border);border-radius:9px;background:var(--surface);text-align:left;color:var(--text)}
+.topic:hover{border-color:var(--primary)}
+.topic .bar{height:4px;border-radius:4px;background:var(--surface-2);margin-top:13px;overflow:hidden}
+.topic .bar span{display:block;height:100%;background:var(--accent);width:var(--w)}
+.editor{min-height:390px;border:1px solid var(--border);border-radius:9px;background:var(--surface);padding:25px;max-width:850px}
+.editor h2{font-size:22px;margin:20px 0 10px}
+.editor p{color:var(--text);line-height:1.8;margin-bottom:12px}
+.editor-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.timeline{border-left:2px solid var(--border);margin:18px 0 0 9px;padding-left:22px}
+.step{position:relative;padding:0 0 24px}
+.step:before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--primary);left:-28px;top:4px;border:3px solid var(--surface)}
+.muted-note{font-size:11px;color:var(--muted);margin-top:12px}
+@media(max-width:1000px){.app{grid-template-columns:210px 1fr}.grid.two{grid-template-columns:1fr}.grid.three{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.app{display:block}.sidebar{display:none}.topbar{padding:0 14px}.content{padding:22px 14px}.topbar .search{max-width:none}.top-actions .icon-btn{display:none}.grid.three,.topic-list{grid-template-columns:1fr}.header-row{flex-direction:column}.atlas-inner{margin:18px 12px}.cluster{padding:11px;min-height:78px}}
+</style>
+</head>
+<body data-theme="light">
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">R</div><div><strong>Research Platform</strong><small>Research workspace</small></div></div>
+  <div>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav" id="mainNav">
+      <button class="active" data-page="home"><span class="ico">⌂</span>Home</button>
+      <button data-page="discovery"><span class="ico">⌕</span>Discovery</button>
+      <button data-page="literature"><span class="ico">▤</span>Literature Intelligence</button>
+      <button data-page="manuscript"><span class="ico">✎</span>Manuscript Studio</button>
+      <button data-page="journals"><span class="ico">▣</span>Journal Intelligence</button>
+      <button data-page="journalswitch"><span class="ico">⇄</span>JournalSwitch</button>
+      <button data-page="integrity"><span class="ico">✓</span>Research Integrity</button>
+      <button data-page="submission"><span class="ico">⇧</span>Submission Manager</button>
+      <button data-page="publication"><span class="ico">◷</span>Publication Tracker</button>
+      <button data-page="collaboration"><span class="ico">♧</span>Collaboration</button>
+    </nav>
+  </div>
+  <div class="sidebar-bottom">
+    <nav class="nav">
+      <button><span class="ico">▣</span>My Library</button>
+      <button><span class="ico">⚙</span>Settings</button>
+      <button><span class="ico">?</span>Help & Support</button>
+    </nav>
+  </div>
+</aside>
+<main class="main">
+  <header class="topbar">
+    <div class="search"><span>⌕</span><input placeholder="Search papers, topics, journals and projects..." /></div>
+    <div class="top-actions">
+      <button class="icon-btn" aria-label="Notifications">♧</button>
+      <button class="theme-btn" id="themeToggle">☾ Dark theme</button>
+      <div class="avatar">SB</div>
+    </div>
+  </header>
+  <div class="content">
+    <section class="page active" id="page-home">
+      <div class="header-row"><div><div class="eyebrow">Tuesday, 10 December 2026 · Private workspace</div><h1>Good afternoon</h1><p>Continue where you left off with your research.</p></div><button class="btn primary" data-go="discovery">＋ Explore research</button></div>
+      <div class="grid three" style="margin-bottom:16px">
+        <div class="stat"><div class="label">Saved papers</div><div class="num">128</div><span class="pill">My library</span></div>
+        <div class="stat"><div class="label">Active projects</div><div class="num">04</div><span class="pill green">In progress</span></div>
+        <div class="stat"><div class="label">Upcoming tasks</div><div class="num">06</div><span class="pill amber">Next 14 days</span></div>
+      </div>
+      <div class="grid two">
+        <div class="panel atlas">
+          <div class="panel-head"><div><h2>Research Atlas</h2><p>Choose a workspace to explore</p></div><span class="pill">Overview</span></div>
+          <div class="atlas-inner">
+            <button class="cluster" data-go="discovery" style="--accent:#4e86bd"><span class="dot"></span><strong>Discovery</strong><small>Topics and papers</small></button>
+            <button class="cluster" data-go="literature" style="--accent:#8d78c5"><span class="dot"></span><strong>Literature</strong><small>Reading and synthesis</small></button>
+            <button class="cluster" data-go="manuscript" style="--accent:#3798a9"><span class="dot"></span><strong>Manuscripts</strong><small>Drafts and sections</small></button>
+            <button class="cluster" data-go="journals" style="--accent:#c18b43"><span class="dot"></span><strong>Journals</strong><small>Find and compare</small></button>
+          </div>
+          <div class="muted-note">Illustrative navigation concept. Replace with live project and research data.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>For You</h2><span class="link">View activity</span></div>
+          <div class="feed-item"><div class="paper-icon">▤</div><div><h3>Continue literature review</h3><p>Pick up from your recently viewed collection.</p><span class="muted-note">Suggested next step</span></div></div>
+          <div class="feed-item"><div class="paper-icon">✎</div><div><h3>Manuscript draft</h3><p>Return to the introduction section of your draft.</p><span class="muted-note">Your workspace</span></div></div>
+          <div class="feed-item"><div class="paper-icon">◷</div><div><h3>Submission checklist</h3><p>Review the remaining items before submission.</p><span class="muted-note">Project reminder</span></div></div>
+        </div>
+      </div>
+      <div class="grid two" style="margin-top:16px">
+        <div class="panel"><div class="panel-head"><h2>Recent research</h2><span class="link">Open library</span></div>
+          <div class="feed-item"><div class="paper-icon">PDF</div><div><h3>Research paper title goes here</h3><p>Authors and publication details · Metadata example</p></div></div>
+          <div class="feed-item"><div class="paper-icon">PDF</div><div><h3>Another saved research paper</h3><p>Authors and publication details · Metadata example</p></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h2>Upcoming deadlines</h2><span class="link">View tasks</span></div>
+          <div class="deadline"><div><strong>Manuscript review</strong><p>Project milestone</p></div><span class="pill amber">In 3 days</span></div>
+          <div class="deadline"><div><strong>Journal requirements</strong><p>Formatting checklist</p></div><span class="pill">In 1 week</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-discovery">
+      <div class="header-row"><div><div class="eyebrow">Explore research</div><h1>Discovery</h1><p>Find research literature and explore related topics.</p></div><button class="btn primary">Search papers</button></div>
+      <div class="panel" style="margin-bottom:16px"><div class="search" style="max-width:none"><span>⌕</span><input placeholder="Search by title, keyword, author or DOI..." /></div><div class="muted-note">Initial source integrations: Crossref and OpenAlex. Search results must come from connected sources.</div></div>
+      <h2>Explore topic areas</h2>
+      <div class="topic-list">
+        <button class="topic" style="--accent:#4e86bd;--w:72%"><span class="eyebrow">Topic collection</span><h3>Computational Fluid Dynamics</h3><p>Numerical methods, turbulence and simulation</p><div class="bar"><span></span></div></button>
+        <button class="topic" style="--accent:#8d78c5;--w:56%"><span class="eyebrow">Topic collection</span><h3>Vehicle Dynamics</h3><p>Modelling, control and system behaviour</p><div class="bar"><span></span></div></button>
+        <button class="topic" style="--accent:#3798a9;--w:43%"><span class="eyebrow">Topic collection</span><h3>Autonomous Systems</h3><p>Robotics, sensing and control</p><div class="bar"><span></span></div></button>
+      </div>
+      <div class="panel" style="margin-top:16px"><div class="panel-head"><h2>Recent search results</h2><span class="pill">Illustrative placeholders</span></div><table class="table"><thead><tr><th>Research item</th><th>Source</th><th>Year</th><th>Action</th></tr></thead><tbody><tr><td>Example paper title — replace with API result</td><td>OpenAlex</td><td>—</td><td><button class="btn soft">Inspect</button></td></tr><tr><td>Example paper title — replace with API result</td><td>Crossref</td><td>—</td><td><button class="btn soft">Inspect</button></td></tr></tbody></table></div>
+    </section>
+
+    <section class="page" id="page-literature">
+      <div class="header-row"><div><div class="eyebrow">Read and synthesise</div><h1>Literature Intelligence</h1><p>Organise papers, compare findings and build your literature review.</p></div><button class="btn primary">＋ New collection</button></div>
+      <div class="grid three"><div class="panel"><h3>Reading library</h3><p>Saved papers, reading status and notes.</p></div><div class="panel"><h3>Literature matrix</h3><p>Compare methods, datasets and findings.</p></div><div class="panel"><h3>Research connections</h3><p>Explore verified relationships between records.</p></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Literature matrix preview</h2><table class="table"><thead><tr><th>Paper</th><th>Method</th><th>Research focus</th><th>Reading status</th></tr></thead><tbody><tr><td>Paper record A</td><td>Unavailable</td><td>Not yet extracted</td><td><span class="pill">To read</span></td></tr><tr><td>Paper record B</td><td>Unavailable</td><td>Not yet extracted</td><td><span class="pill green">Read</span></td></tr></tbody></table></div>
+    </section>
+
+    <section class="page" id="page-manuscript">
+      <div class="header-row"><div><div class="eyebrow">Write and organise</div><h1>Manuscript Studio</h1><p>A focused writing environment for research documents.</p></div><button class="btn primary">Save draft</button></div>
+      <div class="editor-toolbar"><button class="btn">Paragraph</button><button class="btn"><b>B</b></button><button class="btn"><i>I</i></button><button class="btn">Insert citation</button><button class="btn">References</button></div>
+      <div class="editor"><div class="eyebrow">Draft workspace · Example structure</div><h2>Manuscript title</h2><p><b>Abstract</b></p><p>Start drafting your abstract here. Connect verified references from your library and keep track of the source for each citation.</p><h3>1. Introduction</h3><p>Write your introduction in this workspace. This preview demonstrates layout only; no research claims or manuscript content are being supplied.</p><h3>2. Methodology</h3><p>Add methods, equations, figures and supporting references.</p></div>
+    </section>
+
+    <section class="page" id="page-journals">
+      <div class="header-row"><div><div class="eyebrow">Find a suitable publication</div><h1>Journal Intelligence</h1><p>Discover and compare journals using available, traceable information.</p></div><button class="btn primary">Find journals</button></div>
+      <div class="grid three"><div class="panel"><h3>Scope match</h3><p>Compare journal aims with your manuscript topic.</p></div><div class="panel"><h3>Indexing details</h3><p>Display only verified indexing information.</p></div><div class="panel"><h3>Publication costs</h3><p>Show fees only when a reliable source is available.</p></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Journal comparison</h2><table class="table"><thead><tr><th>Journal</th><th>Scope</th><th>Indexing</th><th>Fees</th><th>Status</th></tr></thead><tbody><tr><td>Journal record A</td><td>To verify</td><td>Unavailable</td><td>Unavailable</td><td><span class="pill">Not verified</span></td></tr><tr><td>Journal record B</td><td>To verify</td><td>Unavailable</td><td>Unavailable</td><td><span class="pill">Not verified</span></td></tr></tbody></table></div>
+    </section>
+
+    <section class="page" id="page-journalswitch">
+      <div class="header-row"><div><div class="eyebrow">Prepare for journal requirements</div><h1>JournalSwitch</h1><p>Compare formatting requirements before preparing an export.</p></div><button class="btn primary">Compare formats</button></div>
+      <div class="grid two"><div class="panel"><h2>Current manuscript</h2><p>Selected draft</p><div class="progress"><span style="width:68%"></span></div><p class="muted-note">Example checklist completion: 68%</p></div><div class="panel"><h2>Target journal format</h2><p>Select a verified journal profile to inspect its requirements.</p><span class="pill">No journal selected</span></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Formatting comparison</h2><table class="table"><thead><tr><th>Requirement</th><th>Current draft</th><th>Target format</th></tr></thead><tbody><tr><td>Reference style</td><td>Current setting</td><td>Unavailable</td></tr><tr><td>Word limit</td><td>Not checked</td><td>Unavailable</td></tr><tr><td>Figure requirements</td><td>Not checked</td><td>Unavailable</td></tr></tbody></table></div>
+    </section>
+
+    <section class="page" id="page-integrity">
+      <div class="header-row"><div><div class="eyebrow">Evidence and transparency</div><h1>Research Integrity</h1><p>Review source matches, citations and document checks with context.</p></div><button class="btn primary">Inspect document</button></div>
+      <div class="grid three"><div class="panel"><h3>Source review</h3><p>Inspect source references and matched passages.</p></div><div class="panel"><h3>Citation checks</h3><p>Review citation completeness and consistency.</p></div><div class="panel"><h3>Declarations</h3><p>Manage authorship and research declarations.</p></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Document inspection</h2><p>Choose a document to see available checks and supporting evidence.</p><div class="muted-note">A similarity score is an indicator for review, not a plagiarism verdict. Results depend on available sources and coverage.</div></div>
+    </section>
+
+    <section class="page" id="page-submission">
+      <div class="header-row"><div><div class="eyebrow">Prepare and submit</div><h1>Submission Manager</h1><p>Track requirements, approvals and submission records.</p></div><button class="btn primary">＋ New submission</button></div>
+      <div class="panel"><h2>Submission preparation</h2><div class="timeline"><div class="step"><h3>Choose target journal</h3><p>Confirm the selected journal and its requirements.</p><span class="pill green">Example completed</span></div><div class="step"><h3>Prepare manuscript files</h3><p>Check manuscript, figures and supplementary files.</p><span class="pill amber">Needs review</span></div><div class="step"><h3>Author approval</h3><p>Collect required approvals before submission.</p><span class="pill">Pending</span></div><div class="step"><h3>Submit and record</h3><p>Store the submission date and confirmation details.</p><span class="pill">Not started</span></div></div></div>
+    </section>
+
+    <section class="page" id="page-publication">
+      <div class="header-row"><div><div class="eyebrow">After submission</div><h1>Publication Tracker</h1><p>Keep publication milestones and correspondence organised.</p></div><button class="btn primary">＋ Add record</button></div>
+      <div class="panel"><h2>Publication timeline</h2><div class="timeline"><div class="step"><h3>Manuscript prepared</h3><p>Record the completed draft and version.</p></div><div class="step"><h3>Submitted to journal</h3><p>Submission reference and date.</p></div><div class="step"><h3>Under editorial review</h3><p>Update only when supported by a real status.</p></div><div class="step"><h3>Decision / publication</h3><p>Record decision letters and final publication details.</p></div></div></div>
+    </section>
+
+    <section class="page" id="page-collaboration">
+      <div class="header-row"><div><div class="eyebrow">Private project workspace</div><h1>Collaboration Studio</h1><p>Coordinate documents, tasks and access with invited collaborators.</p></div><button class="btn primary">Invite collaborator</button></div>
+      <div class="grid three"><div class="panel"><h3>Project members</h3><p>Visible only to authorised project members.</p></div><div class="panel"><h3>Shared documents</h3><p>Versioned files with controlled permissions.</p></div><div class="panel"><h3>Tasks and milestones</h3><p>Track responsibilities and project progress.</p></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Access principles</h2><p>Unpublished research remains private by default. Preserve owner/admin permissions and enforce access on the backend.</p></div>
+    </section>
+  </div>
+</main>
+</div>
+<script>
+const body=document.body;
+const toggle=document.getElementById('themeToggle');
+function setTheme(theme){body.setAttribute('data-theme',theme);toggle.textContent=theme==='dark'?'☀ Light theme':'☾ Dark theme';}
+toggle.addEventListener('click',()=>setTheme(body.getAttribute('data-theme')==='dark'?'light':'dark'));
+function showPage(name){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+ document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('#mainNav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
+</script>
+</body>
+</html>

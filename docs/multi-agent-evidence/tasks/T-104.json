@@ -1,0 +1,91 @@
+{
+  "task_id": "T-104",
+  "title": "Freebuff independent verification of two Phase 0 claims",
+  "objective": "Use the single external Freebuff CLI agent, in an isolated copy containing only public files, to independently verify the cascade and contrast claims in the Phase 0 design evidence, and return a bounded ten-section report.",
+  "assigned_agent": "freebuff-external",
+  "priority": "P1",
+  "dependencies": [],
+  "input_documents": [
+    "docs/design/research-home/UI_AUDIT.md",
+    "docs/design/research-home/DESIGN_SYSTEM.md",
+    "research_hub/static/style.css",
+    "research_hub/static/index.html",
+    "research_hub/static/app.js"
+  ],
+  "allowed_files": [
+    ".handoff/agents/freebuff-external/T-104.md",
+    "FREEBUFF_T-104.md"
+  ],
+  "restricted_files": [
+    ".env*",
+    "data/documents/**",
+    "data/*.db",
+    "research_hub/**",
+    "docs/design/research-home/**"
+  ],
+  "deliverables": [
+    ".handoff/agents/freebuff-external/T-104.md",
+    ".handoff/evidence/FREEBUFF_T-104-original.md",
+    ".handoff/evidence/FREEBUFF_T-104-session.log"
+  ],
+  "acceptance_criteria": [
+    "The report is produced by a real Freebuff CLI run, not written by the orchestrator.",
+    "It verifies the two bounded claims against the isolated files and cites line evidence.",
+    "It states whether rendering was available and does not claim a visual test it did not run.",
+    "The original artifact and transcript are preserved with SHA-256 hashes.",
+    "The report contains all ten required handoff sections."
+  ],
+  "test_requirements": [
+    "Run the Freebuff driver with an isolated --cwd and a transcript.",
+    "Run: python scripts/agent_handoff.py check-report --task-id T-104 --report .handoff/agents/freebuff-external/T-104.md",
+    "Confirm the original artifact hash equals 7E1877EADA3A5AB6A37B5B055E8F0796CBD69B37861828E2E42BBE4AEF3832BA."
+  ],
+  "status": "REVIEW",
+  "created_at": "2026-12-09T12:30:19+00:00",
+  "updated_at": "2026-12-09T12:30:54+00:00",
+  "history": [
+    {
+      "at": "2026-12-09T12:30:19+00:00",
+      "action": "create",
+      "from": null,
+      "to": "PLANNED",
+      "by": "orchestrator"
+    },
+    {
+      "at": "2026-12-09T12:30:19+00:00",
+      "action": "assign",
+      "from": "PLANNED",
+      "to": "ASSIGNED",
+      "by": "orchestrator",
+      "details": {
+        "agent": "freebuff-external",
+        "session": null
+      }
+    },
+    {
+      "at": "2026-12-09T12:30:19+00:00",
+      "action": "start",
+      "from": "ASSIGNED",
+      "to": "IN_PROGRESS",
+      "by": "freebuff-external",
+      "details": {}
+    },
+    {
+      "at": "2026-12-09T12:30:54+00:00",
+      "action": "submit-review",
+      "from": "IN_PROGRESS",
+      "to": "REVIEW",
+      "by": "freebuff-external",
+      "details": {
+        "report": ".handoff\\agents\\freebuff-external\\T-104.md"
+      }
+    }
+  ],
+  "builder_agent": "freebuff-external",
+  "reviewer_agent": null,
+  "verifier_agent": null,
+  "verification_passed": false,
+  "owner_approval": "PENDING",
+  "builder_report": ".handoff\\agents\\freebuff-external\\T-104.md",
+  "builder_report_sha256": "7e1877eada3a5ab6a37b5b055e8f0796cbd69b37861828e2e42bbe4aef3832ba"
+}

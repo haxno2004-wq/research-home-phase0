@@ -107,6 +107,9 @@ CREATE TABLE IF NOT EXISTS users (
     orcid TEXT NOT NULL DEFAULT '',
     bio TEXT NOT NULL DEFAULT '',
     is_admin INTEGER NOT NULL DEFAULT 0,
+    disabled INTEGER NOT NULL DEFAULT 0,
+    disabled_at TEXT NOT NULL DEFAULT '',
+    disabled_reason TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -418,6 +421,36 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 CREATE INDEX IF NOT EXISTS idx_login_attempt_key
     ON login_attempts(key, attempted_at);
 
+-- ---- Phase 8: owner administration portal --------------------------------
+-- Secrets are stored as ciphertext/nonce/tag only. There is deliberately no
+-- plaintext column, and these tables are global (never included in account
+-- export or per-user deletion).
+CREATE TABLE IF NOT EXISTS admin_secrets (
+    name TEXT PRIMARY KEY,
+    provider TEXT NOT NULL DEFAULT '',
+    ciphertext BLOB NOT NULL,
+    nonce BLOB NOT NULL,
+    tag BLOB NOT NULL,
+    key_version INTEGER NOT NULL DEFAULT 1,
+    updated_by TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    last_tested_at TEXT NOT NULL DEFAULT '',
+    last_test_status TEXT NOT NULL DEFAULT '',
+    last_test_detail TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS admin_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT '',
+    updated_by TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS owner_notification_state (
+    notification_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    read_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (notification_id, owner_id)
+);
+
 -- ---- Phase 4c: private researcher follows (local only) --------------------
 CREATE TABLE IF NOT EXISTS followed_authors (
     id TEXT PRIMARY KEY,
@@ -456,6 +489,48 @@ CREATE TABLE IF NOT EXISTS orcid_work_map (
     PRIMARY KEY (user_id, orcid, work_key)
 );
 CREATE INDEX IF NOT EXISTS idx_orcid_map_paper ON orcid_work_map(paper_id);
+
+-- ---- Operations ledger: real orchestrator runtime telemetry ----------------
+-- These tables are global admin telemetry, not user-owned research data, so
+-- they are deliberately absent from OWNED_TABLES.
+CREATE TABLE IF NOT EXISTS ops_agents (
+    agent_id TEXT PRIMARY KEY,
+    role TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'unknown',
+    current_task_id TEXT NOT NULL DEFAULT '',
+    session_id TEXT NOT NULL DEFAULT '',
+    heartbeat_at TEXT NOT NULL DEFAULT '',
+    last_seen_at TEXT NOT NULL DEFAULT '',
+    metadata TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ops_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    actor TEXT NOT NULL DEFAULT 'system',
+    kind TEXT NOT NULL DEFAULT 'event',
+    severity TEXT NOT NULL DEFAULT 'info',
+    task_id TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    detail TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_ops_events_at ON ops_events(at);
+CREATE INDEX IF NOT EXISTS idx_ops_events_task ON ops_events(task_id);
+CREATE TABLE IF NOT EXISTS ops_checks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    name TEXT NOT NULL,
+    status TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    command TEXT NOT NULL DEFAULT '',
+    output TEXT NOT NULL DEFAULT '',
+    commit_sha TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL DEFAULT 'system'
+);
+CREATE INDEX IF NOT EXISTS idx_ops_checks_at ON ops_checks(at);
+CREATE INDEX IF NOT EXISTS idx_ops_checks_name ON ops_checks(name);
 """
 
 # Demonstration data. Titles are prefixed "DEMO —" and rows are is_demo=1 so the
@@ -491,7 +566,26 @@ def connect():
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
+    # Master-agent heartbeats and the web app can write concurrently on Windows.
+    con.execute("PRAGMA busy_timeout = 5000")
     return con
+
+
+def get_setting(key: str, default: str = "") -> str:
+    """Read one owner setting; falls back to ``default`` when unset.
+
+    Kept here (rather than in the owner service) because authentication reads
+    the session lifetime and must not import a higher-level module.
+    """
+    con = connect()
+    try:
+        row = con.execute(
+            "SELECT value FROM admin_settings WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row else default
+    except sqlite3.Error:
+        return default
+    finally:
+        con.close()
 
 
 def init_db():
@@ -505,6 +599,13 @@ def init_db():
                 if col not in cols:
                     con.execute(f"ALTER TABLE papers ADD COLUMN {col} "
                                 "TEXT NOT NULL DEFAULT ''")
+            user_cols = {r["name"] for r in con.execute("PRAGMA table_info(users)")}
+            for col, ddl in (
+                    ("disabled", "INTEGER NOT NULL DEFAULT 0"),
+                    ("disabled_at", "TEXT NOT NULL DEFAULT ''"),
+                    ("disabled_reason", "TEXT NOT NULL DEFAULT ''")):
+                if col not in user_cols:
+                    con.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
             _migrate_ownership(con)
             _backfill_ownerless(con)
             # The old DOI index was global; ownership makes it per user.

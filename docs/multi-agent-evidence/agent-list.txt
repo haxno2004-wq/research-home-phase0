@@ -1,0 +1,3078 @@
+﻿build (primary)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+compaction (primary)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "*",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+explore (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "*",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "grep",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "glob",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "list",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "bash",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "webfetch",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "websearch",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+general (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "todowrite",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+plan (primary)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "task",
+    "pattern": "general",
+    "action": "deny"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\plans\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "edit",
+    "pattern": "*",
+    "action": "deny"
+  },
+  {
+    "permission": "edit",
+    "pattern": ".opencode\\plans\\*.md",
+    "action": "allow"
+  },
+  {
+    "permission": "edit",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\plans\\*.md",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+summary (primary)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "*",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+title (primary)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "*",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+backend-engineer (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+code-reviewer (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+frontend-engineer (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+orchestrator (primary)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+product-architect (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+qa-accessibility (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+research-data-specialist (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+security-reviewer (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
+ui-ux-designer (subagent)
+  [
+  {
+    "permission": "*",
+    "action": "allow",
+    "pattern": "*"
+  },
+  {
+    "permission": "doom_loop",
+    "action": "ask",
+    "pattern": "*"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "*",
+    "action": "ask"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\AppData\\Local\\Temp\\opencode\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\find-skills\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.agents\\skills\\developing-with-streamlit\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\wrangler\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\agents-sdk\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-migrate-to-next\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\turnstile-spin\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\web-perf\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\sandbox-stable\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\workers-best-practices\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\durable-objects\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-email-service\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.config\\opencode\\skills\\cloudflare-one-migrations\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\visual-regression-review\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\secure-collaboration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\responsive-accessibility\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-ui-design\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\research-data-integrity\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\multi-agent-orchestration\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "D:\\OPEN\\research-home-phase0\\.opencode\\skills\\editorial-frontend\\*",
+    "action": "allow"
+  },
+  {
+    "permission": "question",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_enter",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "plan_exit",
+    "action": "deny",
+    "pattern": "*"
+  },
+  {
+    "permission": "read",
+    "pattern": "*",
+    "action": "allow"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.*",
+    "action": "ask"
+  },
+  {
+    "permission": "read",
+    "pattern": "*.env.example",
+    "action": "allow"
+  },
+  {
+    "permission": "external_directory",
+    "pattern": "C:\\Users\\HAXNO\\.local\\share\\opencode\\tool-output\\*",
+    "action": "allow"
+  }
+]
