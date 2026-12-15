@@ -1942,3 +1942,39 @@ def demo_clear(user=Depends(current_user)):
 app.include_router(api)
 app.include_router(owner_router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+
+# Catch-all route for SPA: serve index.html for any path not matched by API routes
+# This must be added AFTER all API routes and static file mounting
+from fastapi.responses import FileResponse
+
+
+
+# Catch-all SPA route: serve index.html for any unmatched path
+# This MUST be added after ALL other routes
+from fastapi.responses import FileResponse
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def spa_catch_all(full_path: str, request: Request):
+    """Serve index.html for SPA client-side routing.
+    Skips known API routes so they get proper 404s.
+    """
+    api_prefixes = [
+        "/api/",
+        "/admin/",
+        "/auth/",
+        "/signin/",
+        "/docs/",
+        "/redoc/",
+        "/openapi.json"
+    ]
+    if any(full_path.startswith(prefix) for prefix in api_prefixes):
+        # Let FastAPI handle these - they'll get proper 404s
+        return None
+    
+    # Serve index.html for SPA routing
+    index_path = BASE_DIR / "static" / "index.html"
+    if index_path.exists():
+        return FileResponse(index_path)
+    raise HTTPException(status_code=404)
