@@ -64,7 +64,7 @@ def test_healthz_reports_database_and_no_store(paths):
     assert body["status"] == "ok"
     assert body["database"]["ok"] is True
     assert body["version"] == app.version
-    assert body["service"] == "haxno-research-hub"
+    assert body["service"] == "researca"
     assert response.headers["cache-control"] == "no-store"
     assert "path" not in body["database"]
 

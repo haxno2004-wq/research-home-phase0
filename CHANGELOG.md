@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 0.14.1 - Render demo fix and standalone sign-in (2026-12-16)
+
+### Fixed
+- **Render start command**: the live service was running `api.main:app` (the
+  Command Center API), so `/`, `/signin` and `/healthz` returned
+  `{"detail":"Not Found"}`. Added `render.yaml` pinning
+  `uvicorn research_hub.app:app --host 0.0.0.0 --port $PORT`, with `/healthz`
+  as the health check.
+- **`/signin` route**: FastAPI now serves the rebuilt sign-in page, with
+  versioned `signin.css` / `signin.js` assets.
+- **Sign-in page**: replaced the malformed prototype (duplicate body, form and
+  IDs, missing stylesheet) with a responsive split layout adapted from the
+  reference: gradient panel, floating labels, Log in / Create account tabs and
+  password visibility toggles, using the Atlas navy/blue/teal tokens.
+- **First-run setup**: the sign-in page creates the owner account when no
+  accounts exist, then redirects to `/admin`.
+- **Setup hardening**: optional `RH_SETUP_TOKEN`; when set, `/api/auth/setup`
+  requires the matching `X-Setup-Token` header.
+- **Admin gates**: unauthenticated `/admin` and `/admin/command-center` link to
+  `/signin?next=...` instead of only the Research Hub.
+- Updated the stale `test_sentinel` service-name assertion to `researca`.
+
+### Verified
+- `python -m pytest -q`: full suite green (see commit evidence).
+- Lighthouse on `/signin`: Accessibility 100, Best Practices 100, SEO 100.
+- Browser QA: owner setup, logout, log-in and `/admin` redirect work; light and
+  dark themes render correctly at desktop width.
+
 ## Unreleased - handoff channel + Phase 9a prep
 
 ### Added

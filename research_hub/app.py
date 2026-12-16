@@ -12,6 +12,7 @@ via the API or explicitly labelled demo data — never simulated results.
 import asyncio
 import base64
 import binascii
+import hmac
 import html
 import json
 import os
@@ -36,7 +37,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="Researca", version="0.14.0")
+app = FastAPI(title="Researca", version="0.14.1")
 db.init_db()
 APP_STARTED_AT = time.time()
 
@@ -376,10 +377,16 @@ def _set_session_cookie(response: Response, token: str, secure: bool = False):
 
 # ---------- auth endpoints (public) ----------
 
+def _setup_token() -> str:
+    """Optional deployment guard for the public first-run setup endpoint."""
+    return (os.environ.get("RH_SETUP_TOKEN") or "").strip()
+
+
 @app.get("/api/auth/state")
 def auth_state(request: Request):
     user = auth.session_user(request.cookies.get(auth.SESSION_COOKIE, ""))
     return {"setup_required": auth.count_users() == 0,
+            "setup_token_required": bool(_setup_token()),
             "authenticated": user is not None,
             "user": auth.public_user(user) if user else None,
             **owner.public_state()}
@@ -389,6 +396,12 @@ def auth_state(request: Request):
 def auth_setup(body: SetupIn, request: Request, response: Response):
     if auth.count_users() > 0:
         raise HTTPException(status_code=409, detail="Setup is already completed — sign in")
+    required = _setup_token()
+    if required:
+        supplied = request.headers.get("X-Setup-Token") or ""
+        if not hmac.compare_digest(supplied, required):
+            raise HTTPException(status_code=403,
+                                detail="A valid setup token is required")
     try:
         user = auth.create_user(body.username, body.password,
                                 body.display_name.strip(), body.email.strip())
@@ -1036,7 +1049,8 @@ def _asset_version() -> str:
     stamps = []
     for name in ("index.html", "app.js", "style.css", "command-center.html",
                  "command-center.js", "command-center.css", "owner-admin.html",
-                 "owner-admin.js", "owner-admin.css"):
+                 "owner-admin.js", "owner-admin.css", "signin.html",
+                 "signin.css", "signin.js"):
         try:
             stamps.append((STATIC_DIR / name).stat().st_mtime_ns)
         except OSError:
@@ -1044,8 +1058,13 @@ def _asset_version() -> str:
     return str(max(stamps) if stamps else 0)
 
 
-def _command_center_gate(status_code: int, heading: str, message: str):
+def _command_center_gate(status_code: int, heading: str, message: str,
+                         next_path: str = ""):
     """Small no-script gate page for unauthenticated or non-admin visitors."""
+    signin = ""
+    if next_path:
+        signin = ('<a class="btn btn-primary" href="/signin?next='
+                  f'{html.escape(next_path, quote=True)}">Sign in</a> ')
     body = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -1060,7 +1079,7 @@ def _command_center_gate(status_code: int, heading: str, message: str):
   <p class="eyebrow">Researca · Internal operations</p>
   <h1>{html.escape(heading)}</h1>
   <p class="muted">{html.escape(message)}</p>
-  <p><a class="btn btn-primary" href="/">Open Research Hub</a></p>
+  <p>{signin}<a class="btn" href="/">Open Research Hub</a></p>
 </main>
 </body>
 </html>"""
@@ -1075,7 +1094,8 @@ def command_center_page(request: Request):
     if not user:
         return _command_center_gate(
             401, "Sign-in required",
-            "Open the Research Hub, sign in, then return to this address.")
+            "Sign in, then return to this address.",
+            next_path="/admin/command-center")
     if not user.get("is_admin"):
         return _command_center_gate(
             403, "Administrator access required",
@@ -1091,6 +1111,20 @@ def command_center_page(request: Request):
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/signin", include_in_schema=False)
+def signin_page():
+    """Standalone sign-in page for the researcher and owner portals."""
+    page = (STATIC_DIR / "signin.html").read_text(encoding="utf-8")
+    v = _asset_version()
+    page = (page.replace('href="/static/style.css"',
+                         f'href="/static/style.css?v={v}"')
+                .replace('href="/static/signin.css"',
+                         f'href="/static/signin.css?v={v}"')
+                .replace('src="/static/signin.js"',
+                         f'src="/static/signin.js?v={v}"'))
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/admin", include_in_schema=False)
 def owner_admin_page(request: Request):
     """Owner-only administration portal, separate from the researcher SPA."""
@@ -1098,7 +1132,8 @@ def owner_admin_page(request: Request):
     if not user:
         return _command_center_gate(
             401, "Sign-in required",
-            "Open the Research Hub, sign in as the owner, then return to this address.")
+            "Sign in as the owner, then return to this address.",
+            next_path="/admin")
     if not user.get("is_admin"):
         return _command_center_gate(
             403, "Owner access required",
@@ -1942,39 +1977,3 @@ def demo_clear(user=Depends(current_user)):
 app.include_router(api)
 app.include_router(owner_router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
-
-
-# Catch-all route for SPA: serve index.html for any path not matched by API routes
-# This must be added AFTER all API routes and static file mounting
-from fastapi.responses import FileResponse
-
-
-
-# Catch-all SPA route: serve index.html for any unmatched path
-# This MUST be added after ALL other routes
-from fastapi.responses import FileResponse
-
-@app.get("/{full_path:path}", include_in_schema=False)
-async def spa_catch_all(full_path: str, request: Request):
-    """Serve index.html for SPA client-side routing.
-    Skips known API routes so they get proper 404s.
-    """
-    api_prefixes = [
-        "/api/",
-        "/admin/",
-        "/auth/",
-        "/signin/",
-        "/docs/",
-        "/redoc/",
-        "/openapi.json"
-    ]
-    if any(full_path.startswith(prefix) for prefix in api_prefixes):
-        # Let FastAPI handle these - they'll get proper 404s
-        return None
-    
-    # Serve index.html for SPA routing
-    index_path = BASE_DIR / "static" / "index.html"
-    if index_path.exists():
-        return FileResponse(index_path)
-    raise HTTPException(status_code=404)

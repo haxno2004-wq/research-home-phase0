@@ -1,0 +1,30 @@
+# Render Blueprint — Researca private demo (zero cost).
+#
+# The start command must point at research_hub.app. Running api.main:app here
+# serves the HAXNO Command Center API instead, whose unknown paths answer
+# {"detail":"Not Found"} — the exact symptom this blueprint prevents.
+services:
+  - type: web
+    name: research-home-phase0
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn research_hub.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      # Render terminates TLS in front of the app; trust its forwarded headers
+      # so session cookies are marked Secure and rate limits see the client IP.
+      - key: RH_TRUST_PROXY
+        value: "1"
+      # Keeps the credential vault readable across deploys. Without it the key
+      # file lives on the ephemeral disk and is regenerated on every restart.
+      - key: RH_SECRET_KEY
+        generateValue: true
+      # Optional but recommended for a public URL: choose a value in the Render
+      # dashboard and enter the same value in the first-run setup form.
+      # - key: RH_SETUP_TOKEN
+      #   sync: false
