@@ -168,10 +168,17 @@ $("#logoutBtn").addEventListener("click", async () => {
 $("#navToggle").addEventListener("click", (e) => {
   e.stopPropagation();
   const nav = $("#topnav");
+  const rail = $(".side-rail");
   const open = nav.classList.toggle("open");
+  const collapsed = rail.classList.toggle("collapsed");
   $("#navToggle").setAttribute("aria-expanded", open ? "true" : "false");
   $("#navToggle").setAttribute("aria-label",
     open ? "Close workspace navigation" : "Open workspace navigation");
+  if (collapsed) {
+    localStorage.setItem("rh_rail_collapsed", "1");
+  } else {
+    localStorage.removeItem("rh_rail_collapsed");
+  }
   if (open && e.detail === 0) nav.querySelector("a")?.focus();
 });
 $$("#topnav a").forEach(a => a.addEventListener("click", closeMobileNav));
@@ -4311,6 +4318,12 @@ $("#demoClearTop").addEventListener("click", async () => {
 });
 
 window.addEventListener("hashchange", render);
+
+// Restore rail collapse preference
+const rail = $(".side-rail");
+if (rail && localStorage.getItem("rh_rail_collapsed") === "1") {
+  rail.classList.add("collapsed");
+}
 
 (async function boot() {
   try {
