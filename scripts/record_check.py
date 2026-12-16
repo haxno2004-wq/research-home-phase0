@@ -84,15 +84,18 @@ def main(argv: list[str] | None = None) -> int:
             "pytest",
             [sys.executable, "-m", "pytest",
              "tests/test_research_hub.py", "tests/test_command_center.py",
-             "tests/test_owner_portal.py", "-q"],
+             "tests/test_owner_portal.py", "tests/test_home_shell.py",
+             "tests/test_signin_page.py", "-q"],
             "python -m pytest tests/test_research_hub.py "
-            "tests/test_command_center.py tests/test_owner_portal.py -q",
+            "tests/test_command_center.py tests/test_owner_portal.py "
+            "tests/test_home_shell.py tests/test_signin_page.py -q",
             timeout=900, actor=args.actor, commit=commit))
 
     if "js" in selected:
         for name, file_name in (("js-syntax-app", "app.js"),
                                 ("js-syntax-command-center", "command-center.js"),
-                                ("js-syntax-owner-admin", "owner-admin.js")):
+                                ("js-syntax-owner-admin", "owner-admin.js"),
+                                ("js-syntax-signin", "signin.js")):
             results.append(run_check(
                 name, ["node", "--check", f"research_hub/static/{file_name}"],
                 f"node --check research_hub/static/{file_name}",

@@ -37,7 +37,7 @@ from research_hub.sources import crossref, doaj, openalex
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="Researca", version="0.14.1")
+app = FastAPI(title="Researca", version="0.14.2")
 db.init_db()
 APP_STARTED_AT = time.time()
 

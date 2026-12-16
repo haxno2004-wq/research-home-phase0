@@ -111,6 +111,10 @@ function updateProfileUI() {
   if (profileBtn) profileBtn.setAttribute("aria-label", `Account menu for ${name}`);
   const adminLink = $("#adminMenuLink");
   if (adminLink) adminLink.classList.toggle("hidden", !u.is_admin);
+  const commandCenterLink = $("#commandCenterLink");
+  if (commandCenterLink) {
+    commandCenterLink.classList.toggle("hidden", !u.is_admin);
+  }
 }
 
 function closeProfileMenu() {

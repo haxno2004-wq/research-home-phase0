@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 0.14.2 - Restore the Research Hub shell (2026-12-16)
+
+### Fixed
+- `a860510` had replaced `index.html` with the owner-portal header and dropped
+  the `/static/app.js` include plus the controls `app.js` wires on startup
+  (`#themeToggle`, `#globalSearchForm`, `#addPaperBtn`, `#notifBtn`,
+  `#searchToggle`, `#settingsBtn`). `/` rendered an empty shell and the SPA
+  never booted. Restored the last known-good shell from `3a61ffb`, repaired its
+  corrupted characters, updated the favicon, restored the announcement banner
+  and pointed the Command Center menu item at `/admin/command-center`.
+- Added `tests/test_home_shell.py`: script tag, startup control IDs, duplicate
+  IDs, UTF-8 sanity, banner placement and `app.js` availability, so an
+  API-only green suite cannot hide a dead home page again.
+- The Command Center menu item is now admin-only, and `scripts/record_check.py`
+  records the shell and sign-in tests plus `signin.js` syntax.
+
+### Verified
+- `python -m pytest -q`: 299 passed, 1 skipped (2:39).
+- Browser QA: `/` renders Research Home signed in as the demo owner; `/signin`
+  and `/admin` still work.
+
 ## 0.14.1 - Render demo fix and standalone sign-in (2026-12-16)
 
 ### Fixed

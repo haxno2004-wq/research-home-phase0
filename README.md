@@ -68,7 +68,7 @@ configured, AI calls return a clean 503.
 | Research Hub (flagship) | `.\scripts\start_research_hub.ps1` | http://127.0.0.1:8001 |
 | REST API (optional) | `.\scripts\start_api.ps1` | http://127.0.0.1:8000/docs |
 | Scheduler (manifest crons) | `.\.venv\Scripts\python.exe -m core.scheduler` | runs in foreground |
-| Tests | `.\scripts\run_tests.ps1` | 199 tests |
+| Tests | `.\scripts\run_tests.ps1` | 299 tests |
 | Sentinel (one check) | `.\.venv\Scripts\python.exe -m research_hub.sentinel check` | see `SENTINEL.md` |
 | Ops Desk (one check) | `.\.venv\Scripts\python.exe -m ops check` | see `OPS_DESK.md` |
 | Ops Desk (scheduler) | `.\.venv\Scripts\python.exe -m ops loop` | runs in foreground |
@@ -234,7 +234,7 @@ Use `core.hub.Hub("m6_newsletter")` to emit `.event(...)` and `.metric(...)`.
 - APScheduler entry point reading cron schedules from module manifests.
 - Paper-trading signal calculation from a local CSV (SMA-20 + 20-day breakout +
   volume filter, stdlib only). Educational signals only.
-- 199 passing tests with per-test temp databases (no live-DB pollution).
+- 299 passing tests (1 skipped) with per-test temp databases (no live-DB pollution).
 
 ## 7. What is intentionally not automated yet
 
