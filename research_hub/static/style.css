@@ -1,43 +1,6 @@
-/* Researca — Atlas design system.
-   Scholarly cartography: parchment canvas, navy masthead, copper accent.
-   Georgia titles, Segoe UI metadata. Light-first with a designed dark theme.
-   No web fonts, no frameworks, no decorative animation. */
-
-:root{
-  --bg:#F3EBDD; --panel:#FBF6EC; --surface2:#E8DCC8; --surface3:#DDCEB5;
-  --ink:#16202C; --muted:#59625B; --line:#D5C6AE; --lineStrong:#877762;
-  --brand:#173A5E; --brandInk:#FFFFFF; --brandText:#173A5E; --brand-soft:#E2EAF2;
-  --accent:#B5653A; --accentText:#9A4E28; --accent-soft:#F1E0D3;
-  --ok:#3F6B4F; --ok-soft:#E2EDE4; --bad:#A33A32; --bad-soft:#F4E2DE;
-  --warn:#8A5A12; --warn-soft:#F4EAD5; --info:#3E6B8A; --info-soft:#E2EDF3;
-  --violet:#7A6A9A;
-  --headerBg:#0D1B2A; --headerInk:#F1E9DA; --headerMuted:#B5C0C5;
-  --headerLine:#263A4C;
-  --graph1:#173A5E; --graph2:#B5653A; --graph3:#6E8B6B;
-  --graph4:#8F6B00; --graph5:#7A6A9A; --graph6:#4F8A8B;
-  --shadow:0 1px 2px rgba(22,32,44,.06),0 14px 36px rgba(22,32,44,.10);
-  --shadowLg:0 2px 5px rgba(22,32,44,.07),0 26px 60px rgba(22,32,44,.16);
-  --appWash:radial-gradient(900px 500px at 10% -10%,rgba(181,101,58,.12),transparent 58%);
-  --graphWash:radial-gradient(circle at 50% 45%,rgba(23,58,94,.08),transparent 62%);
-  --radius:10px; --radiusSm:7px; --radiusLg:16px;
-}
-[data-theme="dark"]{
-  --bg:#0D1520; --panel:#131E2B; --surface2:#1B2938; --surface3:#243447;
-  --ink:#EDE4D3; --muted:#A8B1AE; --line:#2A3A4A; --lineStrong:#5C6C7C;
-  --brand:#7FB3D5; --brandInk:#0A1420; --brandText:#7FB3D5; --brand-soft:#1A3042;
-  --accent:#E09A6A; --accentText:#F0B48A; --accent-soft:#3A2418;
-  --ok:#7FC49A; --ok-soft:#173023; --bad:#F08A7E; --bad-soft:#3A1D1A;
-  --warn:#E0B15E; --warn-soft:#342A16; --info:#8FC3E0; --info-soft:#1A2C3A;
-  --violet:#B7A6D6;
-  --headerBg:#08111B; --headerInk:#F1E9DA; --headerMuted:#A8B8C2;
-  --headerLine:#223342;
-  --graph1:#7FB3D5; --graph2:#E09A6A; --graph3:#9BC49A;
-  --graph4:#E0C15E; --graph5:#B7A6D6; --graph6:#6FC3C0;
-  --shadow:0 1px 2px rgba(0,0,0,.5),0 18px 44px rgba(0,0,0,.45);
-  --shadowLg:0 2px 6px rgba(0,0,0,.5),0 30px 74px rgba(0,0,0,.6);
-  --appWash:radial-gradient(900px 500px at 10% -10%,rgba(224,154,106,.12),transparent 58%);
-  --graphWash:radial-gradient(circle at 50% 45%,rgba(127,179,213,.13),transparent 62%);
-}
+/* Researca — Quiet ink design system.
+   Tokens are consolidated in a single :root / [data-theme="dark"] block
+   (see below). No web fonts, no frameworks, no decorative animation. */
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -828,52 +791,7 @@ h4{margin:14px 0 4px;font-family:Georgia,"Iowan Old Style","Palatino Linotype",
 .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:640px){.admin-actions{flex-direction:column;align-items:flex-start}}
 
-/* ==========================================================================
-   Interface pass: the research index
-   A quiet instrument, not a dashboard: cool chalk paper, a pine spine for
-   navigation, Constantia for reading, Segoe for controls, and one madder
-   signal reserved for provenance and attention.
-   ========================================================================== */
-
-:root{
-  --bg:#EEF1EB; --panel:#F9FAF6; --surface2:#E4E9E1; --surface3:#D5DDD3;
-  --ink:#18251F; --muted:#59685F; --line:#D2DAD1; --lineStrong:#7B8C80;
-  --brand:#1E4B3D; --brandInk:#F7FAF5; --brandText:#1E4B3D;
-  --brand-soft:#E1EBE3;
-  --accent:#A33B2E; --accentText:#8C2F24; --accent-soft:#F3E2DD;
-  --ok:#3E6B4F; --ok-soft:#E2EDE4; --bad:#A33A32; --bad-soft:#F4E2DE;
-  --warn:#875A13; --warn-soft:#F4EAD5; --info:#35647A; --info-soft:#E2EDF3;
-  --violet:#6E5A86;
-  --rail:#14251F; --railInk:#E9EEE6; --railMuted:#9FAFA4; --railLine:#2B3E35;
-  --headerBg:#F7F8F3; --headerInk:#18251F; --headerMuted:#59685F;
-  --headerLine:#D2DAD1;
-  --graph1:#1E4B3D; --graph2:#A33B2E; --graph3:#6E7F5A;
-  --graph4:#A9791E; --graph5:#6E5A86; --graph6:#35647A;
-  --shadow:0 1px 2px rgba(24,37,31,.05);
-  --shadowLg:0 22px 60px rgba(24,37,31,.18);
-  --appWash:none;
-  --graphWash:radial-gradient(circle at 50% 45%,rgba(30,75,61,.07),transparent 64%);
-  --radius:8px; --radiusSm:6px; --radiusLg:12px;
-  --headerH:58px;
-}
-[data-theme="dark"]{
-  --bg:#0F1713; --panel:#15201A; --surface2:#1C2A22; --surface3:#26382D;
-  --ink:#E7EDE5; --muted:#A2B0A5; --line:#2B3B31; --lineStrong:#64786A;
-  --brand:#8BC3AB; --brandInk:#0E1A15; --brandText:#8BC3AB;
-  --brand-soft:#1D3328;
-  --accent:#E39A8A; --accentText:#F0B4A6; --accent-soft:#3A211D;
-  --ok:#8CC9A2; --ok-soft:#173023; --bad:#F09284; --bad-soft:#3A1D1A;
-  --warn:#E2B66A; --warn-soft:#342A16; --info:#90C3D9; --info-soft:#1A2C3A;
-  --violet:#B7A6D6;
-  --rail:#0A120E; --railInk:#E7EDE5; --railMuted:#8FA096; --railLine:#223128;
-  --headerBg:#111B16; --headerInk:#E7EDE5; --headerMuted:#A2B0A5;
-  --headerLine:#2B3B31;
-  --graph1:#8BC3AB; --graph2:#E39A8A; --graph3:#A9BE92;
-  --graph4:#E0C15E; --graph5:#B7A6D6; --graph6:#8FC3E0;
-  --shadow:0 1px 2px rgba(0,0,0,.45);
-  --shadowLg:0 26px 70px rgba(0,0,0,.58);
-  --graphWash:radial-gradient(circle at 50% 45%,rgba(139,195,171,.11),transparent 64%);
-}
+/* Tokens consolidated above (Quiet ink). Interface pass layer removed. */
 
 body{font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,
   -apple-system,Arial,sans-serif;background:var(--bg);background-image:none;
@@ -1239,103 +1157,7 @@ table.data td{padding:12px 8px}
   .view{padding:0;max-width:100%}
 }
 
-/* ========================================================================
-   Researca — Evidence Desk
-   Mineral surfaces, deep tide navigation, coral signals. Interface controls
-   use the system UI face; serif is reserved for the work being read.
-   ======================================================================== */
-:root{
-  color-scheme:light;
-  --bg:#F1F5F6;
-  --panel:#FFFFFF;
-  --surface2:#E8EFF1;
-  --surface3:#D9E4E7;
-  --ink:#172A30;
-  --muted:#52676D;
-  --line:#D3DEE1;
-  --lineStrong:#86999E;
-  --brand:#0F626B;
-  --brandInk:#FFFFFF;
-  --brandText:#0C5861;
-  --brand-soft:#E1F0F1;
-  --accent:#C76B4D;
-  --accentText:#98482F;
-  --accent-soft:#F8E9E3;
-  --ok:#2F694F;
-  --ok-soft:#E4F2E9;
-  --bad:#A43D36;
-  --bad-soft:#F8E8E6;
-  --warn:#805710;
-  --warn-soft:#F7EED8;
-  --info:#315F78;
-  --info-soft:#E6F0F5;
-  --violet:#67508A;
-  --rail:#15313A;
-  --railInk:#F0F7F7;
-  --railMuted:#BDD0D3;
-  --railLine:#35515A;
-  --headerBg:#FFFFFF;
-  --headerInk:#172A30;
-  --headerMuted:#52676D;
-  --headerLine:#D3DEE1;
-  --graph1:#147982;
-  --graph2:#C76B4D;
-  --graph3:#4E7654;
-  --graph4:#A17425;
-  --graph5:#765E9A;
-  --graph6:#3C7294;
-  --shadow:0 2px 8px rgba(25,52,61,.055);
-  --shadowLg:0 20px 56px rgba(14,36,43,.20);
-  --radius:10px;
-  --radiusSm:7px;
-  --radiusLg:15px;
-  --headerH:68px;
-  --font-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
-  --font-reading:"Cambria","Iowan Old Style",Georgia,serif;
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#111C21;
-  --panel:#19272D;
-  --surface2:#22343A;
-  --surface3:#2C4148;
-  --ink:#EAF2F3;
-  --muted:#B3C3C6;
-  --line:#34484E;
-  --lineStrong:#71858B;
-  --brand:#79C8CC;
-  --brandInk:#102326;
-  --brandText:#99E0E1;
-  --brand-soft:#1E3C42;
-  --accent:#E99A7C;
-  --accentText:#F3B49E;
-  --accent-soft:#402720;
-  --ok:#8CCAA3;
-  --ok-soft:#20392C;
-  --bad:#F29A90;
-  --bad-soft:#432523;
-  --warn:#E7C173;
-  --warn-soft:#40361E;
-  --info:#9ACBE0;
-  --info-soft:#203743;
-  --violet:#C0A9E0;
-  --rail:#0D2026;
-  --railInk:#ECF4F5;
-  --railMuted:#AFC4C9;
-  --railLine:#2C464E;
-  --headerBg:#17252B;
-  --headerInk:#EAF2F3;
-  --headerMuted:#B3C3C6;
-  --headerLine:#34484E;
-  --graph1:#79C8CC;
-  --graph2:#E99A7C;
-  --graph3:#9ACB9F;
-  --graph4:#E8C877;
-  --graph5:#C0A9E0;
-  --graph6:#92C7E1;
-  --shadow:0 2px 9px rgba(0,0,0,.24);
-  --shadowLg:0 22px 60px rgba(0,0,0,.48);
-}
+/* Tokens consolidated above (Quiet ink). Evidence Desk layer removed. */
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--bg)}
@@ -1861,50 +1683,99 @@ table.data tbody tr:last-child td{border-bottom:0}
    ========================================================================== */
 
 /* ---------- 1. tokens ---------- */
+/* ==========================================================================
+   Quiet ink — single token system (light + dark).
+   Replaces all earlier token layers. One source of truth for colour, type,
+   radius and layout. Component styles reference these tokens only.
+   ========================================================================== */
+
 :root{
-  --bg:#F1F6FE; --panel:#FFFFFF; --surface2:#F0F3F6; --surface3:#E8ECF1;
-  --ink:#0A1F35; --muted:#52677F; --line:#E2E8F0; --lineStrong:#A9C0DA;
-  --brand:#2676D5; --brandInk:#FFFFFF; --brandText:#1B5FAF;
-  --brand-soft:#EEF6F4;
-  --accent:#05BDAE; --accentText:#036E66; --accent-soft:#DDF7F4;
-  --ok:#1D7757; --ok-soft:#E1F4EA;
-  --bad:#B5453D; --bad-soft:#FBE9E7;
-  --warn:#8A6114; --warn-soft:#FBF1DC;
-  --info:#157A6A; --info-soft:#E3F5F2;
-  --violet:#6A5AA8;
-  --rail:#061D35; --railInk:#F3F8FF; --railMuted:#A3B9D2; --railLine:#1D3B59;
-  --headerBg:#F8FBFF; --headerInk:#0A1F35; --headerMuted:#5B7089;
-  --headerLine:#D9E5F3;
-  --graph1:#2676D5; --graph2:#05BDAE; --graph3:#5E9A72;
-  --graph4:#C08A21; --graph5:#6A5AA8; --graph6:#2F9FB0;
-  --shadow:0 1px 2px rgba(7,29,53,.05),0 10px 30px rgba(16,55,94,.05);
-  --shadowLg:0 22px 58px rgba(6,29,53,.18);
-  --appWash:none;
-  --graphWash:none;
-  --radius:10px; --radiusSm:7px; --radiusLg:14px;
-  --headerH:70px; --railW:250px;
+  /* Page ground */
+  --paper:#F7F3EC; --sheet:#FFFFFF; --wash:#EDE7DC;
+  /* Text */
+  --ink:#14212A; --ink-2:#4A5A65; --muted:#7A8A94;
+  /* Rules / boundaries */
+  --rule:#D8CCB8; --rule-strong:#B5A38F;
+  /* Rail spine */
+  --tide:#0E2A38; --tide-deep:#0A1E28;
+  /* Actions and links */
+  --teal:#0E6B64; --teal-ink:#0A524D; --teal-soft:#E2F0EF;
+  /* Attention */
+  --copper:#A65C3B; --copper-ink:#8A4528; --copper-soft:#F4E4D8;
+  /* Semantic */
+  --ok:#376A4F; --ok-soft:#E3EFE5;
+  --bad:#9E3D35; --bad-soft:#F4E2DE;
+  --warn:#7C5810; --warn-soft:#F4EAD2;
+  /* Focus */
+  --focus:#A65C3B; --focus-on-dark:#E8C9A8;
+  /* Radius: 0 editorial, 3px controls, 6px overlays */
+  --radius:0; --radiusSm:3px; --radiusLg:6px;
+  /* Layout */
+  --headerH:64px; --railW:260px; --railCollapsed:72px;
+  /* Type */
   --font-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
-  --font-reading:"Constantia","Cambria",Georgia,"Times New Roman",serif;
+  --font-reading:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+  --font-mono:"Cascadia Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  /* Backward-compat aliases (existing components reference these) */
+  --bg:var(--paper); --panel:var(--sheet); --surface2:var(--wash);
+  --surface3:var(--rule); --line:var(--rule); --lineStrong:var(--rule-strong);
+  --brand:var(--tide); --brandInk:#FFFFFF; --brandText:var(--tide);
+  --brand-soft:var(--teal-soft);
+  --accent:var(--teal); --accentText:var(--teal-ink); --accent-soft:var(--teal-soft);
+  --info:var(--teal); --info-soft:var(--teal-soft);
+  --violet:var(--muted);
+  --rail:var(--tide); --railInk:var(--ink); --railMuted:var(--muted);
+  --railLine:var(--rule);
+  --headerBg:var(--sheet); --headerInk:var(--ink);
+  --headerMuted:var(--muted); --headerLine:var(--rule);
+  --graph1:var(--tide); --graph2:var(--teal); --graph3:var(--ok);
+  --graph4:var(--copper); --graph5:var(--muted); --graph6:var(--teal);
+  --shadow:none; --shadowLg:none;
+  --appWash:none; --graphWash:none;
 }
 
-:root[data-theme="dark"]{
-  --bg:#081624; --panel:#0E2237; --surface2:#162734; --surface3:#1E2D3C;
-  --ink:#E9F1FA; --muted:#9FB3C8; --line:#253A4C; --lineStrong:#4C6C8B;
-  --brand:#4C9BE8; --brandInk:#04121F; --brandText:#8CC6F5;
-  --brand-soft:#14322E;
-  --accent:#2FD4C4; --accentText:#7FE6DC; --accent-soft:#0E3B3A;
-  --ok:#7FC49A; --ok-soft:#17342A;
-  --bad:#F0928A; --bad-soft:#3A2320;
-  --warn:#E0B15E; --warn-soft:#332913;
-  --info:#6FC3B0; --info-soft:#183532;
-  --violet:#B7A6D6;
-  --rail:#04172A; --railInk:#EDF5FF; --railMuted:#8FA7C0; --railLine:#17324D;
-  --headerBg:#0B1E32; --headerInk:#E9F1FA; --headerMuted:#9FB3C8;
-  --headerLine:#1E3852;
-  --graph1:#4C9BE8; --graph2:#2FD4C4; --graph3:#9BC49A;
-  --graph4:#E0C15E; --graph5:#B7A6D6; --graph6:#6FC3C0;
-  --shadow:0 1px 2px rgba(0,0,0,.42),0 14px 34px rgba(0,0,0,.18);
-  --shadowLg:0 24px 64px rgba(0,0,0,.55);
+[data-theme="dark"]{
+  /* Page ground */
+  --paper:#0F1C1E; --sheet:#16282B; --wash:#1C3134;
+  /* Text */
+  --ink:#EDF2EC; --ink-2:#C6D2CD; --muted:#A3B3B0;
+  /* Rules / boundaries */
+  --rule:#2C4347; --rule-strong:#6F8582;
+  /* Rail spine */
+  --tide:#0A1719; --tide-deep:#08121A;
+  /* Actions and links */
+  --teal:#7FC6C4; --teal-ink:#0E4A4E; --teal-soft:#1B383B;
+  /* Attention */
+  --copper:#D69A78; --copper-ink:#E8B396; --copper-soft:#3A2821;
+  /* Semantic */
+  --ok:#7FC49A; --ok-soft:#173023;
+  --bad:#F08A7E; --bad-soft:#3A1D1A;
+  --warn:#E0B15E; --warn-soft:#342A16;
+  /* Focus */
+  --focus:#E3A57F; --focus-on-dark:#E8C9A8;
+  /* Radius */
+  --radius:0; --radiusSm:3px; --radiusLg:6px;
+  /* Layout */
+  --headerH:64px; --railW:260px; --railCollapsed:72px;
+  /* Type */
+  --font-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --font-reading:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+  --font-mono:"Cascadia Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  /* Backward-compat aliases */
+  --bg:var(--paper); --panel:var(--sheet); --surface2:var(--wash);
+  --surface3:var(--rule); --line:var(--rule); --lineStrong:var(--rule-strong);
+  --brand:var(--tide); --brandInk:#04121F; --brandText:var(--tide);
+  --brand-soft:var(--teal-soft);
+  --accent:var(--teal); --accentText:var(--teal-ink); --accent-soft:var(--teal-soft);
+  --info:var(--teal); --info-soft:var(--teal-soft);
+  --violet:var(--muted);
+  --rail:var(--tide); --railInk:var(--ink); --railMuted:var(--muted);
+  --railLine:var(--rule);
+  --headerBg:var(--sheet); --headerInk:var(--ink);
+  --headerMuted:var(--muted); --headerLine:var(--rule);
+  --graph1:var(--tide); --graph2:var(--teal); --graph3:var(--ok);
+  --graph4:var(--copper); --graph5:var(--muted); --graph6:var(--teal);
+  --shadow:none; --shadowLg:none;
 }
 
 /* ---------- 2. typography ---------- */
@@ -1938,10 +1809,34 @@ p{line-height:1.6}
   font-variant-numeric:tabular-nums;
 }
 
-/* ---------- 3. shell: navy spine, white desk ---------- */
+/* ---------- 3. shell: tide spine, paper desk ---------- */
 .side-rail{
-  width:244px;
+  width:var(--railW);
   padding:20px 12px 16px;
+  position:sticky;
+  top:var(--headerH);
+  height:calc(100vh - var(--headerH));
+  overflow-y:auto;
+  background:var(--tide);
+  color:var(--railInk);
+  transition:width .22s ease;
+}
+.side-rail.collapsed{
+  width:var(--railCollapsed);
+}
+.side-rail.collapsed .rail-label,
+.side-rail.collapsed .rail-foot,
+.side-rail.collapsed .topnav a span{
+  display:none;
+}
+.side-rail.collapsed .topnav a{
+  justify-content:center;
+  padding:0;
+}
+.side-rail.collapsed .rail-brand-text,
+.side-rail.collapsed .nav-icon{
+  opacity:0;
+  transition:opacity .22s ease;
 }
 .rail-label{
   margin:0 12px 10px;
@@ -1954,9 +1849,9 @@ p{line-height:1.6}
 .side-rail .topnav{gap:3px}
 .side-rail .topnav a{
   gap:11px;
-  min-height:40px;
-  padding:0 11px;
-  border-radius:6px;
+  min-height:44px;
+  padding:0 12px;
+  border-radius:var(--radiusSm);
   color:var(--railMuted);
   font-size:13.5px;
   font-weight:560;
@@ -1967,15 +1862,14 @@ p{line-height:1.6}
   color:var(--railInk);
 }
 .side-rail .topnav a.active{
-  background:rgba(255,255,255,.10);
+  background:transparent;
   color:var(--railInk);
   font-weight:650;
+  border-left:3px solid var(--copper);
+  padding-left:9px;
 }
 .side-rail .topnav a.active::before{
-  top:9px;
-  bottom:9px;
-  width:3px;
-  background:var(--accent);
+  display:none;
 }
 .nav-icon{
   width:18px;height:18px;flex:none;
@@ -1985,56 +1879,70 @@ p{line-height:1.6}
 }
 .rail-state-dot{
   width:7px;height:7px;
-  background:var(--accent);
-  box-shadow:0 0 0 3px rgba(39,143,136,.16);
+  background:var(--copper);
+  box-shadow:0 0 0 3px rgba(166,92,59,.16);
 }
 .rail-foot{padding-top:13px}
 
-/* ---------- 4. utility bar ---------- */
+/* ---------- 4. masthead ---------- */
 .masthead{
-  background:var(--headerBg);
-  border-bottom:1px solid var(--headerLine);
-  box-shadow:0 1px 0 rgba(23,37,54,.03);
+  position:sticky;
+  top:0;
+  z-index:60;
+  height:var(--headerH);
+  background:var(--sheet);
+  border-bottom:1px solid var(--rule);
+  box-shadow:0 1px 0 rgba(0,0,0,.04);
 }
-.masthead-top{padding:9px 24px;gap:18px}
-.brand-mark{color:var(--brand)}
-.brand-mark circle{fill:var(--accent)}
-.brand-text b{font-size:15px;letter-spacing:.02em}
+.masthead-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-height:var(--headerH);
+  padding:0 24px;
+}
+.masthead-left{display:flex;align-items:center;gap:16px;flex:none}
+.masthead-center{flex:1;min-width:0}
+.masthead-right{display:flex;align-items:center;gap:10px;flex:none}
+.brand-mark{color:var(--tide)}
+.brand-mark circle{fill:var(--teal)}
+.brand-text b{font-size:15px;letter-spacing:.02em;font-family:var(--font-display)}
 .brand-text span{font-size:11.5px}
 .global-search{
   max-width:620px;
   padding:3px 3px 3px 11px;
-  border-color:var(--line);
-  border-radius:7px;
-  background:var(--bg);
+  border-color:var(--rule);
+  border-radius:var(--radiusSm);
+  background:var(--panel);
   box-shadow:none;
 }
 .global-search:focus-within{
-  border-color:var(--brand);
-  box-shadow:0 0 0 3px var(--brand-soft);
+  border-color:var(--tide);
+  box-shadow:0 0 0 3px var(--teal-soft);
 }
 .search-btn{
-  border-radius:5px;
+  border-radius:var(--radiusSm);
   font-weight:600;
   font-size:13px;
   padding:7px 14px;
 }
 .masthead .icon-btn{
-  border-radius:6px;
-  color:var(--headerInk);
+  border-radius:var(--radiusSm);
+  color:var(--ink-2);
   transition:background-color .15s,color .15s;
 }
 .masthead .icon-btn:hover{
-  background:var(--brand-soft);
-  color:var(--brandText);
+  background:var(--wash);
+  color:var(--ink);
 }
-.profile-btn{border-color:var(--line);border-radius:999px}
-.profile-btn:hover{background:var(--brand-soft)}
+.profile-btn{border-color:var(--rule);border-radius:var(--radiusSm)}
+.profile-btn:hover{background:var(--wash)}
 .profile-dropdown{
-  border-radius:10px;
-  box-shadow:var(--shadowLg);
+  border-radius:var(--radiusLg);
+  box-shadow:0 2px 12px rgba(0,0,0,.08);
 }
-.masthead .avatar{background:var(--brand);color:var(--brandInk)}
+.masthead .avatar{background:var(--tide);color:#FFFFFF}
 
 /* ---------- 5. main canvas ---------- */
 .main{background:var(--bg)}
@@ -2084,35 +1992,41 @@ p{line-height:1.6}
   align-items:center;
   justify-content:center;
   gap:6px;
-  min-height:36px;
-  padding:7px 13px;
-  border:1px solid var(--line);
-  border-radius:6px;
+  min-height:40px;
+  padding:7px 16px;
+  border:1px solid var(--rule-strong);
+  border-radius:var(--radiusSm);
   background:var(--panel);
   color:var(--ink);
   font:600 13px/1.25 var(--font-ui);
   text-decoration:none;
-  transition:background-color .15s,border-color .15s,color .15s;
+  transition:background-color .15s,border-color .15s,color .15s,transform .12s;
 }
 .btn:hover{
-  background:var(--brand-soft);
-  border-color:var(--lineStrong);
+  background:var(--wash);
+  border-color:var(--rule-strong);
   color:var(--ink);
 }
+.btn:active{transform:translateY(1px)}
 .btn-primary{
-  background:var(--brand);
-  border-color:var(--brand);
-  color:var(--brandInk);
+  background:var(--teal);
+  border-color:var(--teal);
+  color:#FFFFFF;
 }
 .btn-primary:hover{
-  background:#3D6C97;
-  border-color:#3D6C97;
-  color:#FFFFFF;
+  background:var(--teal-ink);
+  border-color:var(--teal-ink);
   filter:none;
+}
+.btn-primary:disabled{
+  background:var(--muted);
+  border-color:var(--muted);
+  color:var(--ink-2);
+  cursor:not-allowed;
 }
 .btn-danger{
   background:var(--bad-soft);
-  border-color:var(--bad-soft);
+  border-color:var(--bad);
   color:var(--bad);
 }
 .btn-danger:hover{
@@ -2122,9 +2036,8 @@ p{line-height:1.6}
 }
 .btn-mini{min-height:30px;padding:4px 9px;font-size:12px}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;filter:none}
-[data-theme="dark"] .btn-primary:hover{background:#93B8DE;border-color:#93B8DE;color:#0E1826}
 
-input,select,textarea{border-radius:6px}
+input,select,textarea{border-radius:var(--radiusSm)}
 .form input,.form select,.form textarea,
 .field-label select,.field-label input,
 .toolbar input,.toolbar select{
