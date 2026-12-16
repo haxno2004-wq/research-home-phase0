@@ -1693,7 +1693,7 @@ table.data tbody tr:last-child td{border-bottom:0}
   /* Page ground */
   --paper:#F7F3EC; --sheet:#FFFFFF; --wash:#EDE7DC;
   /* Text */
-  --ink:#14212A; --ink-2:#4A5A65; --muted:#7A8A94;
+  --ink:#14212A; --ink-2:#4A5A65; --muted:#5A6B75;
   /* Rules / boundaries */
   --rule:#D8CCB8; --rule-strong:#B5A38F;
   /* Rail spine */
@@ -1744,7 +1744,7 @@ table.data tbody tr:last-child td{border-bottom:0}
   /* Rail spine */
   --tide:#0A1719; --tide-deep:#08121A;
   /* Actions and links */
-  --teal:#7FC6C4; --teal-ink:#0E4A4E; --teal-soft:#1B383B;
+  --teal:#7FC6C4; --teal-ink:#6FC6C2; --teal-soft:#1B383B;
   /* Attention */
   --copper:#D69A78; --copper-ink:#E8B396; --copper-soft:#3A2821;
   /* Semantic */
