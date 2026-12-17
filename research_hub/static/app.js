@@ -3851,16 +3851,10 @@ async function renderSettings() {
     </div>
     <div class="card"><h3>Services</h3>
       <p class="muted small">This Research Hub address is detected from the current
-      browser session. Command Center links are local development defaults and may
-      not exist on a deployed server.</p>
+      browser session. Some services shown here are local development defaults and
+      may not exist on a deployed server.</p>
       <div class="table-wrap"><table class="data"><tbody>
         <tr><td>Research Hub (this app)</td><td>${esc(location.origin)}</td></tr>
-        <tr><td>Command Center dashboard</td><td>
-          <a class="service-url" href="http://127.0.0.1:8501" target="_blank" rel="noopener">http://127.0.0.1:8501</a>
-          <span class="muted small">(local default)</span></td></tr>
-        <tr><td>Command Center API</td><td>
-          <a class="service-url" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a>
-          <span class="muted small">(local default)</span></td></tr>
       </tbody></table></div>
     </div>
     <div class="card"><h3>Data &amp; privacy</h3>

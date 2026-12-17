@@ -1992,7 +1992,7 @@ p{line-height:1.6}
   align-items:center;
   justify-content:center;
   gap:6px;
-  min-height:40px;
+  min-height:44px;
   padding:7px 16px;
   border:1px solid var(--rule-strong);
   border-radius:var(--radiusSm);
@@ -2057,9 +2057,9 @@ input,select,textarea{border-radius:var(--radiusSm)}
 .form label{color:var(--ink);font-weight:600}
 .form-actions{margin-top:18px}
 
-/* Focus is a blue signal with at least 3:1 contrast on light surfaces. */
+/* Focus ring is the Quiet ink focus token, at least 3:1 on light/dark. */
 :focus-visible{
-  outline:3px solid var(--brand);
+  outline:3px solid var(--focus);
   outline-offset:3px;
 }
 
@@ -2864,11 +2864,11 @@ table.data tbody tr:hover td{background:var(--brand-soft)}
   .quick-tile,.home-hero-cta,.btn,.icon-btn,.section-tabs a{transition:none}
   .quick-tile:hover,.home-hero-cta:hover,.btn:active{transform:none}
 }
-/* Focus ring: brand blue, at least 3:1 against light surfaces. Declared last
-   so class + pseudo-class rules cannot fall back to the teal accent. */
+/* Focus ring: Quiet ink focus token, at least 3:1 against light surfaces.
+   Declared last so class + pseudo-class rules cannot fall back elsewhere. */
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
 textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.btn:focus-visible{
-  outline:3px solid var(--brand);
+  outline:3px solid var(--focus);
   outline-offset:3px;
 }
 .profile-dropdown .menu-item[aria-current="page"]{
