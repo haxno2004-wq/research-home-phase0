@@ -1,5 +1,48 @@
 # CHANGELOG
 
+## 0.14.3 - Quiet ink shell, Phase 1 (2026-12-19)
+
+### Changed
+- Replaced four stacked `:root` token layers (Atlas warm, Evidence Desk
+  mineral, Interface chalk, shell pass) with one **Quiet ink** token block in
+  `style.css`, plus a matching `[data-theme="dark"]` block. Every colour pair
+  is verified at WCAG AA (text >= 4.5:1, non-text >= 3:1); old variable names
+  (`--bg`, `--brand`, `--accent`, `--panel`, `--line`, ...) remain as aliases
+  so existing components keep working.
+- Rebuilt the masthead (sticky, 64 px) and the tide side rail: copper active
+  rule, 260 px expanded / 72 px collapsed, collapse state persisted in
+  `localStorage` (`rh_rail_collapsed`), mobile drawer below 768 px.
+- Buttons are teal primary / ghost secondary / danger with hover, active and
+  disabled states. Base buttons and rail rows are 44 px; the compact
+  `.btn-mini` row action stays 30 px, above the WCAG 2.5.8 AA 24 px floor.
+- Focus rings now use the `--focus` / `--focus-on-dark` tokens everywhere
+  instead of ad-hoc brand colours.
+- Removed the hardcoded `127.0.0.1:8501` and `127.0.0.1:8000/docs` Command
+  Center links from the Services card; it now only reports the current origin.
+
+### Added
+- `docs/design/shell-v4/DESIGN_CONCEPT.md` — approved Quiet ink specification
+  (tokens, typography, shell anatomy, component grammar, states, responsive
+  matrix, accessibility, reject list).
+- `docs/design/shell-v4/UI_ANALYSIS.md` — reference-product research with
+  borrow/reject rationale.
+- `docs/design/shell-v3/DIRECTIONS.md` and `HANDOFF.md` — the three candidate
+  directions and the handoff that produced decision D-200.
+
+### Verified
+- `python -m pytest -q`: 299 passed, 1 skipped (2:30).
+- `node --check research_hub/static/app.js` and `signin.js`: clean.
+- Zero `localhost` / `127.0.0.1` / `0.0.0.0` references in
+  `research_hub/static/`.
+- Browser QA at 360 / 768 / 1024 / 1280: shell renders, no console errors.
+- Independent code review and accessibility verification both signed off
+  after fixes (`.handoff/agents/`).
+
+### Not in this release
+- Page-level screens (feed, portfolio, papers, documents) still use the
+  previous row grammar; adopting it is Phase 2.
+- Command palette (`Ctrl+K`) and a visible dark-theme toggle are deferred.
+
 ## 0.14.2 - Restore the Research Hub shell (2026-12-16)
 
 ### Fixed
